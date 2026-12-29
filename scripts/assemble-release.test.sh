@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+script="$PWD/scripts/assemble-release.sh"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+export GITHUB_SHA=abc
+mkdir -p artifacts/{browser,source-abc}
+echo html > artifacts/browser/index.html
+echo source > artifacts/browser/source.zip
+tar -czf artifacts/source-abc/source-abc.tar.gz artifacts/browser/index.html
+for arch in x64 arm64; do
+  for os in Linux Windows macOS; do
+    dir="artifacts/desktop-$os-$arch"
+    mkdir "$dir"
+    case "$os" in
+      Linux) files=(linux-$arch.AppImage linux-$arch.tar.gz) ;;
+      Windows) files=(win-$arch.exe win-$arch.zip) ;;
+      macOS) files=(mac-$arch.dmg mac-$arch.zip) ;;
+    esac
+    for file in "${files[@]}"; do echo "$file" > "$dir/melani-1.2.3-$file"; done
+    (cd "$dir" && sha256sum melani-* > SHA256SUMS)
+  done
+done
+bash "$script" 1.2.3
+test "$(wc -l < release/SHA256SUMS)" -eq 14
+unzip -tq release/melani-1.2.3-browser.zip
+mv release good
+echo corrupt >> artifacts/desktop-Windows-arm64/melani-1.2.3-win-arm64.exe
+if bash "$script" 1.2.3 > corrupt.log 2>&1; then exit 1; fi
+grep -q 'FAILED' corrupt.log
+echo 'Corrupted installer rejected as expected'

@@ -35,7 +35,7 @@ npm run build
 
 ## Browser edition
 
-Run `npm run dev:web` for development. Run `npm run build:web` to build the static site in `dist/spa`. Serve it from the root of an HTTPS origin or localhost. Keep the same origin and browser profile to retain access to local documents. The workflow uploads a browser artifact for manual and tagged builds. It does not deploy a site.
+Run `npm run dev:web` for development. Run `npm run build:web` to build the static site in `dist/spa`. Serve it from the root of an HTTPS origin or localhost. Keep the same origin and browser profile to retain access to local documents. The workflow uploads a browser artifact for manual and release builds. It does not deploy a site.
 
 - **Import file** or drop Markdown or text to create an independent browser copy. Files with identical names have independent IDs.
 - **Save in browser** stores edits in IndexedDB. **Browser library** reopens saved copies and lists recoverable drafts. Clearing site data or losing the browser profile can remove everything. Use **Download Markdown** for a portable backup. HTML and ODT exports are also available.
@@ -59,12 +59,12 @@ The [Desktop and browser workflow](.github/workflows/desktop.yml) builds and tes
 
 | Trigger | Registry tags |
 |---|---|
-| Push a stable tag such as `v0.1.0` | `v0.1.0`, `latest`, `sha-<full-commit>` |
-| Push a prerelease such as `v0.2.0-rc.1` | `v0.2.0-rc.1`, `sha-<full-commit>` |
+| Automatic stable release such as `v0.1.0` | `v0.1.0`, `latest`, `sha-<full-commit>` |
+| Automatic prerelease such as `v0.2.0-beta.1` | `v0.2.0-beta.1`, `beta`, `sha-<full-commit>` |
 | Manual run on the default branch with **Publish a commit-tagged browser image** selected | `sha-<full-commit>` |
 | Any other manual run, main push or pull request | No push |
 
-Each stable tag updates `latest`, including when rebuilding an older tag. Prefer a version or digest for a fixed deployment. The publishing job uses the built-in GitHub token with `packages: write`. If an existing package has the same name, grant the repository Actions write access. After the first push, check the package visibility in GitHub and select public if anonymous pulls are intended. Replace the image name in the example with the actual lowercase owner and repository.
+Each stable release updates `latest`. Prefer a version or digest for a fixed deployment. The publishing job uses the built-in GitHub token with `packages: write`. If an existing package has the same name, grant the repository Actions write access. After the first push, check the package visibility in GitHub and select public if anonymous pulls are intended. Replace the image name in the example with the actual lowercase owner and repository.
 
 ```bash
 docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/owner/repository:v0.1.0
@@ -117,7 +117,24 @@ To port to another host (e.g. KlainMainLang with a WebKit SPA), implement `HostB
 
 See [the pre-publication review](REVIEW.md) before distributing builds.
 
-[Desktop CI](.github/workflows/desktop.yml) runs checks and compiles the Electron app on pull requests and pushes to main. Run **Actions → Desktop and browser → Run workflow** or push a `v*` tag to also generate six downloadable Actions artifacts. The version in each filename comes from the root package.json. Match it to the tag. The workflow does not create a public release.
+[GitHub Actions](.github/workflows/desktop.yml) checks pull requests and pushes to `main` and `beta`. For a packaging preview, use **Actions → Desktop and browser → Run workflow**. Manual runs never create a GitHub Release.
+
+### Automatic releases
+
+Push or merge Conventional Commits to `main`. With squash merges, use the convention in the final commit title. CI examines the commits since the highest reachable stable release tag and applies the largest change once per push.
+
+| Example | Effect |
+|---|---|
+| `fix(editor): preserve the last edit` | Patch, also for `perf:` and `revert:` |
+| `feat: add spell checking` | Minor |
+| `feat(api)!: change the host protocol` or a `BREAKING CHANGE:` footer | Major |
+| `docs:`, `test:`, `ci:`, `chore:` or unstructured messages alone | Checks only |
+
+The first qualifying release uses the initial version in package.json (`0.1.0`), or `1.0.0` for a breaking change. After that, Git tags determine the version. CI sets package metadata in the build workspace without committing a version change. No manual tag is needed.
+
+The optional `beta` branch creates numbered prereleases such as `v0.2.0-beta.1` without changing `latest`. Keep it current with `main`. Merge qualifying commits into `main` for a stable release.
+
+After checks and all six packaging jobs pass, CI verifies the desktop checksums, assembles the downloads and publishes the GHCR image. The final job creates the version tag at the tested commit and a GitHub Release with generated notes, 12 desktop files, a browser ZIP, the source archive and one combined SHA256SUMS file. The release job alone requests `contents: write`. Desktop packages are unsigned.
 
 | Platform | Architectures | Files per architecture |
 | --- | --- | --- |
@@ -129,4 +146,4 @@ Each artifact includes SHA256SUMS. These are unsigned test builds. On Linux, mak
 
 GitHub Actions passes its automatic `github.token` to npm through `GITHUB_PACKAGES_TOKEN` with `packages: read`. No personal token secret is configured. If installation fails with 403, check the workflow permissions and the package’s Actions access settings.
 
-Packaging runs also upload a source archive identified by commit SHA. Publish it alongside the matching binaries and retain the build instructions and third-party notices.
+The source archive contains the tagged commit. To reproduce the build version locally, run `npm pkg set version=0.1.0` with the release version before building.
