@@ -1,0 +1,216 @@
+import { defineStore } from 'pinia';
+import { computed, ref } from 'vue';
+import { Notify } from 'quasar';
+import { host } from '@/boot/host';
+import { snapshot, markDeleted } from '@/services/history';
+import { useWorkspaceStore } from './workspace';
+import type { VersionSource } from '@/services/db';
+
+export interface Doc {
+  /** absolute path, or `untitled:N` */
+  id: string;
+  path: string | null;
+  name: string;
+  content: string;
+  savedContent: string;
+  deletedOnDisk: boolean;
+  /** bumps when content is replaced from outside the editor (reload, agent, restore) */
+  externalRev: number;
+}
+
+let untitledSeq = 0;
+const basename = (p: string) => p.split(/[\\/]/).pop() ?? p;
+
+export const useDocumentsStore = defineStore('documents', () => {
+  const docs = ref<Doc[]>([]);
+  const activeId = ref<string | null>(null);
+
+  const active = computed(() => docs.value.find((d) => d.id === activeId.value) ?? null);
+  const isDirty = (d: Doc) => d.content !== d.savedContent;
+  const get = (id: string) => docs.value.find((d) => d.id === id);
+
+  function project() {
+    return useWorkspaceStore().root;
+  }
+
+  async function open(path: string) {
+    const existing = get(path);
+    if (existing) {
+      activeId.value = path;
+      return existing;
+    }
+    const content = await host.call('fs:readFile', { path });
+    const doc: Doc = {
+      id: path,
+      path,
+      name: basename(path),
+      content,
+      savedContent: content,
+      deletedOnDisk: false,
+      externalRev: 0,
+    };
+    docs.value.push(doc);
+    activeId.value = path;
+    void snapshot(path, content, 'open', project()).catch(() => {
+      Notify.create({ type: 'warning', message: 'Could not record this version in history.' });
+    });
+    return doc;
+  }
+
+  function newUntitled() {
+    const id = `untitled:${++untitledSeq}`;
+    docs.value.push({
+      id,
+      path: null,
+      name: `Untitled-${untitledSeq}.md`,
+      content: '',
+      savedContent: '',
+      deletedOnDisk: false,
+      externalRev: 0,
+    });
+    activeId.value = id;
+  }
+
+  function update(id: string, content: string) {
+    const d = get(id);
+    if (d) d.content = content;
+  }
+
+  /** Replace content from outside the editor (agent / restore), snapshotting before and after. */
+  async function replaceContent(id: string, content: string, source: VersionSource, label?: string) {
+    const d = get(id);
+    if (!d) return;
+    if (d.path) await snapshot(d.path, d.content, 'user', project(), `before ${source}`);
+    d.content = content;
+    d.externalRev++;
+    if (d.path) await snapshot(d.path, content, source, project(), label);
+  }
+
+  const saving = new Set<Doc>();
+  const destinations = new Set<string>();
+
+  async function save(id = activeId.value ?? '') {
+    const d = get(id);
+    if (!d || saving.has(d)) return false;
+    saving.add(d);
+    let reserved: string | undefined;
+    try {
+      const path = d.path ?? await host.call('dialog:saveAs', { defaultPath: d.name });
+      if (!path || get(id) !== d) return false;
+      if (destinations.has(path) || (get(path) && get(path) !== d)) {
+        Notify.create({ type: 'warning', message: 'That file is already open or being saved.' });
+        return false;
+      }
+      destinations.add(path);
+      reserved = path;
+      const content = d.content;
+      await host.call('fs:writeFile', {
+        path, content, ...(d.path ? { expected: d.deletedOnDisk ? null : d.savedContent } : {}),
+      });
+      if (!d.path) {
+        d.path = d.id = path;
+        d.name = basename(path);
+        if (activeId.value === id) activeId.value = path;
+      }
+      d.savedContent = content;
+      d.deletedOnDisk = false;
+      try {
+        await snapshot(path, content, 'user', project());
+      } catch {
+        Notify.create({ type: 'warning', message: 'Saved, but version history could not be updated.' });
+      }
+      return !isDirty(d);
+    } catch (error) {
+      Notify.create({
+        type: 'negative', message: String(error),
+        actions: [{ label: 'Save a copy', handler: () => void saveCopy(id) }],
+      });
+      return false;
+    } finally {
+      saving.delete(d);
+      if (reserved) destinations.delete(reserved);
+    }
+  }
+
+  async function saveCopy(id: string) {
+    const d = get(id);
+    if (!d) return;
+    const path = await host.call('dialog:saveAs', { defaultPath: 'Copy of ' + d.name });
+    if (!path) return;
+    try {
+      if (get(path) || destinations.has(path)) throw new Error('Choose a different filename.');
+      await host.call('fs:writeFile', { path, content: d.content, expected: null });
+      Notify.create({ type: 'positive', message: 'Saved a copy. The original tab is unchanged.' });
+    } catch (error) {
+      Notify.create({ type: 'negative', message: String(error) });
+    }
+  }
+
+  function close(id: string) {
+    const i = docs.value.findIndex((d) => d.id === id);
+    if (i < 0) return;
+    docs.value.splice(i, 1);
+    if (activeId.value === id) activeId.value = docs.value[Math.min(i, docs.value.length - 1)]?.id ?? null;
+  }
+
+  // ---- external file system events ----
+  async function onExternalChange(path: string) {
+    const d = get(path);
+    let content: string;
+    try {
+      content = await host.call('fs:readFile', { path });
+    } catch {
+      return;
+    }
+    if (d) {
+      d.deletedOnDisk = false;
+      if (content === d.savedContent) return;
+    }
+    await snapshot(path, content, 'external', project());
+    if (!d) return;
+    if (!isDirty(d)) {
+      d.content = d.savedContent = content;
+      d.externalRev++;
+    } else {
+      Notify.create({
+        type: 'warning',
+        message: `${d.name} changed on disk`,
+        actions: [
+          {
+            label: 'Reload',
+            color: 'white',
+            handler: () => {
+              d.content = d.savedContent = content;
+              d.externalRev++;
+            },
+          },
+          { label: 'Keep mine', color: 'white', handler: () => { d.savedContent = content; } },
+        ],
+      });
+    }
+  }
+
+  async function onExternalDelete(path: string) {
+    await markDeleted(path);
+    const d = get(path);
+    if (d) d.deletedOnDisk = true;
+  }
+
+  /** A file or folder was renamed from inside the app: open documents follow it. */
+  function renamed(from: string, to: string) {
+    for (const d of docs.value) {
+      if (!d.path || (d.path !== from && !d.path.startsWith(from + '/') && !d.path.startsWith(from + '\\'))) continue;
+      const next = to + d.path.slice(from.length);
+      if (activeId.value === d.id) activeId.value = next;
+      d.id = next;
+      d.path = next;
+      d.name = basename(next);
+    }
+  }
+
+  return {
+    docs, activeId, active, isDirty, get, renamed,
+    open, newUntitled, update, replaceContent, save, saveCopy, close,
+    onExternalChange, onExternalDelete,
+  };
+});

@@ -1,0 +1,91 @@
+import { defineStore } from 'pinia';
+import { ref } from 'vue';
+import { host } from '@/boot/host';
+import type { FileNode } from 'src-shared/host-api';
+import { snapshot } from '@/services/history';
+import { useDocumentsStore } from './documents';
+import { useSettingsStore } from './settings';
+
+export const MD_EXT = /\.(md|markdown|mdx|txt)$/i;
+
+export const useWorkspaceStore = defineStore('workspace', () => {
+  const root = ref<string | null>(null);
+  /** bumps whenever the tree structure changes so the explorer can refresh */
+  const treeRev = ref(0);
+  let generation = 0;
+  let watchId: string | null = null;
+  let unlisten: (() => void) | null = null;
+
+  async function openFolder(path?: string) {
+    const p = path ?? (await host.call('dialog:openFolder'));
+    if (!p) return;
+    const current = ++generation;
+    await detachFolder();
+    if (current !== generation) return;
+    root.value = p;
+    useSettingsStore().addRecent(p);
+    void host.call('app:setTitle', { title: p.split(/[\\/]/).pop() ?? p });
+    const id = await host.call('watch:start', { path: p });
+    if (current !== generation) {
+      await host.call('watch:stop', { watchId: id });
+      return;
+    }
+    watchId = id;
+    unlisten = host.on('watch:event', (e) => {
+      if (e.watchId !== watchId) return;
+      const docs = useDocumentsStore();
+      if (e.type === 'change' && MD_EXT.test(e.path)) void docs.onExternalChange(e.path);
+      else if (e.type === 'add' && MD_EXT.test(e.path)) {
+        void docs.onExternalChange(e.path);
+        treeRev.value++;
+      } else if (e.type === 'unlink' && MD_EXT.test(e.path)) {
+        void docs.onExternalDelete(e.path);
+        treeRev.value++;
+      } else treeRev.value++;
+    });
+    void indexProject(p, current).catch((error) => console.warn('Project indexing failed', error));
+  }
+
+  /** Seed history with every markdown file so deletions are recoverable even if never opened. */
+  async function indexProject(dir: string, current: number) {
+    for (const path of await listFiles(dir)) {
+      if (current !== generation) return;
+      try {
+        const content = await host.call('fs:readFile', { path });
+        if (current !== generation) return;
+        await snapshot(path, content, 'open', dir);
+      } catch (error) {
+        if (current === generation) console.warn('Could not index document', path, error);
+      }
+    }
+  }
+
+  function closeFolder() {
+    generation++;
+    return detachFolder();
+  }
+
+  async function detachFolder() {
+    const previous = watchId;
+    unlisten?.();
+    watchId = null;
+    unlisten = null;
+    root.value = null;
+    if (previous) await host.call('watch:stop', { watchId: previous });
+  }
+
+  const readDir = (path: string): Promise<FileNode[]> => host.call('fs:readDir', { path });
+
+  /** Flat list of markdown files in the project (for quick-open and MCP). */
+  async function listFiles(dir = root.value, depth = 0, out: string[] = [], current = generation): Promise<string[]> {
+    if (!dir || depth > 8) return out;
+    for (const e of await readDir(dir)) {
+      if (current !== generation) break;
+      if (e.isDir) await listFiles(e.path, depth + 1, out, current);
+      else if (MD_EXT.test(e.name)) out.push(e.path);
+    }
+    return out;
+  }
+
+  return { root, treeRev, openFolder, closeFolder, readDir, listFiles };
+});

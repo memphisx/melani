@@ -1,0 +1,132 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/assets/aegean-night.webp">
+  <img src="src/assets/aegean-day.webp" alt="A fountain pen draws the waves of the Aegean Sea beneath a sailboat.">
+</picture>
+
+# Melani
+
+**Write with clarity.**
+
+Melani is an open-source, local-first Markdown editor with rich text and source views, version history and optional writing assistants.
+
+## License
+
+[GNU Affero General Public License, version 3 only](LICENSE) (SPDX `AGPL-3.0-only`).
+
+## Stack
+- Quasar **2.36.0** (Vue 3, TypeScript strict, Pinia), Quasar CLI with Electron mode
+- **Etesian Design Language** (`@etesian-design/quasar` 0.20.1, AGPL-3.0-only) as the Quasar theme. It provides the SCSS variables, theme CSS, brand colours, icon set and default component props. Light mode uses Etesian's default *hybrid* mode. Dark mode keeps Etesian's tokens but sets surfaces to true black (see `src/css/app.scss`). Setup lives in `src/boot/etesian.ts`, `src/css/etesian.scss` and `src/css/quasar.variables.scss`.
+- CodeMirror 6 (source), Milkdown (WYSIWYG, uses ProseMirror and remark)
+- Dexie (IndexedDB) for history, annotations
+- `@modelcontextprotocol/sdk` (local MCP server)
+
+## Run
+Use Node 24 and npm. The Etesian packages are public. [GitHub’s npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) requires authentication even for public downloads. Locally, set `GITHUB_PACKAGES_TOKEN` to a GitHub personal access token (classic) with `read:packages`. The checked-in `.npmrc` reads that variable. Keep the token outside the repository.
+
+```bash
+npm ci --prefix src-electron
+npm ci
+npm run dev          # quasar dev -m electron
+npm test             # vitest
+npm run typecheck
+npm run check:boundary   # UI must not import Node/Electron
+npm run build
+```
+
+## Browser edition
+
+Run `npm run dev:web` for development. Run `npm run build:web` to build the static site in `dist/spa`. Serve it from the root of an HTTPS origin or localhost. Keep the same origin and browser profile to retain access to local documents. The workflow uploads a browser artifact for manual and tagged builds. It does not deploy a site.
+
+- **Import file** or drop Markdown or text to create an independent browser copy. Files with identical names have independent IDs.
+- **Save in browser** stores edits in IndexedDB. **Browser library** reopens saved copies and lists recoverable drafts. Clearing site data or losing the browser profile can remove everything. Use **Download Markdown** for a portable backup. HTML and ODT exports are also available.
+- Folder browsing, local image paths, CLI tools, assistants, MCP and native PDF export are desktop-only. The browser edition has no accounts, sync or hosted backend.
+
+## Docker and GitHub Container Registry
+
+The browser image serves static files with Nginx as a non-root user on port 8080. User documents remain in the browser. The container needs no database, persistent volume or runtime token. Use localhost for development and an HTTPS reverse proxy for remote access. The app uses secure-context browser APIs.
+
+After the npm installation above, build and run locally with Docker Desktop or Docker Engine.
+
+```bash
+npm run docker:build
+sh scripts/check-image.sh
+docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,size=32m --cap-drop ALL -p 127.0.0.1:8080:8080 melani:local
+```
+
+Open [localhost:8080](http://localhost:8080). The Dockerfile expects a fresh `dist/spa` from `npm run build:web`. The browser build bundles LICENSE.txt and source.zip, accessible from the editor's welcome screen. The image contains the static browser distribution and server configuration. npm authentication stays on the build host.
+
+The [Desktop and browser workflow](.github/workflows/desktop.yml) builds and tests the container on pull requests and main. After checks pass, it can publish one multi-architecture image for Linux AMD64 and ARM64 at `ghcr.io/<owner>/<repository>` in lowercase.
+
+| Trigger | Registry tags |
+|---|---|
+| Push a stable tag such as `v0.1.0` | `v0.1.0`, `latest`, `sha-<full-commit>` |
+| Push a prerelease such as `v0.2.0-rc.1` | `v0.2.0-rc.1`, `sha-<full-commit>` |
+| Manual run on the default branch with **Publish a commit-tagged browser image** selected | `sha-<full-commit>` |
+| Any other manual run, main push or pull request | No push |
+
+Each stable tag updates `latest`, including when rebuilding an older tag. Prefer a version or digest for a fixed deployment. The publishing job uses the built-in GitHub token with `packages: write`. If an existing package has the same name, grant the repository Actions write access. After the first push, check the package visibility in GitHub and select public if anonymous pulls are intended. Replace the image name in the example with the actual lowercase owner and repository.
+
+```bash
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/owner/repository:v0.1.0
+```
+
+## Saving and recovery
+
+Desktop saves stage a file in the destination directory and check the previous contents before replacement. Conflicts leave the editor open and offer **Save a copy**. Files with multiple hard links require a new destination. New files require a filesystem that supports hard links. Existing Unix permission bits are copied, but extended metadata such as ACLs and file tags may change.
+
+Both editions keep local recovery drafts in IndexedDB, including untitled edits. A crash can lose the last changes before a checkpoint completes. Open **Recover drafts** on desktop or **Browser library** on the web. Recovery creates an unsaved copy. Other open sessions can have active drafts in the list. Save the recovered copy before deleting its original draft. Clearing version history is separate from deleting drafts and browser documents.
+
+Assistant API keys stay in memory for this session. On first launch the app removes previous API key values from stored settings and retains them in memory until reload or exit. Keep a copy in a password manager and enter the key again in the assistant profile after restarting.
+
+## Editor integration tests
+
+Build both editions before the Playwright tests. Local tests use installed Google Chrome and a temporary Electron profile. CI uses Playwright Chromium and Xvfb.
+
+```bash
+npm run build -- --skip-pkg
+npm run build:web
+npm run test:editor
+```
+
+## Architecture: the host boundary
+The UI never imports Node or Electron. The SPA uses `src/services/browser.ts` for local files and downloads. Everything native goes through one typed contract:
+
+- `src-shared/host-api.ts`: `HostChannels` (request → response) and `HostEvents` (pushed events). Plain JSON only.
+- `src/boot/host.ts`: typed `host.call()` / `host.on()` on top of a 2-method `HostBridge` (`invoke`, `on`).
+- `src-electron/`: the only Electron code. The preload exposes the bridge. `electron-main.ts` maps channels to small services: `fs`, `watch` (chokidar), `process` (generic spawn/stdin/kill), `mcp-server` (relay only), dialogs.
+
+To port to another host (e.g. KlainMainLang with a WebKit SPA), implement `HostBridge` and the channels in `HostChannels`. Editor logic, history, annotations, agent adapters and MCP tools live in the UI. See [the review](REVIEW.md) for host-specific work and test gaps.
+
+## Features
+- **Files**: open a file or a folder (explorer on the left, filtering, new file), tabs with unsaved markers, ⌘P quick-open, recent folders, reload or warn when a file changes on disk.
+- **Views**: Document (WYSIWYG), Side by side (editable source on the left, read-only preview on the right, synced scroll), Source.
+- **History** (IndexedDB): a version is recorded when a file is opened, saved, changed on disk, edited by an assistant or restored. Versions are stored as diff-match-patch patches with a full copy every 20 versions. History → diff/restore. *File → Recover deleted files* rewrites a deleted file from its last version. Settings → History & storage shows usage and can prune by age, clear a project or clear everything.
+- **Notes for the assistant**: select text, then *Note for assistant* (⇧⌘M). Notes are stored outside the .md file and anchored by quoted text plus surrounding context, so they survive edits. They are highlighted in both editors. *Apply notes* sends them to the assistant.
+- **First run**: a setup wizard covers the theme (System, Light, or Dark in true AMOLED black), the default view, and whether to enable AI. If AI is on, it asks which assistant types to support and has you add named assistants. Run it again from Settings → General.
+- **AI is off by default.** While it is off, the assistant sidebar, notes and MCP are hidden and nothing is sent anywhere.
+- **Assistants are named profiles.** You can add several per type, for example *Claude — Personal* and *Claude — Work* (each with its own `CLAUDE_CONFIG_DIR`), or one Ollama server per machine. Manage them in Settings → Assistants. Each one has *Test connection* and shows whether its data stays on this machine or leaves it.
+  - **Claude Code**: runs the local `claude` CLI with stream-json input and output, keeps one process per conversation, and uses the editor's MCP server. Claude's own `Edit`/`Write` tools are disabled so every change goes through the editor.
+  - **Ollama**: `/api/chat` with streaming and tool calling. Tools run in-process.
+  - **Hermes / OpenAI-compatible API**: streaming tool calls.
+  - **Hermes Agent CLI**: `hermes chat -q`, with the MCP URL and token passed in env vars.
+- **Projects are connected to assistants.** The first time you use AI in a project (or on loose files), you pick which assistant that project's documents may go to. Picking an assistant the project isn't connected to shows a warning, because some documents may only be allowed on specific subscriptions (local only, or a company Enterprise account). You can then *also allow* it, *only allow* it, or keep the current one. Settings → Assistants → Project connections lists every project's connected and default assistants.
+- **MCP tools** (`src/services/mcp-tools.ts`): `list_documents`, `get_document`, `get_selection`, `list_annotations`, `get_annotation`, `apply_edit`, `replace_document`, `resolve_annotation`, `list_project_files`, `open_document`. Served over Streamable HTTP on 127.0.0.1 on a random port.
+  - **One token per assistant.** Each assistant gets its own bearer token. Every call is tagged with that assistant and is refused unless the assistant is enabled and connected to the open project. Assistants only see that project's documents. Tokens rotate each time an assistant's CLI is started, and are revoked when the conversation is reset or the assistant is removed. Unknown tokens get HTTP 401.
+
+## Desktop builds
+
+See [the pre-publication review](REVIEW.md) before distributing builds.
+
+[Desktop CI](.github/workflows/desktop.yml) runs checks and compiles the Electron app on pull requests and pushes to main. Run **Actions → Desktop and browser → Run workflow** or push a `v*` tag to also generate six downloadable Actions artifacts. The version in each filename comes from the root package.json. Match it to the tag. The workflow does not create a public release.
+
+| Platform | Architectures | Files per architecture |
+| --- | --- | --- |
+| macOS | x64, arm64 | DMG, ZIP |
+| Windows | x64, arm64 | NSIS installer EXE, ZIP |
+| Linux | x64, arm64 | AppImage, tar.gz |
+
+Each artifact includes SHA256SUMS. These are unsigned test builds. On Linux, make the extracted AppImage executable before launching it. To build locally on the target OS, run `npm run build -- --arch arm64 --publish never` or substitute `x64`. Look in `dist/electron/Packaged/`.
+
+GitHub Actions passes its automatic `github.token` to npm through `GITHUB_PACKAGES_TOKEN` with `packages: read`. No personal token secret is configured. If installation fails with 403, check the workflow permissions and the package’s Actions access settings.
+
+Packaging runs also upload a source archive identified by commit SHA. Publish it alongside the matching binaries and retain the build instructions and third-party notices.

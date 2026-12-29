@@ -1,0 +1,8 @@
+// Etesian Design Language provides every Quasar SCSS variable.
+@import '@etesian-design/quasar/variables.scss';
+
+// Melani: dark mode is true (AMOLED) black, so surfaces are #000 as well.
+$dark: #000000;
+$dark-page: #000000;
+$dark-raised: #0c0c0c;
+$dark-hairline: rgba(255, 255, 255, 0.1);

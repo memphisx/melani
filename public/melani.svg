@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Melani</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#ffac46"/><stop offset=".6" stop-color="#ea650a"/><stop offset="1" stop-color="#dc4205"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#1154c9"/><stop offset="1" stop-color="#052660"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <path d="M64 2C113 2 126 15 126 64S113 126 64 126 2 113 2 64 15 2 64 2Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <path fill="url(#sky)" d="M0 0H128V128H0Z"/>
+    <circle cx="94" cy="34" r="11" fill="#ffdf91"/>
+    <path fill="#70e0ef" d="M0 86Q16 79 38 87T79 89Q111 76 128 85V129H0Z"/>
+    <path fill="url(#sea)" d="M0 96C27 79 43 112 78 91Q106 72 128 94V129H0Z"/>
+    <path fill="#208be9" d="M0 109C46 99 42 139 128 95V129H0Z"/>
+    <path fill="#063887" d="M0 106C52 100 75 135 128 103V129H0Z"/>
+    <g transform="translate(78 91) rotate(-38)">
+      <path fill="#fffbee" fill-rule="evenodd" d="M-18-72H18Q18-61 28-48Q29-46 26-43Q11-26 2 0V-30A9 9 0 1 0-2-30V0Q-11-26-26-43Q-29-46-28-48Q-18-61-18-72Z"/>
+      <rect x="-22" y="-84" width="44" height="8" rx="4" fill="#fffbee"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,125 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+async function view(page: Page, name: string) {
+  await page.getByRole('button', { name: /^View:/ }).click();
+  await page.getByText(name, { exact: true }).last().click();
+}
+async function download(page: Page) {
+  const ready = page.waitForEvent('download');
+  await button(page, 'Download Markdown').click();
+  const file = await ready;
+  return readFile(await file.path(), 'utf8');
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Continue').click();
+  await button(page, 'Start writing').click();
+  await expect(button(page, 'Open folder')).toHaveCount(0);
+});
+
+test('rich edits survive immediate view changes, undo, browser save and reopen', async ({ page }) => {
+  await button(page, 'New file').last().click();
+  const rich = page.locator('.ProseMirror');
+  await rich.click();
+  await page.keyboard.insertText('Café α');
+  await view(page, 'Source');
+  const source = page.locator('.cm-content');
+  await expect(source).toContainText('Café α');
+  await source.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('Replaced');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(source).toContainText('Café α');
+  await button(page, 'Save in browser').click();
+  await button(page, 'Save').click();
+  await expect(page.locator('.mm-doctab__x.is-dirty')).toHaveCount(0);
+  await page.reload();
+  await button(page, 'Browser library').last().click();
+  await button(page, 'Open').click();
+  await expect(source).toContainText('Café α');
+  expect(await download(page)).toContain('Café α');
+});
+
+test('import, split preview and download preserve untouched Markdown', async ({ page }) => {
+  const original = '# Hello\r\n\r\n| A | B |\r\n|---|---|\r\n| x | y |\r\n\r\n```js\r\nlet a = 2;\r\n```\r\n';
+  const picker = page.waitForEvent('filechooser');
+  await button(page, 'Import file').click();
+  await (await picker).setFiles({ name: 'sample.md', mimeType: 'text/markdown', buffer: Buffer.from(original) });
+  await view(page, 'Side by side');
+  await expect(page.locator('.ProseMirror table')).toBeVisible();
+  await expect(page.locator('.ProseMirror pre')).toContainText('let a');
+  expect(await download(page)).toBe(original);
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('# Updated');
+  await expect(page.locator('.ProseMirror h1')).toHaveText('Updated');
+});
+
+test('unsaved work can be recovered as a separate tab after reload', async ({ page }) => {
+  await button(page, 'New file').last().click();
+  await page.locator('.ProseMirror').click();
+  await page.keyboard.insertText('Keep this draft');
+  await expect(page.getByRole('banner').locator('.mm-doctab__x.is-dirty')).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await page.reload();
+  await button(page, 'Browser library').last().click();
+  await button(page, 'Recover').click();
+  await expect(page.locator('.ProseMirror')).toContainText('Keep this draft');
+});
+
+test('two browser tabs cannot silently overwrite one another', async ({ page, context }) => {
+  await button(page, 'New file').last().click();
+  await page.locator('.ProseMirror').click();
+  await page.keyboard.insertText('First revision');
+  await button(page, 'Save in browser').click();
+  await button(page, 'Save').click();
+  await expect(page.locator('.mm-doctab__x.is-dirty')).toHaveCount(0);
+  const other = await context.newPage();
+  await other.goto('/');
+  await button(other, 'Browser library').last().click();
+  await button(other, 'Open').click();
+  await expect(other.locator('.ProseMirror')).toContainText('First revision');
+  for (const [tab, text] of [[page, 'first tab'], [other, 'later tab']] as const) {
+    await tab.locator('.ProseMirror').click();
+    await tab.keyboard.insertText(text);
+    await button(tab, 'Save in browser').click();
+    if (tab === page) await expect(tab.locator('.mm-doctab__x.is-dirty')).toHaveCount(0);
+  }
+  await expect(button(other, 'Save a copy')).toBeVisible();
+  await button(other, 'Save a copy').click();
+  await button(other, 'Save').click();
+  await expect(other.getByText(/Saved a copy/)).toBeVisible();
+});
+
+test('narrow editor keeps browser actions in the Etesian bottom toolbar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('main').getByRole('button', { name: 'New file', exact: true }).click();
+  const toolbar = page.locator('.mm-bottombar');
+  await expect(toolbar.getByLabel('Save in browser')).toBeVisible();
+  await expect(toolbar.getByLabel('Download Markdown')).toBeVisible();
+  await expect(page.getByLabel('Minimise')).toHaveCount(0);
+  await toolbar.getByLabel('More', { exact: true }).click();
+  await expect(page.locator('.mm-overlay-menu').getByText('Browser library')).toBeVisible();
+  await expect(page.locator('.mm-overlay-menu').getByText('Open folder…')).toHaveCount(0);
+});
+
+test('the welcome screen offers the matching browser source archive', async ({ page }) => {
+  const ready = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Source code' }).click();
+  const file = await ready;
+  expect(file.suggestedFilename()).toBe('source.zip');
+  expect(await readFile(await file.path())).toEqual(await readFile('dist/spa/source.zip'));
+});
+
+test('welcome illustration follows the system theme and the window icon loads', async ({ page }) => {
+  const illustration = page.locator('main img');
+  await expect.poll(() => page.locator('.mm-winbar__lead img').first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(illustration).toHaveAttribute('src', new RegExp(colorScheme === 'light' ? 'aegean-day' : 'aegean-night'));
+    await expect.poll(() => illustration.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  }
+});

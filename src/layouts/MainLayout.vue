@@ -1,0 +1,228 @@
+<template>
+  <q-layout view="hHh LpR fFf" class="mm-layout">
+    <q-header class="mm-header">
+      <WindowBar
+        :title="title"
+        :actions="actions"
+        :views="docs.docs.length ? views : undefined"
+        :view="settings.s.viewMode"
+        :tab-count="tabsInTitle ? docs.docs.length : 0"
+        @update:view="(v: string) => (settings.s.viewMode = v as ViewMode)"
+      >
+        <template #tabs><DocTabs /></template>
+      </WindowBar>
+    </q-header>
+
+    <q-drawer v-if="hasContent" v-model="ui.leftOpen" side="left" bordered :width="260" :breakpoint="drawerBreakpoint" class="mm-side">
+      <FileTree v-if="ws.root" />
+      <OpenEditors v-else />
+    </q-drawer>
+
+    <q-drawer v-if="aiOn" v-model="ui.rightOpen" side="right" bordered :width="380" :breakpoint="900" class="mm-side">
+      <slot name="chat"><ChatPanel /></slot>
+    </q-drawer>
+
+    <!-- Narrow window: the phone pattern, actions in the N9 bottom toolbar. Wide: a quiet status line. -->
+    <q-footer v-if="narrow" class="hd-dark">
+      <WindowBottomBar :actions="actions" />
+    </q-footer>
+    <q-footer v-else-if="hasContent" bordered class="mm-status">
+      <q-toolbar style="min-height: 24px" class="text-caption q-px-sm q-gutter-x-md">
+        <span v-if="ws.root" class="ellipsis"><q-icon name="folder" size="14px" /> {{ ws.root }}</span>
+        <q-space />
+        <template v-if="docs.active">
+          <span>Ln {{ ui.cursor.line }}, Col {{ ui.cursor.col }}</span>
+          <span>{{ words }} words</span>
+          <span>Markdown</span>
+        </template>
+      </q-toolbar>
+    </q-footer>
+
+    <q-page-container>
+      <router-view />
+    </q-page-container>
+
+    <LibraryDialog v-model="ui.libraryOpen" />
+    <HistoryDialog v-model="ui.historyOpen" />
+    <TrashDialog v-model="ui.trashOpen" />
+    <SettingsDialog v-model="ui.settingsOpen" />
+    <QuickOpenDialog v-model="ui.quickOpen" />
+    <SetupWizard v-model="ui.wizardOpen" />
+    <ContextMenu />
+    <!-- Files dragged in from the OS -->
+    <div v-if="dragging" class="mm-dropzone" aria-hidden="true">
+      <div class="mm-dropzone__card">
+        <q-icon name="file_download" size="28px" />
+        <span>{{ browserMode ? 'Import Markdown or text files' : 'Markdown opens in a tab · other files are linked where you drop them' }}</span>
+      </div>
+    </div>
+  </q-layout>
+</template>
+
+<script setup lang="ts">
+import { browserMode } from '@/boot/host';
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { useQuasar } from 'quasar';
+import FileTree from '@/components/explorer/FileTree.vue';
+import OpenEditors from '@/components/explorer/OpenEditors.vue';
+import WindowBar from '@/components/window/WindowBar.vue';
+import ContextMenu from '@/components/ContextMenu.vue';
+import DocTabs from '@/components/editor/DocTabs.vue';
+import { closeDoc } from '@/composables/closeDoc';
+import { useFileDrop } from '@/composables/fileDrop';
+import WindowBottomBar from '@/components/window/WindowBottomBar.vue';
+import { NARROW_AT, type WinAction, type WinView } from '@/components/window/types';
+import ChatPanel from '@/components/chat/ChatPanel.vue';
+import LibraryDialog from '@/components/history/LibraryDialog.vue';
+import { download } from '@/services/browser';
+import HistoryDialog from '@/components/history/HistoryDialog.vue';
+import TrashDialog from '@/components/history/TrashDialog.vue';
+import SettingsDialog from '@/components/settings/SettingsDialog.vue';
+import QuickOpenDialog from '@/components/explorer/QuickOpenDialog.vue';
+import SetupWizard from '@/components/settings/SetupWizard.vue';
+import { useDocumentsStore } from '@/stores/documents';
+import { useWorkspaceStore } from '@/stores/workspace';
+import { useSettingsStore, type ViewMode } from '@/stores/settings';
+import { useUiStore } from '@/stores/ui';
+import { host } from '@/boot/host';
+import { PAPER, toHtml, toOdt, type PaperSize } from '@/services/export';
+import type { MenuItem } from '@/stores/ui';
+
+const $q = useQuasar();
+const docs = useDocumentsStore();
+const ws = useWorkspaceStore();
+const settings = useSettingsStore();
+const ui = useUiStore();
+const { dragging } = useFileDrop();
+const isMac = navigator.userAgent.includes('Mac');
+// Nothing open: no files panel, no views — just the app.
+const hasContent = computed(() => !!ws.root || docs.docs.length > 0);
+// The window title names what is open: the project, else the file, else the app.
+const title = computed(() => ws.root?.split(/[\\/]/).pop() || docs.active?.name || 'Melani');
+const drawerBreakpoint = 600;
+// On phones the drawer overlays both the editor and its bottom actions.
+watch([() => $q.screen.width <= drawerBreakpoint, () => docs.activeId, () => ws.root], ([overlay]) => {
+  if (overlay) ui.leftOpen = false;
+}, { immediate: true });
+const narrow = computed(() => $q.screen.width < NARROW_AT);
+// Tabs sit in the title bar unless the user moved them to the sidebar; narrow windows never show tabs.
+const tabsInTitle = computed(() => settings.s.tabsAt === 'top' && !narrow.value && docs.docs.length > 0);
+
+// The app's views: the title opens their menu; an icon beside the name shows the current one.
+const views: WinView[] = [
+  { value: 'wysiwyg', label: 'Document', icon: 'article' },
+  { value: 'split', label: 'Side by side', icon: 'vertical_split' },
+  { value: 'source', label: 'Source', icon: 'code' },
+];
+
+// Every app action, once, most important first. The window bar shows as many as fit; the rest fold into ⋯.
+const actions = computed<WinAction[]>(() => [
+  ...(hasContent.value ? [{ id: 'files', icon: 'menu', label: ui.leftOpen ? 'Hide files' : 'Show files', active: ui.leftOpen, run: () => (ui.leftOpen = !ui.leftOpen) }] : []),
+  ...(aiOn.value ? [{ id: 'assistant', icon: 'auto_awesome', label: 'Assistant', active: ui.rightOpen, run: () => (ui.rightOpen = !ui.rightOpen) }] : []),
+  ...(docs.active ? [{ id: 'save', icon: 'save', label: browserMode ? 'Save in browser' : 'Save', shortcut: '⌘S', run: () => docs.save() }] : []),
+  ...(browserMode && docs.active ? [{ id: 'download', icon: 'download', label: 'Download Markdown', run: () => docs.active && download(docs.active.name, docs.active.content) }] : []),
+  { id: 'new', icon: 'add', label: 'New file', ...(browserMode ? {} : { shortcut: '⌘N' }), run: () => docs.newUntitled() },
+  { id: 'open', icon: 'description', label: browserMode ? 'Import file…' : 'Open file…', shortcut: '⌘O', run: openFile },
+  { id: 'library', icon: browserMode ? 'library_books' : 'restore', label: browserMode ? 'Browser library' : 'Recover drafts', run: () => (ui.libraryOpen = true) },
+  ...(browserMode ? [] : [{ id: 'folder', icon: 'folder_open', label: 'Open folder…', shortcut: '⇧⌘O', run: () => ws.openFolder() }]),
+  ...(docs.active ? [
+    { id: 'page', icon: 'aspect_ratio', label: 'Page layout', run: (e?: MouseEvent) => e && ui.showContextMenu(e, pageMenu()) },
+    { id: 'export', icon: 'ios_share', label: 'Export…', shortcut: '⇧⌘E', run: (e?: MouseEvent) => e && ui.showContextMenu(e, exportMenu()) },
+  ] : []),
+  ...(docs.active?.path ? [{ id: 'history', icon: 'history', label: 'File history', run: () => (ui.historyOpen = true) }] : []),
+  ...(browserMode ? [] : [{ id: 'trash', icon: 'restore_from_trash', label: 'Recover deleted files', run: () => (ui.trashOpen = true) }]),
+  { id: 'theme', icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', label: $q.dark.isActive ? 'Light theme' : 'Dark theme', run: toggleDark },
+  { id: 'settings', icon: 'settings', label: 'Settings', shortcut: '⌘,', run: () => (ui.settingsOpen = true) },
+]);
+const aiOn = computed(() => settings.s.aiEnabled);
+
+// Page layout (like Word's Print / Web Layout and paper size). Checked items carry a check mark.
+const mark = (on: boolean) => (on ? 'check' : undefined);
+function pageMenu(): MenuItem[] {
+  const s = settings.s;
+  return [
+    { id: 'page', label: 'Page', icon: mark(s.pageLayout === 'page'), run: () => (s.pageLayout = 'page') },
+    { id: 'full', label: 'Full width', icon: mark(s.pageLayout === 'full'), run: () => (s.pageLayout = 'full') },
+    ...(Object.keys(PAPER) as PaperSize[]).map((k, i) => ({
+      id: k, label: PAPER[k].label, icon: mark(s.paperSize === k), divider: i === 0, run: () => { s.paperSize = k; s.pageLayout = 'page'; },
+    })),
+  ];
+}
+function exportMenu(): MenuItem[] {
+  return [
+    ...(browserMode ? [] : [{ id: 'pdf', label: 'PDF document (.pdf)', icon: 'picture_as_pdf', run: () => exportDoc('pdf') }]),
+    { id: 'odt', label: 'OpenDocument Text (.odt)', icon: 'article', run: () => exportDoc('odt') },
+    { id: 'html', label: 'Web page (.html)', icon: 'language', run: () => exportDoc('html') },
+  ];
+}
+async function exportDoc(kind: 'pdf' | 'odt' | 'html') {
+  const d = docs.active;
+  if (!d) return;
+  const base = d.name.replace(/\.(md|markdown|mdx|txt)$/i, '');
+  const dir = d.path ? d.path.slice(0, d.path.length - d.name.length) : ws.root ? ws.root + '/' : '';
+  const NAMES = { pdf: 'PDF document', odt: 'OpenDocument Text', html: 'Web page' };
+  const out = await host.call('dialog:saveAs', { defaultPath: `${dir}${base}.${kind}`, filters: [{ name: NAMES[kind], extensions: [kind] }] });
+  if (!out) return;
+  const { paperSize, pageLayout } = settings.s;
+  try {
+    const baseDir = dir ? { baseDir: dir.replace(/[\\/]$/, '') } : {};
+    if (kind === 'odt') await host.call('fs:writeBytes', { path: out, data: toOdt(d.content, paperSize) });
+    else if (kind === 'pdf') await host.call('export:pdf', { html: toHtml(d.content, base, paperSize, pageLayout === 'full'), path: out, ...baseDir });
+    else await host.call('fs:writeFile', { path: out, content: toHtml(d.content, base, paperSize, pageLayout === 'full') });
+    $q.notify({ message: `Exported ${out.split(/[\\/]/).pop()}`, type: 'positive' });
+  } catch (err) {
+    $q.notify({ message: `Export failed: ${String(err)}`, type: 'negative' });
+  }
+}
+if (!settings.s.onboarded) ui.wizardOpen = true;
+
+watch(() => settings.s.dark, (d) => $q.dark.set(d), { immediate: true });
+function toggleDark() {
+  settings.s.dark = !$q.dark.isActive;
+}
+
+const words = computed(() => (docs.active?.content.match(/\S+/g) ?? []).length);
+
+async function openFile() {
+  const p = await host.call('dialog:openFile');
+  if (p) await docs.open(p);
+}
+
+function onKey(e: KeyboardEvent) {
+  const mod = isMac ? e.metaKey : e.ctrlKey;
+  if (!mod) return;
+  const k = e.key.toLowerCase();
+  const handled = (fn: () => unknown) => {
+    e.preventDefault();
+    void fn();
+  };
+  if (k === 'e' && e.shiftKey && docs.active)
+    return handled(() => ui.showContextMenu(new MouseEvent('contextmenu', { clientX: window.innerWidth - 300, clientY: 48 }), exportMenu()));
+  if (k === 's') return handled(() => docs.save());
+  if (!browserMode && k === 'o' && e.shiftKey) return handled(() => ws.openFolder());
+  if (k === 'o') return handled(openFile);
+  if (!browserMode && k === 'n') return handled(() => docs.newUntitled());
+  if (!browserMode && k === 'p') return handled(() => (ui.quickOpen = true));
+  if (k === ',') return handled(() => (ui.settingsOpen = true));
+  if (k === 'm' && e.shiftKey && aiOn.value) return handled(() => ui.addNote());
+  if (k === 'b' && !e.shiftKey) return handled(() => ui.activeEditor?.exec('bold'));
+  if (k === 'i' && !e.shiftKey) return handled(() => ui.activeEditor?.exec('italic'));
+  if (!browserMode && k === 'w') return handled(() => docs.activeId && closeDoc(docs.activeId));
+}
+
+onMounted(() => window.addEventListener('keydown', onKey, true));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
+</script>
+
+<style lang="scss">
+.mm-header { background: none; border: 0; box-shadow: none; }
+.mm-side { background: var(--hd-c-surface-raised); }
+.mm-status {
+  // A quiet status line on the page background, not the N9 bottom toolbar gradient.
+  background: var(--hd-c-bg) !important;
+  background-image: none !important;
+  // Etesian scopes footers as chrome (dark scheme); this is a page-coloured status line, so use the page palette.
+  color: var(--hd-color-palette-secondary-foreground, #505050) !important;
+  body.body--dark & { color: var(--hd-color-palette-inverted-secondary-foreground, #C8C8C8) !important; }
+}
+</style>

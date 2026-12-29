@@ -1,0 +1,383 @@
+<template>
+  <q-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)" @show="refreshUsage">
+    <!-- Etesian "Settings split": a window of its own; groups with squircle icons and search on the left, the page on the right.
+         Narrow (< 760 px) the same list drills down with a Back link. Changes apply immediately. -->
+    <q-card class="mm-settings column no-wrap">
+      <div class="mm-winbar">
+        <span class="mm-winbar__lead">
+          <q-avatar size="26px" square class="mm-appicon hd-lit" style="background: #555" icon="settings" font-size="15px" text-color="white" />
+        </span>
+        <h1 class="mm-winbar__title ellipsis">Settings</h1>
+        <span class="mm-winbar__drag" />
+        <span class="mm-winbar__ctl">
+          <q-btn v-close-popup flat round dense icon="close" aria-label="Close" class="mm-winbar__close" />
+        </span>
+      </div>
+
+      <div class="mm-sset col" :class="{ 'is-page': showPage }">
+        <nav class="mm-sset__side" aria-label="Settings">
+          <div class="q-px-sm q-pt-sm">
+            <q-input v-model="q" dense clearable placeholder="Search settings">
+              <template #prepend><q-icon name="search" /></template>
+            </q-input>
+          </div>
+          <template v-for="g in filteredGroups" :key="g.title">
+            <div class="mm-section q-px-md"><span>{{ g.title }}</span></div>
+            <q-list>
+              <q-item v-for="p in g.pages" :key="p.id" clickable :active="p.id === page && !narrowList" active-class="mm-active" @click="open(p.id)">
+                <q-item-section avatar>
+                  <q-avatar size="32px" square class="mm-appicon hd-lit" :style="{ background: p.color }" :icon="p.icon" font-size="18px" text-color="white" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>{{ p.title }}</q-item-label>
+                  <q-item-label caption>{{ p.subtitle }}</q-item-label>
+                </q-item-section>
+                <q-item-section side><q-icon name="chevron_right" size="18px" /></q-item-section>
+              </q-item>
+            </q-list>
+          </template>
+        </nav>
+
+        <section v-if="cur" class="mm-sset__page" :aria-label="cur.title">
+          <q-btn flat dense no-caps icon="chevron_left" label="Settings" class="mm-sset__back" @click="showPage = false" />
+          <h2 class="mm-sset__title">{{ cur.title }}</h2>
+
+          <!-- Appearance -->
+          <template v-if="page === 'appearance'">
+            <q-list>
+              <q-item>
+                <q-item-section>
+                  <q-item-label>Theme</q-item-label>
+                  <q-item-label caption>Dark is true black, for OLED screens</q-item-label>
+                  <div class="q-mt-sm">
+                    <q-btn-toggle v-model="s.dark" dense
+                      :options="[{ label: 'System', value: 'auto' }, { label: 'Light', value: false }, { label: 'Dark', value: true }]" />
+                  </div>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </template>
+
+          <!-- Editing -->
+          <template v-else-if="page === 'editor'">
+            <q-list>
+              <q-item>
+                <q-item-section>
+                  <q-item-label>Font size</q-item-label>
+                  <q-slider v-model="s.fontSize" :min="11" :max="24" :step="1" class="q-mt-sm" />
+                </q-item-section>
+                <q-item-section side class="mm-settings__value">{{ s.fontSize }} px</q-item-section>
+              </q-item>
+              <q-item>
+                <q-item-section>
+                  <q-item-label>Default view</q-item-label>
+                  <q-item-label caption>How documents open</q-item-label>
+                  <div class="q-mt-sm">
+                    <q-btn-toggle v-model="s.viewMode" dense
+                      :options="[{ label: 'Document', value: 'wysiwyg' }, { label: 'Side by side', value: 'split' }, { label: 'Source', value: 'source' }]" />
+                  </div>
+                </q-item-section>
+              </q-item>
+              <q-item>
+                <q-item-section>
+                  <q-item-label>Open documents</q-item-label>
+                  <q-item-label caption>As tabs in the title bar, or as a list in the sidebar next to the files. Narrow windows always use the document picker.</q-item-label>
+                  <div class="q-mt-sm">
+                    <q-btn-toggle v-model="s.tabsAt" dense
+                      :options="[{ label: 'Title bar', value: 'top' }, { label: 'Sidebar', value: 'side' }]" />
+                  </div>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </template>
+
+          <!-- AI assistants -->
+          <template v-else-if="page === 'ai'">
+            <q-list>
+              <q-item tag="label">
+                <q-item-section>
+                  <q-item-label>AI assistants</q-item-label>
+                  <q-item-label caption>Off by default. When off, nothing is ever sent to an assistant and AI features are hidden.</q-item-label>
+                </q-item-section>
+                <q-item-section side><q-toggle v-model="s.aiEnabled" /></q-item-section>
+              </q-item>
+            </q-list>
+            <template v-if="s.aiEnabled">
+              <div class="mm-section"><span>Assistant types</span></div>
+              <AgentTypesPicker />
+              <div class="mm-section"><span>Assistants</span></div>
+              <AgentList />
+            </template>
+          </template>
+
+          <!-- Project connections -->
+          <!-- Dropped files: per project -->
+          <template v-else-if="page === 'drop' && ws.root">
+            <p class="mm-text-2 text-body2 q-px-md q-mb-md">
+              When you drop a file that isn't Markdown into a document in <b>{{ rootName }}</b>, it is linked at the drop point
+              (images show as images). Markdown files always open in a tab.
+            </p>
+            <q-item>
+              <q-item-section>
+                <q-item-label>When a file is dropped</q-item-label>
+                <div class="q-mt-sm">
+                  <q-btn-toggle v-model="drop.action" dense
+                    :options="[{ label: 'Ask', value: 'ask' }, { label: 'Link where it is', value: 'link' }, { label: 'Copy into project', value: 'copy' }]" />
+                </div>
+              </q-item-section>
+            </q-item>
+            <q-item>
+              <q-item-section>
+                <q-item-label>Copy into folder</q-item-label>
+                <q-item-label caption>Relative to the project root. Created when the first file is copied; names never overwrite.</q-item-label>
+                <q-input v-model="drop.folder" dense class="q-mt-sm" :prefix="`${rootName}/`" style="max-width: 360px"
+                  :rules="[(v: string) => !!v.trim() && !/(^|[\\/])\.\.([\\/]|$)/.test(v) || 'A folder inside the project']" />
+              </q-item-section>
+            </q-item>
+          </template>
+
+          <template v-else-if="page === 'projects'">
+            <ProjectConnections />
+          </template>
+
+          <!-- History & storage -->
+          <template v-else-if="page === 'storage'">
+            <q-list>
+              <q-item>
+                <q-item-section avatar>
+                  <q-circular-progress :value="pct" size="48px" :thickness="0.16" color="primary" track-color="transparent" class="mm-ring" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>{{ fmtBytes(usage.usage) }} used</q-item-label>
+                  <q-item-label caption>{{ usage.versions }} versions of {{ usage.files }} files · quota {{ fmtBytes(usage.quota) }}</q-item-label>
+                </q-item-section>
+              </q-item>
+              <q-item>
+                <q-item-section>
+                  <q-item-label>Keep history for</q-item-label>
+                  <q-item-label caption>Every version is kept locally, so you can undo changes and recover deleted files.</q-item-label>
+                </q-item-section>
+                <q-item-section side>
+                  <q-input v-model.number="s.historyRetentionDays" type="number" dense suffix="days" style="width: 120px" />
+                </q-item-section>
+              </q-item>
+            </q-list>
+            <div class="mm-section"><span>Clean up</span></div>
+            <q-list>
+              <q-item>
+                <q-item-section>
+                  <q-item-label>Old versions</q-item-label>
+                  <q-item-label caption>Remove versions older than {{ s.historyRetentionDays }} days</q-item-label>
+                </q-item-section>
+                <q-item-section side><q-btn dense label="Remove" @click="prune" /></q-item-section>
+              </q-item>
+              <q-item v-if="!browserMode">
+                <q-item-section>
+                  <q-item-label>Current project</q-item-label>
+                  <q-item-label caption class="ellipsis">{{ ws.root ?? 'No folder open' }}</q-item-label>
+                </q-item-section>
+                <q-item-section side>
+                  <q-btn dense label="Clear" :disable="!ws.root"
+                    @click="confirm('Clear this project\'s history?', 'Its versions and deleted files can no longer be recovered.', () => clearProject(ws.root!))" />
+                </q-item-section>
+              </q-item>
+              <q-item>
+                <q-item-section>
+                  <q-item-label>All history</q-item-label>
+                  <q-item-label caption>Every version of every file</q-item-label>
+                </q-item-section>
+                <q-item-section side>
+                  <q-btn dense color="negative" label="Clear all"
+                    @click="confirm('Clear all history?', 'Deleted files can no longer be recovered.', clearAll)" />
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </template>
+
+          <!-- Setup & reset -->
+          <template v-else-if="page === 'reset'">
+            <q-list>
+              <q-item>
+                <q-item-section>
+                  <q-item-label>Setup wizard</q-item-label>
+                  <q-item-label caption>Walk through appearance and assistants again. Your settings are kept.</q-item-label>
+                </q-item-section>
+                <q-item-section side><q-btn dense label="Run" @click="rerunWizard" /></q-item-section>
+              </q-item>
+              <q-item>
+                <q-item-section>
+                  <q-item-label>Reset to factory settings</q-item-label>
+                  <q-item-label caption>Forget every preference, assistant and project connection, then start the setup wizard.</q-item-label>
+                </q-item-section>
+                <q-item-section side><q-btn dense color="negative" label="Reset…" @click="factoryReset" /></q-item-section>
+              </q-item>
+            </q-list>
+          </template>
+        </section>
+      </div>
+    </q-card>
+  </q-dialog>
+</template>
+
+<script setup lang="ts">
+import { browserMode } from '@/boot/host';
+import { computed, ref, watch } from 'vue';
+import { format, Notify, useQuasar } from 'quasar';
+import { DEFAULT_DROP, useSettingsStore } from '@/stores/settings';
+import { useWorkspaceStore } from '@/stores/workspace';
+import { useUiStore } from '@/stores/ui';
+import { useChatStore } from '@/stores/chat';
+import AgentTypesPicker from '@/components/agents/AgentTypesPicker.vue';
+import AgentList from '@/components/agents/AgentList.vue';
+import ProjectConnections from '@/components/agents/ProjectConnections.vue';
+import { clearAll, clearProject, pruneOlderThan, storageUsage } from '@/services/history';
+
+const props = defineProps<{ modelValue: boolean }>();
+const emit = defineEmits<{ 'update:modelValue': [boolean] }>();
+const $q = useQuasar();
+const settings = useSettingsStore();
+const ws = useWorkspaceStore();
+const s = settings.s;
+
+const usage = ref({ usage: 0, quota: 0, files: 0, versions: 0 });
+const pct = computed(() => (usage.value.quota ? (usage.value.usage / usage.value.quota) * 100 : 0));
+const fmtBytes = format.humanStorageSize;
+async function refreshUsage() {
+  usage.value = await storageUsage();
+}
+
+interface Page { id: string; title: string; icon: string; color: string; subtitle: string }
+const VIEW_LABEL = { wysiwyg: 'Document', split: 'Side by side', source: 'Source' } as const;
+// Squircle colours are Etesian N9 accents.
+const groups = computed<{ title: string; pages: Page[] }[]>(() => [
+  { title: 'Editor', pages: [
+    { id: 'appearance', title: 'Appearance', icon: 'dark_mode', color: '#3E4A5C', subtitle: s.dark === 'auto' ? 'Match system' : s.dark ? 'Dark' : 'Light' },
+    { id: 'editor', title: 'Editing', icon: 'description', color: '#EA650A', subtitle: `${s.fontSize} px · ${VIEW_LABEL[s.viewMode]} · tabs in ${s.tabsAt === 'top' ? 'title bar' : 'sidebar'}` },
+  ] },
+  ...(ws.root ? [{ title: 'This project', pages: [
+    { id: 'drop', title: 'Dropped files', icon: 'move_to_inbox', color: '#0F8A7E', subtitle: dropSubtitle.value },
+  ] }] : []),
+  ...(browserMode ? [] : [{ title: 'Assistants', pages: [
+    { id: 'ai', title: 'AI assistants', icon: 'auto_awesome', color: '#821DDE', subtitle: s.aiEnabled ? `${settings.activeAgents.length} active` : 'Off' },
+    ...(s.aiEnabled ? [{ id: 'projects', title: 'Project connections', icon: 'link', color: '#2F7D1E', subtitle: `${Object.keys(s.projectAgents).length} connected` }] : []),
+  ] }]),
+  { title: 'Data', pages: [
+    { id: 'storage', title: 'History & storage', icon: 'history', color: '#0093D0', subtitle: fmtBytes(usage.value.usage) },
+    { id: 'reset', title: 'Setup & reset', icon: 'restart_alt', color: '#555555', subtitle: 'Wizard, factory settings' },
+  ] },
+]);
+
+const q = ref<string | null>('');
+const filteredGroups = computed(() => {
+  const needle = (q.value ?? '').toLowerCase();
+  return groups.value
+    .map((g) => ({ ...g, pages: g.pages.filter((p) => p.title.toLowerCase().includes(needle)) }))
+    .filter((g) => g.pages.length);
+});
+
+const page = ref('appearance');
+// Per-project drop settings: created on first visit with the defaults.
+const rootName = computed(() => ws.root?.split(/[\\/]/).pop() ?? '');
+const drop = computed(() => {
+  const r = ws.root!;
+  return (s.dropFiles[r] ??= { ...DEFAULT_DROP });
+});
+const dropSubtitle = computed(() => {
+  const c = (ws.root && s.dropFiles[ws.root]) || DEFAULT_DROP;
+  return c.action === 'ask' ? `Ask · ${c.folder}/` : c.action === 'link' ? 'Link where it is' : `Copy into ${c.folder}/`;
+});
+// Opened from elsewhere on a given page (e.g. the drop menu).
+const ui = useUiStore();
+watch(() => props.modelValue, (open) => {
+  if (open && ui.settingsPage) { page.value = ui.settingsPage; showPage.value = true; ui.settingsPage = null; }
+});
+const showPage = ref(false);
+// Narrow windows show the list until a page is picked, so nothing is highlighted there.
+const narrowList = computed(() => $q.screen.width < 760 && !showPage.value);
+const cur = computed(() => groups.value.flatMap((g) => g.pages).find((p) => p.id === page.value));
+function open(id: string) {
+  page.value = id;
+  showPage.value = true;
+}
+watch(() => props.modelValue, (v) => v && (showPage.value = false));
+// If AI is switched off while its connections page is open, fall back to the AI page.
+watch(() => s.aiEnabled, (on) => !on && page.value === 'projects' && (page.value = 'ai'));
+
+function rerunWizard() {
+  emit('update:modelValue', false);
+  useUiStore().wizardOpen = true;
+}
+
+// Etesian QueryDialog: title = question, message = consequence, accept = verb.
+function factoryReset() {
+  $q.dialog({
+    title: 'Reset to factory settings?',
+    message: 'All preferences, assistants and project connections will be forgotten and the setup wizard will start.',
+    options: { type: 'checkbox', model: [], items: [{ label: 'Also delete all file history (deleted files become unrecoverable)', value: 'history' }] },
+    cancel: true,
+    ok: { label: 'Reset', color: 'negative' },
+  }).onOk(async (opts: string[]) => {
+    const chat = useChatStore();
+    chat.stop();
+    settings.resetToDefaults();
+    chat.newChat();
+    if (opts.includes('history')) await clearAll();
+    page.value = 'appearance';
+    emit('update:modelValue', false);
+    useUiStore().wizardOpen = true;
+  });
+}
+
+function confirm(title: string, message: string, fn: () => Promise<unknown>) {
+  $q.dialog({ title, message, cancel: true, ok: { color: 'negative', label: 'Clear' } })
+    .onOk(async () => {
+      await fn();
+      await refreshUsage();
+      Notify.create({ type: 'positive', message: 'History cleared' });
+    });
+}
+
+async function prune() {
+  await pruneOlderThan(s.historyRetentionDays);
+  await refreshUsage();
+  Notify.create({ type: 'positive', message: 'Old versions removed' });
+}
+</script>
+
+<style lang="scss">
+.mm-settings {
+  width: 1000px;
+  max-width: 96vw !important;
+  height: 600px;
+  max-height: 92vh !important;
+  overflow: hidden;
+  border-radius: var(--hd-radius-card, 12px) !important;
+  // Solid: the overlay surface is translucent, and a settings window must not show the document through it.
+  background: #000 !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12), 0 20px 56px rgba(0, 0, 0, .5) !important;
+  &__value { min-width: 56px; justify-content: center; font-variant-numeric: tabular-nums; }
+}
+.mm-sset {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  &__side {
+    min-height: 0; overflow: auto;
+    border-right: 1px solid var(--hd-c-divider);
+    background: color-mix(in srgb, var(--hd-c-fg) 4%, var(--hd-c-bg));
+    .mm-section { padding-top: 14px; }
+  }
+  &__page { min-height: 0; overflow: auto; padding: 0 24px 24px; .q-item { padding-left: 0; padding-right: 0; } }
+  &__title { margin: 18px 0 4px; font: var(--hd-font-weight-light, 300) 28px/1.2 var(--hd-font-family-light, inherit); letter-spacing: 0; }
+  &__back { display: none !important; margin-top: 10px; color: var(--hd-c-accent-text) !important; }
+}
+// Narrow: the list drills down, Back returns to it.
+@media (max-width: 759px) {
+  .mm-sset { grid-template-columns: 1fr; }
+  .mm-sset__side { border: 0; background: none; }
+  .mm-sset.is-page .mm-sset__side, .mm-sset:not(.is-page) .mm-sset__page { display: none; }
+  .mm-sset__page { padding: 0 12px 16px; }
+  .mm-sset__back { display: inline-flex !important; }
+}
+.mm-ring .q-circular-progress__track { stroke: var(--hd-c-divider); opacity: 1; }
+</style>

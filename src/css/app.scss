@@ -1,0 +1,81 @@
+html, body, #q-app { height: 100%; overflow: hidden; }
+.mm-mono { font-family: var(--mm-mono); }
+:root {
+  // Etesian accent for the Documents app (COLOR_ACCENT documents): app headers and the app squircle only.
+  --mm-app-color: #EA650A;
+  --mm-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace; }
+// True black (AMOLED) dark mode on top of Etesian's dark tokens (which use #161616/#222 surfaces).
+html[data-hd-mode="dark"], body.body--dark {
+  --hd-c-surface: #000000;
+  --hd-c-surface-raised: #0c0c0c;
+  --hd-c-button-bg: #0c0c0c;
+  --hd-c-toolbar-from: #000000;
+  --hd-c-toolbar-to: #000000;
+  --hd-sx-page-surface: #000000;
+  --hd-sx-page-surface-raised: #0c0c0c;
+  --hd-sx-page-button-bg: #0c0c0c;
+  --hd-sx-page-toolbar-from: #000000;
+  --hd-sx-page-toolbar-to: #000000;
+  --q-dark: #000000;
+  --q-dark-page: #000000;
+}
+body.body--dark {
+  background: #000;
+  // Keep surfaces black; separate them with hairlines instead of grey fills.
+  .q-header, .q-footer, .q-drawer { border-color: $dark-hairline !important; }
+  .q-menu, .q-dialog .q-card { background: #000; border: 1px solid $dark-hairline; }
+}
+
+// ── Etesian semantic text colours (never Quasar's grey palette) ──
+.mm-text-2 { color: var(--hd-c-fg-secondary) !important; }
+.mm-text-3 { color: var(--hd-c-fg-tertiary) !important; }
+.mm-accent-text { color: var(--hd-c-accent-text) !important; }
+
+// Section header (HdSectionHeader): bold xsmall label to the right of a hairline.
+.mm-section {
+  display: flex; align-items: center; gap: var(--hd-space-double, 8px);
+  font: var(--hd-font-weight-bold, 700) var(--hd-font-size-xsmall, 12px)/1.2 var(--hd-font-family-base, inherit);
+  color: var(--hd-c-fg-secondary);
+  padding: 20px 0 6px;
+  &::before { content: ''; flex: 1; height: 1px; background: var(--hd-c-divider); order: 0; }
+  > * { order: 1; }
+}
+
+// Selection states driven by the active accent so they follow the theme
+.mm-active { color: var(--hd-c-accent-text); background: color-mix(in srgb, var(--hd-accent) 14%, transparent); }
+.mm-active-note { background: color-mix(in srgb, var(--hd-color-palette-attention, #CC9900) 20%, transparent); }
+.mm-error { color: var(--hd-color-palette-warning, #DA201E); background: color-mix(in srgb, var(--hd-color-palette-warning, #DA201E) 12%, transparent); }
+
+// Page / side surfaces from tokens
+.mm-surface { background: var(--hd-c-surface); }
+.mm-surface-raised { background: var(--hd-c-surface-raised); }
+
+// Pane titles (sidebar): sentence case, bold xsmall, secondary — like HdSectionHeader labels.
+.mm-pane-title {
+  font: var(--hd-font-weight-bold, 700) var(--hd-font-size-xsmall, 12px)/1.2 var(--hd-font-family-base, inherit);
+  color: var(--hd-c-fg-secondary);
+}
+
+// Neutral segmented switch (e.g. the sidebar's Files / Open): a hairline pill, the current segment a soft grey fill.
+.mm-neutral-seg.q-tabs {
+  background: transparent !important; box-shadow: none !important;
+  .q-tabs__content {
+    background: transparent !important; border: 1px solid var(--hd-c-divider); border-radius: 999px !important;
+    overflow: hidden; padding: 2px; gap: 2px;
+  }
+  .q-tabs__content .q-tab { color: var(--hd-c-fg-secondary) !important; background: transparent !important; border-radius: 999px !important; }
+  .q-tabs__content .q-tab.q-tab--active { border-radius: 999px !important; background: color-mix(in srgb, var(--hd-c-fg) 12%, transparent) !important; color: var(--hd-c-fg) !important; }
+  .q-tab__indicator, .q-focus-helper { display: none; }
+}
+
+// Drag-and-drop from the OS: a hairline frame over the window and a hint; it never takes the drop itself.
+.mm-dropzone {
+  position: fixed; inset: 0; z-index: 8000; pointer-events: none;
+  box-shadow: inset 0 0 0 3px var(--mm-app-color);
+  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 48px;
+  &__card {
+    display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px;
+    background: var(--hd-surface-overlay, rgba(20, 20, 20, .95)); color: #fff;
+    font: 400 var(--hd-font-size-small, 14px)/1.2 var(--hd-font-family-base, inherit);
+  }
+}

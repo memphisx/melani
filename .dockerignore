@@ -1,0 +1,6 @@
+**
+!docker/
+!docker/nginx.conf
+!dist/
+!dist/spa/
+!dist/spa/**

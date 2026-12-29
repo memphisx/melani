@@ -1,0 +1,142 @@
+/**
+ * Export a Markdown document as HTML (for PDF printing) or OpenDocument Text (.odt).
+ * Both walk the same mdast tree (CommonMark + GFM), so they agree on what they support.
+ */
+import { fromMarkdown } from 'mdast-util-from-markdown';
+import { gfmFromMarkdown } from 'mdast-util-gfm';
+import { gfm } from 'micromark-extension-gfm';
+import { strToU8, zipSync } from 'fflate';
+import type { Nodes, Parent, Root } from 'mdast';
+
+export type PaperSize = 'A4' | 'Letter' | 'Legal' | 'A5';
+export const PAPER: Record<PaperSize, { label: string; w: string; h: string; px: number }> = {
+  A4: { label: 'A4 · 210 × 297 mm', w: '21cm', h: '29.7cm', px: 794 },
+  Letter: { label: 'Letter · 8.5 × 11 in', w: '21.59cm', h: '27.94cm', px: 816 },
+  Legal: { label: 'Legal · 8.5 × 14 in', w: '21.59cm', h: '35.56cm', px: 816 },
+  A5: { label: 'A5 · 148 × 210 mm', w: '14.8cm', h: '21cm', px: 559 },
+};
+
+const parse = (md: string): Root => fromMarkdown(md, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// ── HTML ──
+function html(n: Nodes): string {
+  const kids = () => ('children' in n ? (n as Parent).children.map((c) => html(c as Nodes)).join('') : '');
+  switch (n.type) {
+    case 'root': return kids();
+    case 'paragraph': return `<p>${kids()}</p>`;
+    case 'heading': return `<h${n.depth}>${kids()}</h${n.depth}>`;
+    case 'text': return esc(n.value);
+    case 'strong': return `<strong>${kids()}</strong>`;
+    case 'emphasis': return `<em>${kids()}</em>`;
+    case 'delete': return `<del>${kids()}</del>`;
+    case 'inlineCode': return `<code>${esc(n.value)}</code>`;
+    case 'code': return `<pre><code>${esc(n.value)}</code></pre>`;
+    case 'blockquote': return `<blockquote>${kids()}</blockquote>`;
+    case 'list': return n.ordered ? `<ol${n.start && n.start !== 1 ? ` start="${n.start}"` : ''}>${kids()}</ol>` : `<ul>${kids()}</ul>`;
+    case 'listItem': return `<li>${typeof n.checked === 'boolean' ? (n.checked ? '☑ ' : '☐ ') : ''}${kids()}</li>`;
+    case 'thematicBreak': return '<hr>';
+    case 'break': return '<br>';
+    case 'link': return `<a href="${esc(n.url)}">${kids()}</a>`;
+    case 'image': return `<img src="${esc(n.url)}" alt="${esc(n.alt ?? '')}">`;
+    case 'table': return `<table>${n.children.map((r, i) => `<tr>${r.children.map((c) => `<${i ? 'td' : 'th'}>${c.children.map((x) => html(x as Nodes)).join('')}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>`;
+    case 'html': return esc(n.value);
+    default: return kids();
+  }
+}
+
+export function toHtml(md: string, title: string, paper: PaperSize, fullWidth: boolean): string {
+  const p = PAPER[paper];
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+@page { size: ${p.w} ${p.h}; margin: 2cm; }
+body { font: 11pt/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #222; ${fullWidth ? '' : 'max-width: 100%;'} }
+h1 { font-size: 22pt; } h2 { font-size: 16pt; } h3 { font-size: 13pt; } h1, h2, h3 { page-break-after: avoid; }
+pre, code { font-family: Menlo, Consolas, monospace; font-size: 9.5pt; background: #f3f3f3; }
+pre { padding: 8px 10px; border-radius: 4px; white-space: pre-wrap; } code { padding: 1px 3px; } pre code { padding: 0; }
+blockquote { margin: 0 0 1em; padding-left: 12px; border-left: 3px solid #ccc; color: #555; }
+table { border-collapse: collapse; margin-bottom: 1em; } th, td { border: 1px solid #bbb; padding: 4px 8px; } th { background: #eee; }
+img { max-width: 100%; } a { color: #1a5fb4; }
+</style></head><body>${html(parse(md))}</body></html>`;
+}
+
+// ── ODT ──
+type Ctx = { list: number };
+function odtInline(n: Nodes): string {
+  const kids = () => ('children' in n ? (n as Parent).children.map((c) => odtInline(c as Nodes)).join('') : '');
+  switch (n.type) {
+    case 'text': return esc(n.value).replace(/\n/g, '<text:line-break/>');
+    case 'strong': return `<text:span text:style-name="B">${kids()}</text:span>`;
+    case 'emphasis': return `<text:span text:style-name="I">${kids()}</text:span>`;
+    case 'delete': return `<text:span text:style-name="S">${kids()}</text:span>`;
+    case 'inlineCode': return `<text:span text:style-name="C">${esc(n.value)}</text:span>`;
+    case 'break': return '<text:line-break/>';
+    case 'link': return `<text:a xlink:type="simple" xlink:href="${esc(n.url)}">${kids()}</text:a>`;
+    case 'image': return esc(`[${n.alt || 'image'}: ${n.url}]`);
+    default: return kids();
+  }
+}
+function odtBlock(n: Nodes, ctx: Ctx): string {
+  const inl = () => ('children' in n ? (n as Parent).children.map((c) => odtInline(c as Nodes)).join('') : '');
+  const blocks = (p: Parent) => p.children.map((c) => odtBlock(c as Nodes, ctx)).join('');
+  switch (n.type) {
+    case 'root': return blocks(n);
+    case 'paragraph': return `<text:p text:style-name="Text_20_body">${inl()}</text:p>`;
+    case 'heading': return `<text:h text:style-name="Heading_20_${n.depth}" text:outline-level="${n.depth}">${inl()}</text:h>`;
+    case 'code': return n.value.split('\n').map((l) => `<text:p text:style-name="Code">${esc(l).replace(/ {2,}/g, (s) => `<text:s text:c="${s.length}"/>`) || ''}</text:p>`).join('');
+    case 'blockquote': return n.children.map((c) => odtBlock(c as Nodes, ctx).replace(/text:style-name="Text_20_body"/g, 'text:style-name="Quote"')).join('');
+    case 'list': return `<text:list text:style-name="${n.ordered ? 'LO' : 'LU'}">${n.children.map((li) =>
+      `<text:list-item>${li.children.map((c, i) => {
+        const b = odtBlock(c as Nodes, ctx);
+        return i === 0 && typeof li.checked === 'boolean' ? b.replace(/(<text:p[^>]*>)/, `$1${li.checked ? '☑' : '☐'} `) : b;
+      }).join('') || '<text:p/>'}</text:list-item>`).join('')}</text:list>`;
+    case 'thematicBreak': return '<text:p text:style-name="HR"/>';
+    case 'table': {
+      const cols = Math.max(...n.children.map((r) => r.children.length));
+      return `<table:table table:style-name="T"><table:table-column table:number-columns-repeated="${cols}"/>${n.children.map((r, i) =>
+        `<table:table-row>${r.children.map((c) => `<table:table-cell table:style-name="TC" office:value-type="string"><text:p text:style-name="${i ? 'Table_20_Contents' : 'Table_20_Heading'}">${c.children.map((x) => odtInline(x as Nodes)).join('')}</text:p></table:table-cell>`).join('')}</table:table-row>`).join('')}</table:table>`;
+    }
+    case 'html': return `<text:p text:style-name="Text_20_body">${esc(n.value)}</text:p>`;
+    default: return '';
+  }
+}
+
+const NS = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.3"';
+
+export function toOdt(md: string, paper: PaperSize): Uint8Array {
+  const p = PAPER[paper];
+  const head = (lvl: number, size: string) => `<style:style style:name="Heading_20_${lvl}" style:display-name="Heading ${lvl}" style:family="paragraph" style:default-outline-level="${lvl}"><style:paragraph-properties fo:margin-top="0.4cm" fo:margin-bottom="0.2cm" fo:keep-with-next="always"/><style:text-properties fo:font-size="${size}" fo:font-weight="bold"/></style:style>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8"?><office:document-styles ${NS}><office:styles>
+<style:default-style style:family="paragraph"><style:text-properties style:font-name="Liberation Sans" fo:font-family="'Liberation Sans', Arial, sans-serif" fo:font-size="11pt"/></style:default-style>
+<style:style style:name="Text_20_body" style:display-name="Text body" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0.25cm" fo:line-height="140%"/></style:style>
+${head(1, '20pt')}${head(2, '16pt')}${head(3, '13pt')}${head(4, '11pt')}${head(5, '11pt')}${head(6, '11pt')}
+<style:style style:name="Code" style:family="paragraph"><style:paragraph-properties fo:background-color="#f3f3f3" fo:padding-left="0.2cm"/><style:text-properties fo:font-family="'Liberation Mono', Menlo, monospace" fo:font-size="9.5pt"/></style:style>
+<style:style style:name="Quote" style:family="paragraph"><style:paragraph-properties fo:margin-left="0.6cm" fo:margin-bottom="0.25cm" fo:border-left="0.06cm solid #cccccc" fo:padding-left="0.3cm"/><style:text-properties fo:color="#555555"/></style:style>
+<style:style style:name="HR" style:family="paragraph"><style:paragraph-properties fo:border-bottom="0.03cm solid #bbbbbb" fo:margin-bottom="0.3cm"/></style:style>
+<style:style style:name="Table_20_Contents" style:display-name="Table Contents" style:family="paragraph"/>
+<style:style style:name="Table_20_Heading" style:display-name="Table Heading" style:family="paragraph"><style:text-properties fo:font-weight="bold"/></style:style>
+</office:styles><office:automatic-styles><style:page-layout style:name="PL"><style:page-layout-properties fo:page-width="${p.w}" fo:page-height="${p.h}" fo:margin-top="2cm" fo:margin-bottom="2cm" fo:margin-left="2cm" fo:margin-right="2cm"/></style:page-layout></office:automatic-styles>
+<office:master-styles><style:master-page style:name="Standard" style:page-layout-name="PL"/></office:master-styles></office:document-styles>`;
+  const listLevels = (ordered: boolean) => Array.from({ length: 6 }, (_, i) => ordered
+    ? `<text:list-level-style-number text:level="${i + 1}" style:num-format="1" style:num-suffix="."><style:list-level-properties text:space-before="${i * 0.6}cm" text:min-label-width="0.6cm"/></text:list-level-style-number>`
+    : `<text:list-level-style-bullet text:level="${i + 1}" text:bullet-char="${'•◦▪'[i % 3]}"><style:list-level-properties text:space-before="${i * 0.6}cm" text:min-label-width="0.6cm"/></text:list-level-style-bullet>`).join('');
+  const content = `<?xml version="1.0" encoding="UTF-8"?><office:document-content ${NS}><office:automatic-styles>
+<style:style style:name="B" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>
+<style:style style:name="I" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
+<style:style style:name="S" style:family="text"><style:text-properties style:text-line-through-style="solid"/></style:style>
+<style:style style:name="C" style:family="text"><style:text-properties fo:font-family="'Liberation Mono', Menlo, monospace" fo:background-color="#f3f3f3"/></style:style>
+<style:style style:name="T" style:family="table"><style:table-properties table:align="left"/></style:style>
+<style:style style:name="TC" style:family="table-cell"><style:table-cell-properties fo:border="0.03cm solid #bbbbbb" fo:padding="0.1cm"/></style:style>
+<text:list-style style:name="LU">${listLevels(false)}</text:list-style><text:list-style style:name="LO">${listLevels(true)}</text:list-style>
+</office:automatic-styles><office:body><office:text>${odtBlock(parse(md), { list: 0 })}</office:text></office:body></office:document-content>`;
+  const manifest = `<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">
+<manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/>
+<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
+<manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/></manifest:manifest>`;
+  // `mimetype` must be first and stored uncompressed.
+  return zipSync({
+    mimetype: [strToU8('application/vnd.oasis.opendocument.text'), { level: 0 }],
+    'content.xml': strToU8(content),
+    'styles.xml': strToU8(styles),
+    'META-INF/manifest.xml': strToU8(manifest),
+  });
+}

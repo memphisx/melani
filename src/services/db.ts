@@ -1,0 +1,78 @@
+import Dexie, { type Table } from 'dexie';
+
+export type VersionSource = 'user' | 'agent' | 'external' | 'restore' | 'open';
+
+export interface FileRecord {
+  id?: number;
+  path: string;
+  project: string | null;
+  lastHash: string;
+  lastVersionId?: number;
+  deletedAt: number | null;
+  updatedAt: number;
+}
+
+export interface VersionRecord {
+  id?: number;
+  fileId: number;
+  ts: number;
+  hash: string;
+  size: number;
+  source: VersionSource;
+  label?: string;
+  /** Full content (keyframe) — or null when `patch` is set. */
+  content: string | null;
+  /** diff-match-patch text patch from `baseId`'s content. */
+  patch: string | null;
+  baseId: number | null;
+}
+
+export interface AnnotationRecord {
+  id: string;
+  path: string;
+  /** W3C TextQuote selector */
+  exact: string;
+  prefix: string;
+  suffix: string;
+  /** last known offsets (hint) */
+  start: number;
+  end: number;
+  note: string;
+  status: 'open' | 'resolved';
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface Draft {
+  key: string;
+  session: string;
+  name: string;
+  content: string;
+  updatedAt: number;
+}
+
+export interface LibraryEntry {
+  path: string;
+  content: string;
+  updatedAt: number;
+}
+
+class MMDatabase extends Dexie {
+  drafts!: Table<Draft, string>;
+  library!: Table<LibraryEntry, string>;
+  files!: Table<FileRecord, number>;
+  versions!: Table<VersionRecord, number>;
+  annotations!: Table<AnnotationRecord, string>;
+
+  constructor() {
+    super('markdown-master');
+    this.version(1).stores({
+      files: '++id, &path, project, deletedAt, updatedAt',
+      versions: '++id, fileId, ts, [fileId+ts]',
+      annotations: 'id, path, status, updatedAt',
+    });
+    this.version(2).stores({ drafts: "key, updatedAt", library: "path, updatedAt" });
+  }
+}
+
+export const db = new MMDatabase();

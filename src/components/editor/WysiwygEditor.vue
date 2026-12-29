@@ -1,0 +1,299 @@
+<template>
+  <div class="mm-wysiwyg fit scroll" ref="scroller" @scroll="onScroll">
+    <div ref="host" class="mm-wysiwyg__page" :class="{ 'is-full': settings.s.pageLayout === 'full' }" :style="pageStyle" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useSettingsStore } from '@/stores/settings';
+import { PAPER } from '@/services/export';
+import { Editor, rootCtx, defaultValueCtx, editorViewOptionsCtx, editorViewCtx } from '@milkdown/kit/core';
+import {
+  commonmark,
+  toggleStrongCommand, toggleEmphasisCommand, toggleInlineCodeCommand, wrapInHeadingCommand,
+  turnIntoTextCommand, wrapInBulletListCommand, wrapInOrderedListCommand, wrapInBlockquoteCommand,
+  createCodeBlockCommand, insertHrCommand, toggleLinkCommand, insertImageCommand,
+} from '@milkdown/kit/preset/commonmark';
+import { gfm, toggleStrikethroughCommand, insertTableCommand } from '@milkdown/kit/preset/gfm';
+import { history, undoCommand, redoCommand } from '@milkdown/kit/plugin/history';
+import { listener, listenerConfigCtx, listenerCtx } from '@milkdown/kit/plugin/listener';
+import { clipboard } from '@milkdown/kit/plugin/clipboard';
+import { $prose, callCommand, insertPos, replaceAll } from '@milkdown/kit/utils';
+import { imageSchema } from '@milkdown/kit/preset/commonmark';
+import { resolveImageSrc } from '@/services/drop';
+import { Plugin, PluginKey } from '@milkdown/kit/prose/state';
+import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
+import type { Node as PMNode } from '@milkdown/kit/prose/model';
+import type { EditorHandle, FormatCmd } from './format';
+
+const props = defineProps<{
+  modelValue: string;
+  externalRev: number;
+  readonly?: boolean;
+  fontSize: number;
+  /** folder of the document, for relative image paths */
+  baseDir?: string | null | undefined;
+  /** annotation highlights, matched by visible text */
+  marks?: { id: string; text: string; focused?: boolean }[];
+}>();
+const emit = defineEmits<{ 'update:modelValue': [string]; scroll: [number] }>();
+
+const settings = useSettingsStore();
+// Page view: a sheet the width of the chosen paper (at 96 dpi), at least one page tall. Full width: the window's width.
+const pageStyle = computed(() => {
+  const p = PAPER[settings.s.paperSize];
+  if (settings.s.pageLayout === 'full') return { fontSize: props.fontSize + 'px' };
+  const ratio = parseFloat(p.h) / parseFloat(p.w);
+  return { fontSize: props.fontSize + 'px', width: `${p.px}px`, minHeight: `${Math.round(p.px * ratio)}px` };
+});
+const host = ref<HTMLElement>();
+const scroller = ref<HTMLElement>();
+let editor: Editor | null = null;
+/** last markdown we emitted or loaded — avoids feedback loops */
+let lastMd = props.modelValue;
+let disposed = false;
+let replacing = false;
+
+// ---- annotation highlights (match visible text inside text blocks) ----
+const markKey = new PluginKey<DecorationSet>('mm-annotations');
+const stripMd = (t: string) => t.replace(/[*_`~]|^#{1,6}\s|^>\s|^[-+*]\s|\[|\]\([^)]*\)/gm, '').trim();
+function buildDecos(doc: PMNode): DecorationSet {
+  const decos: Decoration[] = [];
+  for (const m of props.marks ?? []) {
+    const needle = stripMd(m.text);
+    if (!needle) continue;
+    doc.descendants((node, pos) => {
+      if (!node.isTextblock) return true;
+      const text = node.textContent;
+      const i = text.indexOf(needle.split('\n')[0] ?? needle);
+      if (i >= 0) {
+        const len = Math.min(needle.length, text.length - i);
+        decos.push(
+          Decoration.inline(pos + 1 + i, pos + 1 + i + len, {
+            class: m.focused ? 'mm-anno mm-anno--focused' : 'mm-anno',
+            'data-anno': m.id,
+          }),
+        );
+        return false;
+      }
+      return false;
+    });
+  }
+  return DecorationSet.create(doc, decos);
+}
+const annotationPlugin = $prose(
+  () =>
+    new Plugin<DecorationSet>({
+      key: markKey,
+      state: {
+        init: (_c, state) => buildDecos(state.doc),
+        apply: (tr, old) => (tr.getMeta(markKey) || tr.docChanged ? buildDecos(tr.doc) : old),
+      },
+      props: { decorations: (state) => markKey.getState(state) },
+    }),
+);
+function refreshMarks() {
+  editor?.action((ctx) => {
+    const view = ctx.get(editorViewCtx);
+    view.dispatch(view.state.tr.setMeta(markKey, true));
+  });
+}
+watch(() => props.marks, refreshMarks, { deep: true });
+
+onMounted(async () => {
+  editor = await Editor.make()
+    .config((ctx) => {
+      ctx.set(rootCtx, host.value!);
+      lastMd = props.modelValue;
+      ctx.set(defaultValueCtx, lastMd);
+      // Publish edits before a shortcut, tab switch or unmount can read the old buffer.
+      ctx.set(listenerConfigCtx, { debounce: 0 });
+      ctx.update(editorViewOptionsCtx, (prev) => ({ ...prev, editable: () => !props.readonly }));
+      ctx.get(listenerCtx).markdownUpdated((_c, md) => {
+        if (disposed || replacing || props.readonly || md === lastMd) return;
+        lastMd = md;
+        emit('update:modelValue', md);
+      });
+    })
+    .use(commonmark)
+    // Show local images (relative to the document, or absolute) through the host's image scheme; the Markdown keeps the path.
+    .use(imageSchema.extendSchema((prev) => (ctx) => {
+      const base = prev(ctx);
+      return {
+        ...base,
+        // The DOM shows the resolved URL; the node (and so the Markdown) keeps the original in data-src.
+        toDOM: (node) => {
+          const out = base.toDOM!(node) as [string, Record<string, string>];
+          const src = String(node.attrs.src ?? '');
+          return [out[0], { ...out[1], src: resolveImageSrc(src, props.baseDir ?? null), 'data-src': src, title: String(node.attrs.title ?? '') }];
+        },
+        parseDOM: [{
+          tag: 'img[src]',
+          getAttrs: (dom) => {
+            const el = dom as HTMLImageElement;
+            return { src: el.getAttribute('data-src') ?? el.getAttribute('src') ?? '', alt: el.getAttribute('alt') ?? '', title: el.getAttribute('title') ?? '' };
+          },
+        }],
+      };
+    }))
+    .use(gfm)
+    .use(history)
+    .use(listener)
+    .use(clipboard)
+    .use(annotationPlugin)
+    .create();
+  if (disposed) await editor.destroy();
+  else syncContent(props.modelValue);
+});
+
+onBeforeUnmount(() => {
+  disposed = true;
+  void editor?.destroy();
+});
+
+function syncContent(v: string) {
+  if (!editor || v === lastMd) return;
+  lastMd = v;
+  replacing = true;
+  try {
+    editor.action(replaceAll(v, true));
+  } finally {
+    replacing = false;
+  }
+}
+
+watch(
+  () => [props.externalRev, props.modelValue] as const,
+  ([, v]) => syncContent(v),
+);
+
+function onScroll() {
+  const s = scroller.value;
+  if (s) emit('scroll', s.scrollTop / Math.max(1, s.scrollHeight - s.clientHeight));
+}
+
+const handle: EditorHandle = {
+  insertAt(md, at) {
+    if (!editor || props.readonly) return;
+    editor.action((ctx) => {
+      const view = ctx.get(editorViewCtx);
+      const pos = (at && view.posAtCoords({ left: at.x, top: at.y })?.pos) ?? view.state.selection.head;
+      insertPos(md, pos, true)(ctx);
+      view.focus();
+    });
+  },
+  exec(cmd: FormatCmd, arg?: string) {
+    if (!editor || props.readonly) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const run = (key: any, payload?: unknown) => editor!.action(callCommand(key, payload as never));
+    switch (cmd) {
+      case 'bold': return run(toggleStrongCommand.key);
+      case 'italic': return run(toggleEmphasisCommand.key);
+      case 'strike': return run(toggleStrikethroughCommand.key);
+      case 'code': return run(toggleInlineCodeCommand.key);
+      case 'h1': return run(wrapInHeadingCommand.key, 1);
+      case 'h2': return run(wrapInHeadingCommand.key, 2);
+      case 'h3': return run(wrapInHeadingCommand.key, 3);
+      case 'paragraph': return run(turnIntoTextCommand.key);
+      case 'bulletList': return run(wrapInBulletListCommand.key);
+      case 'orderedList': return run(wrapInOrderedListCommand.key);
+      case 'taskList': return run(wrapInBulletListCommand.key);
+      case 'quote': return run(wrapInBlockquoteCommand.key);
+      case 'codeBlock': return run(createCodeBlockCommand.key);
+      case 'hr': return run(insertHrCommand.key);
+      case 'table': return run(insertTableCommand.key);
+      case 'link': return run(toggleLinkCommand.key, { href: arg ?? 'https://' });
+      case 'image': return run(insertImageCommand.key, { src: arg ?? '' });
+      case 'undo': return run(undoCommand.key);
+      case 'redo': return run(redoCommand.key);
+    }
+  },
+  focus() {
+    editor?.action((ctx) => ctx.get(editorViewCtx).focus());
+  },
+  getSelection() {
+    if (!editor) return null;
+    return editor.action((ctx) => {
+      const view = ctx.get(editorViewCtx);
+      const { from, to } = view.state.selection;
+      const text = view.state.doc.textBetween(from, to, '\n');
+      // Offsets in markdown are resolved by the caller via text-quote matching.
+      return { text, start: -1, end: -1 };
+    });
+  },
+};
+
+function scrollToRatio(ratio: number) {
+  const s = scroller.value;
+  if (s) s.scrollTop = ratio * (s.scrollHeight - s.clientHeight);
+}
+
+defineExpose({ ...handle, scrollToRatio });
+</script>
+
+<style lang="scss">
+.mm-wysiwyg {
+  background: var(--hd-c-bg);
+
+  &__page {
+    max-width: calc(100% - 48px);
+    box-sizing: border-box;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+    margin: 24px auto;
+    padding: 56px 72px;
+    background: var(--hd-c-surface);
+    color: var(--hd-c-fg);
+    border-radius: $generic-border-radius;
+    border: 1px solid var(--hd-c-divider);
+    @media (max-width: 600px) { margin: 8px; padding: 24px 20px; max-width: calc(100% - 16px); }
+    // Full width (Word's Web Layout): no sheet, the text spans the window.
+    &.is-full { max-width: none; width: auto; margin: 0; min-height: 100%; border: 0; border-radius: 0; box-shadow: none; padding: 32px 48px; }
+    line-height: 1.7;
+      }
+
+  .ProseMirror {
+    outline: none;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    h1 { font-size: 2em; font-weight: 600; line-height: 1.25; margin: 0.67em 0; letter-spacing: normal; }
+    h2 { font-size: 1.5em; font-weight: 600; line-height: 1.3; margin: 0.8em 0 0.5em; letter-spacing: normal; }
+    h3 { font-size: 1.25em; font-weight: 600; line-height: 1.4; margin: 0.8em 0 0.4em; letter-spacing: normal; }
+    h4, h5, h6 { font-size: 1em; font-weight: 600; margin: 0.8em 0 0.4em; letter-spacing: normal; }
+    p { margin: 0 0 0.8em; }
+    a { color: var(--hd-c-link); }
+    blockquote {
+      margin: 0 0 0.8em;
+      padding: 0 1em;
+      border-left: 4px solid var(--hd-accent);
+      color: var(--hd-c-fg-secondary);
+    }
+    code {
+      font-family: var(--mm-mono);
+      font-size: 0.9em;
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+      background: var(--hd-c-surface-raised);
+    }
+    pre {
+      padding: 12px 16px;
+      border-radius: $generic-border-radius;
+      background: var(--hd-c-surface-raised);
+      border: 1px solid var(--hd-c-divider);
+      overflow-x: auto;
+      code { background: none; padding: 0; }
+    }
+    hr {
+      border: none; border-top: 1px solid var(--hd-c-divider); margin: 1.5em 0;
+    }
+    table { border-collapse: collapse; margin: 0 0 0.8em; }
+    th, td {
+      border: 1px solid var(--hd-c-divider); padding: 6px 12px;
+    }
+    th { background: var(--hd-c-surface-raised); }
+    img { max-width: 100%; }
+    ul, ol { padding-left: 1.6em; margin: 0 0 0.8em; }
+    li > p { margin: 0; }
+  }
+}
+</style>
