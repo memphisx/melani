@@ -142,6 +142,8 @@ After checks and all six packaging jobs pass, CI verifies the desktop checksums,
 | Windows | x64, arm64 | NSIS installer EXE, ZIP |
 | Linux | x64, arm64 | AppImage, tar.gz |
 
+Both macOS jobs run on Intel hosts with explicit Electron targets. CI checks the architecture of the executable in each ZIP and verifies the corresponding DMG.
+
 Each artifact includes SHA256SUMS. These are unsigned test builds. On Linux, make the extracted AppImage executable before launching it. To build locally on the target OS, run `npm run build -- --arch arm64 --publish never` or substitute `x64`. Look in `dist/electron/Packaged/`.
 
 GitHub Actions passes its automatic `github.token` to npm through `GITHUB_PACKAGES_TOKEN` with `packages: read`. No personal token secret is configured. If installation fails with 403, check the workflow permissions and the package’s Actions access settings.

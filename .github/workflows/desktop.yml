@@ -79,13 +79,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # Build both Mac targets on Intel. Hosted ARM runners have repeatedly
+        # timed out before starting. The Electron target is selected by --arch.
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
         arch: [x64, arm64]
-        include:
-          - os: macos-26-intel
-            arch: x64
-          - os: macos-latest
-            arch: arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -105,6 +102,12 @@ jobs:
       - run: npm run build -- --arch ${{ matrix.arch }} --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Check the architecture inside the Mac ZIP and verify the DMG
+        if: runner.os == 'macOS'
+        working-directory: dist/electron/Packaged
+        env:
+          VERSION: ${{ needs.check.outputs.build_version }}
+        run: bash ../../../scripts/verify-mac.sh "$VERSION" "${{ matrix.arch }}"
       - name: Verify both outputs and write SHA-256 checksums
         shell: bash
         working-directory: dist/electron/Packaged
