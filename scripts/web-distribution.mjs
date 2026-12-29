@@ -11,6 +11,7 @@ for (const file of [
   'LICENSE', 'README.md', '.nvmrc', 'package.json', 'package-lock.json', 'index.html',
   'quasar.config.ts', 'tsconfig.json', 'scripts/web-distribution.mjs', 'scripts/icons.mjs',
   'Dockerfile', 'docker/nginx.conf', '.dockerignore', 'scripts/check-image.sh',
+  'scripts/android.sh', 'android/AndroidManifest.xml', 'android/MainActivity.java',
 ]) add(file);
 function includeSources(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

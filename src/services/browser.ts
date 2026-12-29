@@ -3,9 +3,27 @@ import type { HostBridge, Req } from 'src-shared/host-api';
 import { db } from './db';
 import { baseName } from './drop';
 
+const android = (globalThis as typeof globalThis & {
+  MelaniAndroid?: { save(name: string, base64: string): void };
+}).MelaniAndroid;
+export const androidMode = !!android;
+export const libraryLabel = androidMode ? 'On-device library' : 'Browser library';
+export const storageLabel = androidMode ? 'Melani' : 'this browser';
+
 const localPath = (name: string) => 'browser/' + crypto.randomUUID() + '/' + name;
 
 export function download(name: string, content: string | Uint8Array) {
+  if (android) {
+    const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
+    // Whole triples keep padding confined to the last block.
+    const block = 3 * 8192;
+    const chunks: string[] = [];
+    for (let i = 0; i < bytes.length; i += block) {
+      chunks.push(btoa(String.fromCharCode(...bytes.subarray(i, i + block))));
+    }
+    android.save(baseName(name), chunks.join(''));
+    return;
+  }
   const url = URL.createObjectURL(new Blob([typeof content === 'string' ? content : new Uint8Array(content)]));
   const link = document.createElement('a');
   link.href = url;
@@ -45,8 +63,8 @@ function saveAs({ defaultPath, filters }: Req<'dialog:saveAs'>) {
   if (filters) return name;
   return new Promise<string | null>((resolve) => {
     Dialog.create({
-      title: 'Save in this browser',
-      message: 'Download a copy to keep the file outside this browser.',
+      title: 'Save in ' + storageLabel,
+      message: 'Download a copy to keep the file outside ' + storageLabel + '.',
       prompt: { model: name, isValid: (v: string) => !!v.trim() && !/[\\/]/.test(v) },
       cancel: true, ok: { label: 'Save', color: 'primary' },
     }).onOk((v: string) => resolve(localPath(/\.(md|mdx|markdown|txt)$/i.test(v.trim()) ? v.trim() : v.trim() + '.md')))

@@ -3,7 +3,7 @@
     <q-card style="width: 600px; max-width: 95vw">
       <q-card-section class="row items-center q-py-sm">
         <q-icon :name="browserMode ? 'library_books' : 'restore'" size="sm" class="q-mr-sm" />
-        <div class="text-h6">{{ browserMode ? 'Browser library' : 'Recover drafts' }}</div>
+        <div class="text-h6">{{ browserMode ? libraryLabel : 'Recover drafts' }}</div>
         <q-space />
         <q-btn flat dense round icon="close" aria-label="Close library" v-close-popup />
       </q-card-section>
@@ -18,7 +18,7 @@
           <q-item-section side><q-btn dense label="Recover" icon="restore" @click="recover(d)" /></q-item-section>
           <q-item-section side><q-btn dense flat round icon="delete" aria-label="Delete draft" @click="remove(d)" /></q-item-section>
         </q-item>
-        <q-item-label v-if="browserMode" header>Saved in this browser</q-item-label>
+        <q-item-label v-if="browserMode" header>Saved in {{ storageLabel }}</q-item-label>
         <q-item v-for="f in files" :key="f.path">
           <q-item-section>
             <q-item-label class="ellipsis">{{ baseName(f.path) }}</q-item-label>
@@ -41,6 +41,7 @@ import { date, Dialog, Notify } from 'quasar';
 import { db, type Draft, type LibraryEntry } from '@/services/db';
 import { clearFile } from '@/services/history';
 import { baseName } from '@/services/drop';
+import { libraryLabel, storageLabel } from '@/services/browser';
 import { browserMode } from '@/boot/host';
 import { session } from '@/composables/drafts';
 import { useDocumentsStore } from '@/stores/documents';
@@ -77,8 +78,8 @@ function recover(d: Draft) {
 function remove(item: Draft | LibraryEntry) {
   const draft = 'key' in item;
   Dialog.create({
-    title: draft ? 'Delete this draft?' : 'Delete this browser copy?',
-    message: draft ? 'The recovery copy will be lost.' : 'The document and its version history will be removed from this browser.',
+    title: draft ? 'Delete this draft?' : 'Delete this local copy?',
+    message: draft ? 'The recovery copy will be lost.' : 'The document and its version history will be removed from ' + storageLabel + '.',
     cancel: true, ok: { label: 'Delete', color: 'negative' },
   }).onOk(async () => {
     if ('key' in item) await db.drafts.delete(item.key);

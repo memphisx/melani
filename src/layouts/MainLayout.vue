@@ -74,7 +74,7 @@ import WindowBottomBar from '@/components/window/WindowBottomBar.vue';
 import { NARROW_AT, type WinAction, type WinView } from '@/components/window/types';
 import ChatPanel from '@/components/chat/ChatPanel.vue';
 import LibraryDialog from '@/components/history/LibraryDialog.vue';
-import { download } from '@/services/browser';
+import { androidMode, download, libraryLabel } from '@/services/browser';
 import HistoryDialog from '@/components/history/HistoryDialog.vue';
 import TrashDialog from '@/components/history/TrashDialog.vue';
 import SettingsDialog from '@/components/settings/SettingsDialog.vue';
@@ -119,11 +119,11 @@ const views: WinView[] = [
 const actions = computed<WinAction[]>(() => [
   ...(hasContent.value ? [{ id: 'files', icon: 'menu', label: ui.leftOpen ? 'Hide files' : 'Show files', active: ui.leftOpen, run: () => (ui.leftOpen = !ui.leftOpen) }] : []),
   ...(aiOn.value ? [{ id: 'assistant', icon: 'auto_awesome', label: 'Assistant', active: ui.rightOpen, run: () => (ui.rightOpen = !ui.rightOpen) }] : []),
-  ...(docs.active ? [{ id: 'save', icon: 'save', label: browserMode ? 'Save in browser' : 'Save', shortcut: '⌘S', run: () => docs.save() }] : []),
+  ...(docs.active ? [{ id: 'save', icon: 'save', label: browserMode && !androidMode ? 'Save in browser' : 'Save', shortcut: '⌘S', run: () => docs.save() }] : []),
   ...(browserMode && docs.active ? [{ id: 'download', icon: 'download', label: 'Download Markdown', run: () => docs.active && download(docs.active.name, docs.active.content) }] : []),
   { id: 'new', icon: 'add', label: 'New file', ...(browserMode ? {} : { shortcut: '⌘N' }), run: () => docs.newUntitled() },
   { id: 'open', icon: 'description', label: browserMode ? 'Import file…' : 'Open file…', shortcut: '⌘O', run: openFile },
-  { id: 'library', icon: browserMode ? 'library_books' : 'restore', label: browserMode ? 'Browser library' : 'Recover drafts', run: () => (ui.libraryOpen = true) },
+  { id: 'library', icon: browserMode ? 'library_books' : 'restore', label: browserMode ? libraryLabel : 'Recover drafts', run: () => (ui.libraryOpen = true) },
   ...(browserMode ? [] : [{ id: 'folder', icon: 'folder_open', label: 'Open folder…', shortcut: '⇧⌘O', run: () => ws.openFolder() }]),
   ...(docs.active ? [
     { id: 'page', icon: 'aspect_ratio', label: 'Page layout', run: (e?: MouseEvent) => e && ui.showContextMenu(e, pageMenu()) },
@@ -169,7 +169,7 @@ async function exportDoc(kind: 'pdf' | 'odt' | 'html') {
     if (kind === 'odt') await host.call('fs:writeBytes', { path: out, data: toOdt(d.content, paperSize) });
     else if (kind === 'pdf') await host.call('export:pdf', { html: toHtml(d.content, base, paperSize, pageLayout === 'full'), path: out, ...baseDir });
     else await host.call('fs:writeFile', { path: out, content: toHtml(d.content, base, paperSize, pageLayout === 'full') });
-    $q.notify({ message: `Exported ${out.split(/[\\/]/).pop()}`, type: 'positive' });
+    if (!androidMode) $q.notify({ message: `Exported ${out.split(/[\\/]/).pop()}`, type: 'positive' });
   } catch (err) {
     $q.notify({ message: `Export failed: ${String(err)}`, type: 'negative' });
   }

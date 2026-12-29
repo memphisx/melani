@@ -73,7 +73,7 @@
 
             <q-step :name="4" title="Done" icon="check">
               <div class="text-h6 q-mb-sm">You're all set</div>
-              <p v-if="browserMode" class="mm-text-2">Files and drafts stay in this browser. Download copies before clearing site data.</p>
+              <p v-if="browserMode" class="mm-text-2">{{ androidMode ? 'Files and drafts stay in Melani. Download copies before clearing app data or uninstalling.' : 'Files and drafts stay in this browser. Download copies before clearing site data.' }}</p>
               <q-list dense>
                 <q-item><q-item-section avatar><q-icon name="palette" /></q-item-section>
                   <q-item-section>Theme: {{ themes.find((t) => t.value === s.dark)?.label }}</q-item-section></q-item>
@@ -105,6 +105,7 @@
 </template>
 
 <script setup lang="ts">
+import { androidMode } from '@/services/browser';
 import { browserMode } from '@/boot/host';
 import { computed, ref } from 'vue';
 import WindowBar from '@/components/window/WindowBar.vue';

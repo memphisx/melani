@@ -6,7 +6,8 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
 export GITHUB_SHA=abc
-mkdir -p artifacts/{browser,source-abc}
+mkdir -p artifacts/{android,browser,source-abc}
+echo apk > artifacts/android/melani-1.2.3-android.apk
 echo html > artifacts/browser/index.html
 echo source > artifacts/browser/source.zip
 tar -czf artifacts/source-abc/source-abc.tar.gz artifacts/browser/index.html
@@ -26,7 +27,8 @@ done
 test -s artifacts/desktop-Linux-x64/melani-1.2.3-linux-x64.AppImage
 test ! -e artifacts/desktop-Linux-x64/melani-1.2.3-linux-x86_64.AppImage
 bash "$script" 1.2.3
-test "$(wc -l < release/SHA256SUMS)" -eq 14
+test "$(wc -l < release/SHA256SUMS)" -eq 15
+cmp artifacts/android/melani-1.2.3-android.apk release/melani-1.2.3-android.apk
 unzip -tq release/melani-1.2.3-browser.zip
 mv release good
 echo corrupt >> artifacts/desktop-Windows-arm64/melani-1.2.3-win-arm64.exe

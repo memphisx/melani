@@ -19,6 +19,9 @@ for arch in x64 arm64; do
     done
   done
 done
+apk="melani-$version-android.apk"
+test -s "artifacts/android/$apk"
+cp "artifacts/android/$apk" release/
 test -s artifacts/browser/index.html
 test -s artifacts/browser/source.zip
 (cd artifacts/browser && zip -qr "../../release/melani-$version-browser.zip" .)

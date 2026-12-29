@@ -41,6 +41,14 @@ Run `npm run dev:web` for development. Run `npm run build:web` to build the stat
 - **Save in browser** stores edits in IndexedDB. **Browser library** reopens saved copies and lists recoverable drafts. Clearing site data or losing the browser profile can remove everything. Use **Download Markdown** for a portable backup. HTML and ODT exports are also available.
 - Folder browsing, local image paths, CLI tools, assistants, MCP and native PDF export are desktop-only. The browser edition has no accounts, sync or hosted backend.
 
+## Android APK
+
+Install `melani-<version>-android.apk` from Releases on Android 10 or newer with an up-to-date Android System WebView. This is a universal offline APK. It uses the same Etesian editor as the browser build and has its own on-device library. Import makes a copy. Use **Download Markdown** or **Export** to write a separate file through the system picker. Download backups before uninstalling or clearing app data.
+
+To build locally on macOS or Linux, set `ANDROID_HOME` to an SDK with platform 36 and build tools 37.0.0. Use JDK 21, Node 26 and the npm installation above. Run `npm run build:android` and look in `dist/android`. No Play Store or Android Studio project is required.
+
+Android updates must use the same signing certificate. Set the Actions secrets `ANDROID_KEYSTORE_BASE64` (a base64-encoded PKCS12 keystore with alias `melani`) and `ANDROID_KEYSTORE_PASSWORD` (same password for store and key). Keep a private backup of both. For local signed builds, set `ANDROID_KEYSTORE` to the private file path and use the same password variable. Automatic releases require the persistent signing key. Local and manual builds without a configured key generate a temporary test certificate. Those APKs require uninstalling before replacing them with a differently signed version.
+
 ## Docker and GitHub Container Registry
 
 The browser image serves static files with Nginx as a non-root user on port 8080. User documents remain in the browser. The container needs no database, persistent volume or runtime token. Use localhost for development and an HTTPS reverse proxy for remote access. The app uses secure-context browser APIs.
@@ -134,7 +142,7 @@ The first qualifying release uses the initial version in package.json (`0.1.0`),
 
 The optional `beta` branch creates numbered prereleases such as `v0.2.0-beta.1` without changing `latest`. Keep it current with `main`. Merge qualifying commits into `main` for a stable release.
 
-After checks and all six packaging jobs pass, CI verifies the desktop checksums, assembles the downloads and publishes the GHCR image. The final job creates the version tag at the tested commit and a GitHub Release with generated notes, 12 desktop files, a browser ZIP, the source archive and one combined SHA256SUMS file. The release job alone requests `contents: write`. Desktop packages are unsigned.
+After checks, six desktop builds and APK verification pass, CI verifies the desktop checksums, assembles the downloads and publishes the GHCR image. The final job creates the version tag at the tested commit and a GitHub Release with generated notes, 12 desktop files, one Android APK, a browser ZIP, the source archive and one combined SHA256SUMS file. The release job alone requests `contents: write`. Desktop packages are unsigned.
 
 | Platform | Architectures | Files per architecture |
 | --- | --- | --- |
@@ -144,7 +152,7 @@ After checks and all six packaging jobs pass, CI verifies the desktop checksums,
 
 Both macOS jobs run on Intel hosts with explicit Electron targets. CI checks the architecture of the executable in each ZIP and verifies the corresponding DMG.
 
-Each artifact includes SHA256SUMS. These are unsigned test builds. On Linux, make the extracted AppImage executable before launching it. To build locally on the target OS, run `npm run build -- --arch arm64 --publish never` or substitute `x64`. Look in `dist/electron/Packaged/`.
+Each desktop artifact includes SHA256SUMS. Desktop builds are unsigned. On Linux, make the extracted AppImage executable before launching it. To build locally on the target OS, run `npm run build -- --arch arm64 --publish never` or substitute `x64`. Look in `dist/electron/Packaged/`.
 
 GitHub Actions passes its automatic `github.token` to npm through `GITHUB_PACKAGES_TOKEN` with `packages: read`. No personal token secret is configured. If installation fails with 403, check the workflow permissions and the package’s Actions access settings.
 

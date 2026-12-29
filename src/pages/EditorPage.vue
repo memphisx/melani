@@ -76,14 +76,15 @@
         <img :src="$q.dark.isActive ? night : day" class="full-width rounded-borders" style="aspect-ratio: 3; max-height: 30vh; object-fit: cover" alt="" />
         <div class="text-h5">Melani</div>
         <div class="text-subtitle1">Write with clarity.</div>
-        <div class="mm-text-2">{{ browserMode ? 'Import a copy or start writing. Saves stay in this browser.' : 'Open a file or a folder to get started.' }}</div>
+        <div class="mm-text-2">{{ browserMode ? 'Import a copy or start writing. Saves stay in ' + storageLabel + '.' : 'Open a file or a folder to get started.' }}</div>
         <div class="row justify-center q-gutter-sm">
           <q-btn color="primary" icon="description" :label="browserMode ? 'Import file' : 'Open file'"  @click="openFile" />
           <q-btn v-if="!browserMode" icon="folder_open" label="Open folder" @click="ws.openFolder()" />
-          <q-btn :icon="browserMode ? 'library_books' : 'restore'" :label="browserMode ? 'Browser library' : 'Recover drafts'" @click="ui.libraryOpen = true" />
+          <q-btn :icon="browserMode ? 'library_books' : 'restore'" :label="browserMode ? libraryLabel : 'Recover drafts'" @click="ui.libraryOpen = true" />
           <q-btn icon="add" label="New file" @click="docs.newUntitled()" />
         </div>
-        <q-btn v-if="browserMode && production" flat dense icon="code" label="Source code" href="./source.zip" download />
+        <q-btn v-if="androidMode" flat dense icon="code" label="Source code" @click="saveSource" />
+        <q-btn v-else-if="browserMode && production" flat dense icon="code" label="Source code" href="./source.zip" download />
         <q-list v-if="!browserMode && settings.s.recentProjects.length" dense bordered class="rounded-borders full-width text-left">
           <q-item-label header>Recent folders</q-item-label>
           <q-item v-for="p in settings.s.recentProjects" :key="p" clickable @click="ws.openFolder(p)">
@@ -98,6 +99,7 @@
 </template>
 
 <script setup lang="ts">
+import { androidMode, download, libraryLabel, storageLabel } from '@/services/browser';
 import day from '@/assets/aegean-day.webp';
 import night from '@/assets/aegean-night.webp';
 import { browserMode } from '@/boot/host';
@@ -229,6 +231,11 @@ const pageStyle = (offset: number) => ({ height: offset ? `calc(100vh - ${offset
 function exec(cmd: FormatCmd, arg?: string) {
   ui.activeEditor?.exec(cmd, arg);
   ui.activeEditor?.focus();
+}
+
+async function saveSource() {
+  const source = await fetch('./source.zip');
+  download('melani-source.zip', new Uint8Array(await source.arrayBuffer()));
 }
 
 async function openFile() {

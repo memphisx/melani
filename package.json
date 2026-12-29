@@ -10,6 +10,7 @@
     "dev:web": "quasar dev -m spa",
     "build:web": "quasar build -m spa",
     "postbuild:web": "node scripts/web-distribution.mjs",
+    "build:android": "npm run build:web && bash scripts/android.sh",
     "docker:build": "npm run build:web && docker build -t melani:local .",
     "test:editor": "playwright test",
     "dev": "quasar dev -m electron",
