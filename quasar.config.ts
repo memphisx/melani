@@ -8,7 +8,8 @@ export default defineConfig(() => ({
   css: ['etesian.scss', 'app.scss'],
   extras: ['material-icons', 'material-symbols-outlined'],
   build: {
-    target: { browser: ['es2022', 'chrome130'], node: 'node22' },
+    // Electron 45 embeds Node 24. Build tools run on Node 26.
+    target: { browser: ['es2022', 'chrome130'], node: 'node24' },
     typescript: { strict: true, vueShim: true },
     vueRouterMode: 'hash',
     alias: { 'src-shared': fileURLToPath(new URL('./src-shared', import.meta.url)) },

@@ -8,7 +8,7 @@ function add(path) {
   files['source/' + path] = readFileSync(path);
 }
 for (const file of [
-  'LICENSE', 'README.md', 'package.json', 'package-lock.json', 'index.html',
+  'LICENSE', 'README.md', '.nvmrc', 'package.json', 'package-lock.json', 'index.html',
   'quasar.config.ts', 'tsconfig.json', 'scripts/web-distribution.mjs', 'scripts/icons.mjs',
   'Dockerfile', 'docker/nginx.conf', '.dockerignore', 'scripts/check-image.sh',
 ]) add(file);

@@ -21,7 +21,7 @@ Melani is an open-source, local-first Markdown editor with rich text and source 
 - `@modelcontextprotocol/sdk` (local MCP server)
 
 ## Run
-Use Node 24 and npm. The Etesian packages are public. [GitHub’s npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) requires authentication even for public downloads. Locally, set `GITHUB_PACKAGES_TOKEN` to a GitHub personal access token (classic) with `read:packages`. The checked-in `.npmrc` reads that variable. Keep the token outside the repository.
+Use Node.js 26 LTS and npm. With nvm, run `nvm install` in the repository root to use the version in `.nvmrc`. The Etesian packages are public. [GitHub’s npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) requires authentication even for public downloads. Locally, set `GITHUB_PACKAGES_TOKEN` to a GitHub personal access token (classic) with `read:packages`. The checked-in `.npmrc` reads that variable. Keep the token outside the repository.
 
 ```bash
 npm ci --prefix src-electron

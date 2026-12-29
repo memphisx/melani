@@ -25,13 +25,13 @@ jobs:
       build_version: ${{ steps.version.outputs.value }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
       - run: node --test scripts/release.test.mjs
       - run: bash scripts/assemble-release.test.sh
       - name: Determine version from commits since the last release
@@ -57,7 +57,7 @@ jobs:
       - run: xvfb-run -a npm run test:editor
       - run: docker build -t melani:local .
       - run: sh scripts/check-image.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name == 'workflow_dispatch' || steps.plan.outputs.version != ''
         with:
           name: browser
@@ -66,7 +66,7 @@ jobs:
       - name: Archive the source used for desktop builds
         if: github.event_name == 'workflow_dispatch' || steps.plan.outputs.version != ''
         run: git archive --format=tar.gz --prefix=source/ -o source-${{ github.sha }}.tar.gz HEAD
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name == 'workflow_dispatch' || steps.plan.outputs.version != ''
         with:
           name: source-${{ github.sha }}
@@ -85,12 +85,12 @@ jobs:
         arch: [x64, arm64]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
       - run: npm ci --prefix src-electron
       - run: npm ci
         env:
@@ -114,7 +114,7 @@ jobs:
         env:
           VERSION: ${{ needs.check.outputs.build_version }}
         run: bash ../../../scripts/verify-package.sh "$VERSION" "${{ matrix.arch }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ runner.os }}-${{ matrix.arch }}
           if-no-files-found: error
@@ -130,16 +130,16 @@ jobs:
     needs: [check, package]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
       - run: bash scripts/assemble-release.sh "$VERSION"
         env:
           VERSION: ${{ needs.check.outputs.build_version }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-files
           path: release/
@@ -158,10 +158,10 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: browser
           path: dist/spa
@@ -207,7 +207,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-files
           path: release

@@ -6,5 +6,8 @@
   "type": "module",
   "devDependencies": {
     "electron-builder": "26.18.0"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }
