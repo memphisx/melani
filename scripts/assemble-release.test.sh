@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 script="$PWD/scripts/assemble-release.sh"
+verify="$PWD/scripts/verify-package.sh"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
@@ -14,14 +15,16 @@ for arch in x64 arm64; do
     dir="artifacts/desktop-$os-$arch"
     mkdir "$dir"
     case "$os" in
-      Linux) files=(linux-$arch.AppImage linux-$arch.tar.gz) ;;
+      Linux) files=(linux-${arch/x64/x86_64}.AppImage linux-$arch.tar.gz) ;;
       Windows) files=(win-$arch.exe win-$arch.zip) ;;
       macOS) files=(mac-$arch.dmg mac-$arch.zip) ;;
     esac
     for file in "${files[@]}"; do echo "$file" > "$dir/melani-1.2.3-$file"; done
-    (cd "$dir" && sha256sum melani-* > SHA256SUMS)
+    (cd "$dir" && RUNNER_OS="$os" bash "$verify" 1.2.3 "$arch")
   done
 done
+test -s artifacts/desktop-Linux-x64/melani-1.2.3-linux-x64.AppImage
+test ! -e artifacts/desktop-Linux-x64/melani-1.2.3-linux-x86_64.AppImage
 bash "$script" 1.2.3
 test "$(wc -l < release/SHA256SUMS)" -eq 14
 unzip -tq release/melani-1.2.3-browser.zip
