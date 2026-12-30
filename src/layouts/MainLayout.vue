@@ -43,6 +43,7 @@
       <router-view />
     </q-page-container>
 
+    <NotesWorkspace v-model="notesOpen" />
     <LibraryDialog v-model="ui.libraryOpen" />
     <HistoryDialog v-model="ui.historyOpen" />
     <TrashDialog v-model="ui.trashOpen" />
@@ -75,6 +76,7 @@ import { useFileDrop } from '@/composables/fileDrop';
 import WindowBottomBar from '@/components/window/WindowBottomBar.vue';
 import { NARROW_AT, type WinAction, type WinView } from '@/components/window/types';
 import ChatPanel from '@/components/chat/ChatPanel.vue';
+import NotesWorkspace from '@/components/editor/NotesWorkspace.vue';
 import LibraryDialog from '@/components/history/LibraryDialog.vue';
 import { androidMode, download, libraryLabel } from '@/services/browser';
 import HistoryDialog from '@/components/history/HistoryDialog.vue';
@@ -119,6 +121,7 @@ const views: WinView[] = [
 
 const parent = computed(() => docs.active?.path && /\.md$/i.test(docs.active.path) ? docs.active.path : null);
 const related = ref(false);
+const notesOpen = ref(false);
 watch(parent, p => { if (!p) related.value = false; });
 watch(() => ui.rightOpen, open => { if (open) related.value = false; });
 const drawerOpen = computed({
@@ -143,6 +146,7 @@ const actions = computed<WinAction[]>(() => [
   { id: 'new', icon: 'add', label: 'New file', ...(browserMode ? {} : { shortcut: '⌘N' }), run: () => docs.newUntitled() },
   { id: 'open', icon: 'description', label: browserMode ? 'Import file…' : 'Open file…', shortcut: '⌘O', run: openFile },
   { id: 'library', icon: browserMode ? 'library_books' : 'restore', label: browserMode ? libraryLabel : 'Recover drafts', run: () => (ui.libraryOpen = true) },
+  { id: 'notes', icon: 'sticky_note_2', label: 'Notes', run: () => (notesOpen.value = true) },
   ...(browserMode ? [] : [{ id: 'folder', icon: 'folder_open', label: 'Open folder…', shortcut: '⇧⌘O', run: () => ws.openFolder() }]),
   ...(docs.active ? [
     { id: 'page', icon: 'aspect_ratio', label: 'Page layout', run: (e?: MouseEvent) => e && ui.showContextMenu(e, pageMenu()) },
@@ -216,6 +220,10 @@ function onKey(e: KeyboardEvent) {
     e.preventDefault();
     void fn();
   };
+  if (notesOpen.value) {
+    if (k === 's') e.preventDefault();
+    return;
+  }
   if (k === 'e' && e.shiftKey && docs.active)
     return handled(() => ui.showContextMenu(new MouseEvent('contextmenu', { clientX: window.innerWidth - 300, clientY: 48 }), exportMenu()));
   if (k === 's') {

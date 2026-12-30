@@ -43,6 +43,23 @@ Run `npm run dev:web` for development. Run `npm run build:web` to build the stat
 - **Save in browser** stores edits in IndexedDB. **Browser library** reopens saved copies and lists recoverable drafts. Clearing site data or losing the browser profile can remove everything. Use **Download Markdown** for a portable backup. HTML and ODT exports are also available.
 - Folder browsing, local image paths, CLI tools, assistants, MCP and native PDF export are desktop-only. The browser edition has no accounts, sync or hosted backend.
 
+## Notes workspace
+
+Choose **Notes** in the toolbar or **More** menu and start typing. The first line
+becomes the title. Melani saves each quick note locally as you type. On phones,
+use the list icon to browse existing notes.
+
+- Pin a note to keep it at the top. Search text or select a tag such as `#research`.
+- Type `[[Chapter one]]` to link to notes titled *Chapter one*. Open a matching
+  note to see backlinks. Links match titles without regard to case. Renaming a
+  title changes which references match. Duplicate titles show every match.
+- **Open copy in editor** creates an independent Markdown draft. Save it as a
+  file to include it in a project or desktop folder backup.
+
+Quick notes live in this app profile, separately from project files. Clearing
+app data removes them. The desktop app keeps quick notes outside project folders.
+Use the browser or Android library backup to transfer quick notes on those platforms.
+
 ## Related notes
 
 Open a saved `.md` file and choose **Related notes** from the toolbar or **More** menu.
@@ -73,7 +90,7 @@ attachments only. It does not restrict an agent’s existing file or tool access
 
 In the browser or Android library, choose **Back up library** after saving your
 edits. Store the unencrypted JSON file somewhere private. It includes all saved
-documents and related notes. Unsaved edits, drafts, annotations, version history
+documents, related notes and quick notes with their pins. Backups containing quick notes require a Notes-enabled version of Melani. Earlier v0.3 backups remain readable. Unsaved edits, drafts, annotations, version history
 and settings stay on the device.
 
 Choose **Restore backup** to preview filenames and excerpts, then **Restore copies**.

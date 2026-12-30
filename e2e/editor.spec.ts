@@ -163,3 +163,40 @@ test('library backup previews conflicts and restores independent copies', async 
   await expect(button(page, 'Open')).toHaveCount(2);
   await expect(page.getByText(/Καλημέρα/).filter({ visible: true }).first()).toBeVisible();
 });
+
+test('quick notes autosave, link both ways and open as an independent Markdown draft', async ({ page }) => {
+  await button(page, 'Notes').click();
+  const editor = page.getByLabel('Note text', { exact: true });
+  await expect(editor).toBeFocused();
+  await editor.pressSequentially('Chapter');
+  await expect(page.getByText('Saved locally')).toBeVisible();
+  await button(page, 'Pin note').click();
+  await button(page, 'New note').click();
+  await editor.fill('Sources\n[[Chapter]] #research');
+  await expect(page.getByText('Saved locally')).toBeVisible();
+  await page.locator('.q-chip').getByText('Chapter').click();
+  await expect(editor).toHaveValue('Chapter');
+  await expect(page.getByText('Backlinks')).toBeVisible();
+  await button(page, 'Close notes').click();
+  await page.reload();
+  await button(page, 'Notes').click();
+  const list = page.locator('aside .q-item');
+  await expect(list.first()).toContainText('Chapter');
+  await page.getByLabel('Search notes').fill('#research');
+  await expect(list).toHaveCount(1);
+  await list.first().click();
+  await expect(editor).toHaveValue('Sources\n[[Chapter]] #research');
+  await button(page, 'Open copy in editor').click();
+  await expect(page.locator('.ProseMirror')).toContainText('Sources');
+  await expect(page.getByRole('banner').locator('.mm-doctab__x.is-dirty')).toHaveCount(1);
+});
+
+test('phone quick capture switches between list and editor', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.mm-bottombar').getByLabel('More').click();
+  await page.locator('.mm-overlay-menu').getByText('Notes', { exact: true }).click();
+  await page.getByLabel('Note text', { exact: true }).fill('Idea');
+  await button(page, 'Show notes').click();
+  await page.locator('aside').getByText('Idea', { exact: true }).click();
+  await expect(page.getByLabel('Note text', { exact: true })).toHaveValue('Idea');
+});

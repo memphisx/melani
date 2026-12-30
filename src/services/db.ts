@@ -57,7 +57,15 @@ export interface LibraryEntry {
   updatedAt: number;
 }
 
+export interface QuickNote {
+  id: string;
+  content: string;
+  pinned: boolean;
+  updatedAt: number;
+}
+
 class MMDatabase extends Dexie {
+  notes!: Table<QuickNote, string>;
   drafts!: Table<Draft, string>;
   library!: Table<LibraryEntry, string>;
   files!: Table<FileRecord, number>;
@@ -72,6 +80,7 @@ class MMDatabase extends Dexie {
       annotations: 'id, path, status, updatedAt',
     });
     this.version(2).stores({ drafts: "key, updatedAt", library: "path, updatedAt" });
+    this.version(3).stores({ notes: 'id, updatedAt' });
   }
 }
 
