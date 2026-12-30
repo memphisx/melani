@@ -75,6 +75,7 @@ class MMDatabase extends Dexie {
   library!: Table<LibraryEntry, string>;
   files!: Table<FileRecord, number>;
   versions!: Table<VersionRecord, number>;
+  pageNotes!: Table<import('./pageNotes').PageNote, [string,number]>;
   reviews!: Table<Review, string>;
   annotations!: Table<AnnotationRecord, string>;
 
@@ -89,6 +90,7 @@ class MMDatabase extends Dexie {
     this.version(3).stores({ notes: 'id, updatedAt' });
     this.version(4).stores({ noteParents: 'path' });
     this.version(5).stores({ reviews: 'path' });
+    this.version(6).stores({ pageNotes: '[file+page], file' });
   }
 }
 

@@ -11,7 +11,10 @@ original Office file and review an import before saving a Markdown copy.
 | OpenDocument Text (.odt) | The same sample rendered in Writer with two pages, Unicode, table text and the embedded PNG. Exported image bytes survived reimport. | Advanced page styles, embedded objects and complex tables can change. |
 | PowerPoint (.pptx) | Editable title and body text, embedded PNG, slide order, optional speaker notes and reimport. Impress rendered two slides in both sample decks. Neither rendering showed the private cue. | Melani themes and bar chart data survive direct export and reimport. Graphics are pictures in PowerPoint. Check crowded slides, long titles and speaker notes. Third-party themes, transitions and animations may be lost. |
 | EPUB 3 | Exported cover and embedded PNG bytes, Unicode metadata, XML parsing, contents destinations, footnotes and bibliography | Export only. Reflowable layout. Linked images use alt text. No external reader certification. |
-| PDF | Desktop document and slide export. Browser print and Android bridge tests cover audience content. | Output depends on system fonts and print settings. No PDF import. |
+| PDF | Desktop document and slide export. Browser print and Android bridge tests cover audience content. | Output depends on system fonts and print settings. The reader displays pages, extracts text and saves separate page notes. No PDF rewriting or layout-preserving conversion. |
+| Scans | Local English OCR on images and rendered PDF pages. The test recognises printed text in a generated PNG. | One page at a time. Check the result before saving. |
+| Review JSON | Open the accepted text, changes and comment threads in a new draft. | Melani-specific. Excludes checkpoints and branches. |
+| Book YAML | Relative chapter paths, order, parts, publication styles and goal. | Store chapter files separately. Loading and saving can rewrite YAML. |
 | HTML | Export with paper size, escaped text, reference links, footnotes and page breaks | Export only. Local image references may depend on the original location. |
 
 Linked images in Word and ODT are kept as text where possible. Melani does not

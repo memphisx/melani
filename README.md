@@ -70,6 +70,14 @@ download checks file integrity, so disable HTML rewriting or script injection
 by proxies. Updates take effect after all Melani windows on that origin close.
 The Android APK already bundles the editor and needs no offline setup.
 
+## PDF and scan reader
+
+Press **F1 → PDF and scan reader**. Choose a PDF, PNG, JPEG or WebP up to 32 MiB. Use the page controls and zoom to read beside your draft. PDF.js extracts available page text. For scans, choose **Recognise English text** to run Tesseract locally on the current page. Review the result and choose **Open text as new draft** before switching pages. Recognition replaces the text box, and layout, columns and handwriting may need correction.
+
+**Page note** saves automatically on this device. Reopening the same bytes under a new filename retrieves the notes. Editing the PDF creates a different identity. Clear a note by deleting its text. **All notes as Markdown** creates a draft ordered by page. Save this draft for backup. Page notes are separate from library archives. Melani leaves the source file unchanged.
+
+The browser offline cache includes the reader, OCR engine and English data. Enable offline use while connected before taking the app offline.
+
 ## Import Office files
 
 On desktop choose **Import Office file**. In the browser or Android app use

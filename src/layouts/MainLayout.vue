@@ -18,10 +18,11 @@
       <OpenEditors v-else />
     </q-drawer>
 
-    <q-drawer v-if="!ui.focusMode && (aiOn || related || reviewOpen)" v-model="drawerOpen" side="right" bordered :width="Math.min(380, $q.screen.width)" :breakpoint="900" class="mm-side">
-      <ReviewPanel v-if="reviewOpen" @close="reviewOpen = false" />
+    <q-drawer v-if="!ui.focusMode && (aiOn || related || reviewOpen || readerOpen)" v-model="drawerOpen" side="right" bordered :width="Math.min(readerOpen ? 540 : 380, $q.screen.width)" :breakpoint="900" class="mm-side">
+      <ReaderPanel v-if="readerOpen" @close="readerOpen = false" />
+      <ReviewPanel v-else-if="reviewOpen" @close="reviewOpen = false" />
       <RelatedNotes v-else-if="related && parent" :key="parent" :parent="parent" @close="related = false" />
-      <div v-if="aiOn" v-show="!related && !reviewOpen" class="fit"><slot name="chat"><ChatPanel /></slot></div>
+      <div v-if="aiOn" v-show="!related && !reviewOpen && !readerOpen" class="fit"><slot name="chat"><ChatPanel /></slot></div>
     </q-drawer>
 
     <!-- Narrow window: the phone pattern, actions in the N9 bottom toolbar. Wide: a quiet status line. -->
@@ -71,6 +72,7 @@ import { writingStats } from '@/services/writing';
 import { pickOffice } from '@/composables/office';
 import { db } from '@/services/db';
 import { browserMode } from '@/boot/host';
+import ReaderPanel from '@/components/editor/ReaderPanel.vue';
 import ReviewPanel from '@/components/editor/ReviewPanel.vue';
 import RelatedNotes from '@/components/editor/RelatedNotes.vue';
 import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue';
@@ -138,6 +140,7 @@ const views: WinView[] = [
 ];
 
 const parent = computed(() => docs.active?.path && /\.md$/i.test(docs.active.path) ? docs.active.path : null);
+const readerOpen = ref(false);
 const reviewOpen = ref(false);
 watch(() => docs.activeId, id => { if (!id) reviewOpen.value = false; });
 const related = ref(false);
@@ -159,17 +162,19 @@ function present() {
   slidesOpen.value = true;
 }
 watch(parent, p => { if (!p) related.value = false; });
-watch(() => ui.rightOpen, open => { if (open) related.value = reviewOpen.value = false; });
+watch(() => ui.rightOpen, open => { if (open) readerOpen.value = related.value = reviewOpen.value = false; });
 const drawerOpen = computed({
-  get: () => reviewOpen.value || related.value || ui.rightOpen,
+  get: () => readerOpen.value || reviewOpen.value || related.value || ui.rightOpen,
   set: open => {
-    if (reviewOpen.value) reviewOpen.value = open;
+    if (readerOpen.value) readerOpen.value = open;
+    else if (reviewOpen.value) reviewOpen.value = open;
     else if (related.value) related.value = open;
     else ui.rightOpen = open;
   },
 });
 
 function toggleRelated() {
+  readerOpen.value = false;
   reviewOpen.value = false;
   ui.rightOpen = false;
   related.value = !related.value;
@@ -202,7 +207,9 @@ const rawActions = computed<WinAction[]>(() => ui.focusMode ? [
   { id: 'presentation', icon: 'slideshow', label: docs.active ? 'Presentation' : 'New presentation', run: present },
   ...(browserMode ? [] : [{ id: 'trash', icon: 'restore_from_trash', label: 'Recover deleted files', run: () => (ui.trashOpen = true) }]),
   ...(docs.active ? [{ id: 'review', icon: 'rate_review', label: 'Review', active: reviewOpen.value,
-    run: () => { related.value = ui.rightOpen = false; reviewOpen.value = !reviewOpen.value; } }] : []),
+    run: () => { readerOpen.value = related.value = ui.rightOpen = false; reviewOpen.value = !reviewOpen.value; } }] : []),
+  { id: 'reader', icon: 'document_scanner', label: 'PDF and scan reader', active: readerOpen.value,
+    run: () => { related.value = reviewOpen.value = ui.rightOpen = false; readerOpen.value = !readerOpen.value; } },
   { id: 'commands', icon: 'keyboard', label: 'Command palette', shortcut: '⇧⌘P', run: () => (palette.value = true) },
   { id: 'theme', icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', label: $q.dark.isActive ? 'Light theme' : 'Dark theme', run: toggleDark },
   { id: 'settings', icon: 'settings', label: 'Settings', shortcut: '⌘,', run: () => (ui.settingsOpen = true) },

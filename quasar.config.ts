@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { defineConfig } from '@quasar/app-vite';
@@ -8,6 +9,18 @@ export default defineConfig(() => ({
   css: ['etesian.scss', 'app.scss'],
   extras: ['material-icons', 'material-symbols-outlined'],
   build: {
+    // Tesseract resolves the language by its exact filename inside langPath.
+    extendViteConf(config) {
+      config.plugins ??= [];
+      config.plugins.push({
+        name: 'melani-offline-english',
+        apply: 'build',
+        buildStart() {
+          this.emitFile({ type:'asset', fileName:'assets/eng.traineddata.gz',
+            source:readFileSync('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz') });
+        },
+      });
+    },
     // Electron 45 embeds Node 24. Build tools run on Node 26.
     target: { browser: ['es2022', 'chrome130'], node: 'node24' },
     typescript: { strict: true, vueShim: true },
