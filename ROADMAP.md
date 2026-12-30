@@ -117,7 +117,8 @@ staged in tabs. Quick notes use a separate transactional update.
 Writing tools support inserting, editing and reusing Markdown footnotes and
 citations. Document exports group citations in a bibliography.
 
-Next, add EPUB export with configurable covers and tables of contents.
+EPUB export supports book metadata, cover art, an optional title page,
+heading depth and a separate reader navigation document.
 
 ### Knowledge management
 

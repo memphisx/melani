@@ -43,6 +43,7 @@
       <router-view />
     </q-page-container>
 
+    <BookExport v-model="bookOpen" :name="docs.active?.name ?? ''" @export="options => exportDoc('epub', false, options)" />
     <Presentation v-model="slidesOpen" @export="exportDoc" />
     <Knowledge v-model="knowledgeOpen" @note="id => { noteId = id; notesOpen = true; }" />
     <NotesWorkspace v-model="notesOpen" :initial-id="noteId" />
@@ -81,6 +82,8 @@ import { useFileDrop } from '@/composables/fileDrop';
 import WindowBottomBar from '@/components/window/WindowBottomBar.vue';
 import { NARROW_AT, type WinAction, type WinView } from '@/components/window/types';
 import ChatPanel from '@/components/chat/ChatPanel.vue';
+import BookExport from '@/components/editor/BookExport.vue';
+import type { BookOptions } from '@/services/epub';
 import Presentation from '@/components/editor/Presentation.vue';
 import { slidePages, slidesFromMarkdown, starterDeck } from '@/services/slides';
 import Knowledge from '@/components/explorer/Knowledge.vue';
@@ -199,23 +202,25 @@ function pageMenu(): MenuItem[] {
     })),
   ];
 }
+const bookOpen = ref(false);
 function exportMenu(): MenuItem[] {
   return [
     { id: 'pdf', label: browserMode ? 'Print / Save as PDF…' : 'PDF document (.pdf)',
       icon: 'picture_as_pdf', run: () => exportDoc('pdf') },
     { id: 'docx', label: 'Word document (.docx)', icon: 'description', run: () => exportDoc('docx') },
     { id: 'odt', label: 'OpenDocument Text (.odt)', icon: 'article', run: () => exportDoc('odt') },
+    { id: 'epub', label: 'EPUB book (.epub)…', icon: 'menu_book', run: () => { bookOpen.value = true; } },
     { id: 'pptx', label: 'PowerPoint (.pptx)', icon: 'slideshow', run: () => exportDoc('pptx') },
     { id: 'html', label: 'Web page (.html)', icon: 'language', run: () => exportDoc('html') },
   ];
 }
-async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slidesPdf', includeNotes = false) {
+async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slidesPdf' | 'epub', includeNotes = false, book?: BookOptions) {
   const d = docs.active;
   if (!d) return;
   const base = d.name.replace(/\.(md|markdown|mdx|txt)$/i, '');
   const dir = d.path ? d.path.slice(0, d.path.length - d.name.length) : ws.root ? ws.root + '/' : '';
   const ext = kind === 'slidesPdf' ? 'pdf' : kind;
-  const NAMES = { pptx: 'PowerPoint', docx: 'Word document', pdf: 'PDF document', odt: 'OpenDocument Text', html: 'Web page' };
+  const NAMES = { epub: 'EPUB book', pptx: 'PowerPoint', docx: 'Word document', pdf: 'PDF document', odt: 'OpenDocument Text', html: 'Web page' };
   const content = d.content;
   const { paperSize, pageLayout } = settings.s;
   const style = settings.s.customStyle ? { ...settings.s.documentStyle } : undefined;
@@ -235,7 +240,10 @@ async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slide
       if (source && normal(source) === normal(out)) throw new Error('Choose a new filename to keep the imported original intact.');
     }
     const baseDir = dir ? { baseDir: dir.replace(/[\\/]$/, '') } : {};
-    if (kind === 'pptx') {
+    if (kind === 'epub') {
+      const data = await (await import('@/services/epub')).toEpub(content, book!);
+      await host.call('fs:writeBytes', { path: out, data });
+    } else if (kind === 'pptx') {
       const { toPowerPoint } = await import('@/services/powerpoint');
       const data = await toPowerPoint(slidesFromMarkdown(content), base, includeNotes);
       await host.call('fs:writeBytes', { path: out, data });

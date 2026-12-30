@@ -248,8 +248,18 @@ edits. Related notes stay separate. Conversion runs locally, including offline.
 
 | Format | Desktop | Browser | Android APK |
 |---|---|---|---|
-| Word (.docx), OpenDocument Text (.odt), HTML | Yes | Yes | Yes |
+| Word (.docx), OpenDocument Text (.odt), HTML, EPUB | Yes | Yes | Yes |
 | PDF | Direct export | Print dialog where supported | System print dialog |
+
+Choose **EPUB book** to publish the active draft as a reflowable ebook.
+Set the title, author and language, add an optional JPEG or PNG cover (up to
+8 MiB), and choose whether to include a title page. Select how many heading
+levels appear in the contents. Hiding the contents page still lets readers
+navigate by heading. Without headings, navigation links to the book text.
+
+EPUB includes embedded PNG, JPEG and GIF images. Linked images use alt text.
+Use embedded images to keep the book self-contained. Book options do not
+change the Markdown or its page layout.
 
 Word export preserves editable headings, emphasis, lists, tables, checklists
 as symbols, code, quotations and web links. Inline base64 PNG, JPEG and GIF

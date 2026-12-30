@@ -38,4 +38,17 @@ test('Android host uses the device library and exports Unicode Markdown through 
   const xml = strFromU8(unzipSync(Buffer.from(files[1]!.content, 'base64'))['word/document.xml']!);
   expect(xml).toContain('Μελάνι');
   expect(xml).not.toContain('Πηγές');
+  await page.locator('.mm-bottombar').getByLabel('More').click();
+  await page.getByText('Export…', { exact: true }).click();
+  await page.getByRole('menuitem', { name: /EPUB book/ }).click();
+  await expect(button('Export book')).toBeInViewport({ ratio: 1 });
+  await page.getByText('Include a title page', { exact: true }).click();
+  await button('Export book').click();
+  await expect.poll(() => files.length).toBe(3);
+  expect(files[2]?.name).toBe('note.epub');
+  const book = unzipSync(Buffer.from(files[2]!.content, 'base64'));
+  expect(book['EPUB/title.xhtml']).toBeUndefined();
+  const body = strFromU8(book['EPUB/text.xhtml']!);
+  expect(body).toContain('Μελάνι');
+  expect(body).not.toContain('Πηγές');
 });

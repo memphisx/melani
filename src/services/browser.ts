@@ -27,6 +27,7 @@ export function download(name: string, content: string | Uint8Array) {
   }
   const type = /\.pptx$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
     : /\.docx$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    : /\.epub$/i.test(name) ? 'application/epub+zip'
     : /\.odt$/i.test(name) ? 'application/vnd.oasis.opendocument.text' : '';
   const url = URL.createObjectURL(new Blob([typeof content === 'string' ? content : new Uint8Array(content)], { type }));
   const link = document.createElement('a');

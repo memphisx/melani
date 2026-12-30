@@ -20,12 +20,12 @@ export const PAPER: Record<PaperSize, { label: string; w: string; h: string; px:
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // ── HTML ──
-function html(n: Nodes): string {
-  const kids = () => ('children' in n ? (n as Parent).children.map((c) => html(c as Nodes)).join('') : '');
+export function html(n: Nodes, epub?: { anchors: Map<Nodes, string> }): string {
+  const kids = () => ('children' in n ? (n as Parent).children.map((c) => html(c as Nodes, epub)).join('') : '');
   switch (n.type) {
     case 'root': return kids();
     case 'paragraph': return `<p>${kids()}</p>`;
-    case 'heading': return `<h${n.depth}>${kids()}</h${n.depth}>`;
+    case 'heading': return `<h${n.depth}${epub?.anchors.has(n) ? ' id="' + epub.anchors.get(n) + '"' : ''}>${kids()}</h${n.depth}>`;
     case 'text': return esc(n.value);
     case 'strong': return `<strong>${kids()}</strong>`;
     case 'emphasis': return `<em>${kids()}</em>`;
@@ -35,18 +35,19 @@ function html(n: Nodes): string {
     case 'blockquote': return `<blockquote>${kids()}</blockquote>`;
     case 'list': return n.ordered ? `<ol${n.start && n.start !== 1 ? ` start="${n.start}"` : ''}>${kids()}</ol>` : `<ul>${kids()}</ul>`;
     case 'listItem': return `<li>${typeof n.checked === 'boolean' ? (n.checked ? '☑ ' : '☐ ') : ''}${kids()}</li>`;
-    case 'thematicBreak': return '<hr>';
-    case 'break': return '<br>';
-    case 'link': return `<a href="${esc(n.url)}">${kids()}</a>`;
+    case 'thematicBreak': return epub ? '<hr />' : '<hr>';
+    case 'break': return epub ? '<br />' : '<br>';
+    case 'link': return epub && !n.url ? kids() : `<a href="${esc(n.url)}">${kids()}</a>`;
     case 'image': {
+      if (epub && !n.url) return esc(n.alt || '[image]');
       const style = imageStyle(n.title ?? '');
       const css = imageCss(style);
-      const img = `<img src="${esc(n.url)}" alt="${esc(n.alt ?? '')}"${style.title ? ' title="' + esc(style.title) + '"' : ''}${style.width === 100 ? '' : ' style="' + css.image + '"'}>`;
+      const img = `<img src="${esc(n.url)}" alt="${esc(n.alt ?? '')}"${style.title ? ' title="' + esc(style.title) + '"' : ''}${style.width === 100 ? '' : ' style="' + css.image + '"'}${epub ? ' /' : ''}>`;
       if (!css.block) return img;
       const caption = style.caption ? `<span style="display:block;font-size:0.9em">${esc(style.caption)}</span>` : '';
       return `<span style="${css.wrapper}">${img}${caption}</span>`;
     }
-    case 'table': return `<table>${n.children.map((r, i) => `<tr>${r.children.map((c, j) => `<${i ? 'td' : 'th'}${n.align?.[j] ? ` style="text-align:${n.align[j]}"` : ''}>${c.children.map((x) => html(x as Nodes)).join('')}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>`;
+    case 'table': return `<table>${n.children.map((r, i) => `<tr>${r.children.map((c, j) => `<${i ? 'td' : 'th'}${n.align?.[j] ? ` style="text-align:${n.align[j]}"` : ''}>${c.children.map((x) => html(x as Nodes, epub)).join('')}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>`;
     case 'footnoteDefinition': return '';
     case 'html': return pageBreak.test(n.value) ? '<div style="break-before:page"></div>' : esc(n.value);
     default: return kids();

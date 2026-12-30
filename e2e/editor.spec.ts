@@ -394,3 +394,35 @@ test('a browser note can dismiss its suggested parent and restore automatic matc
   await page.getByRole('banner').locator('.mm-doctab__label').filter({ hasText: /^Untitled-\d+\.md$/ }).click();
   await expect(page.getByText('research', { exact: true })).toBeVisible();
 });
+
+test('EPUB exports a cover, embedded art and navigable chapters without editing Markdown', async ({ page }, info) => {
+  const png = await readFile('scripts/melani-192.png');
+  const source = '# Start\n\n![Logo](data:image/png;base64,' + png.toString('base64') + ')\n\n## Related & more\n\nText[^cite-1]\n\n[^cite-1]: Research';
+  const picker = page.waitForEvent('filechooser');
+  await button(page, 'Import file').last().click();
+  await (await picker).setFiles({ name: 'sample.md', mimeType: 'text/markdown', buffer: Buffer.from(source) });
+  await expect(page.locator('.ProseMirror')).toContainText('Start');
+  await button(page, 'Export…').click();
+  await page.getByRole('menuitem', { name: /EPUB book/ }).click();
+  await page.getByLabel('Book title').fill('Μελάνι & Ink');
+  await page.getByLabel('Author', { exact: true }).fill('A Writer');
+  await page.getByLabel('Language code').fill('el');
+  await page.locator('[aria-label="Export EPUB"] input[type=file]').setInputFiles('scripts/melani-192.png');
+  const ready = page.waitForEvent('download');
+  await button(page, 'Export book').click();
+  const book = await ready;
+  expect(book.suggestedFilename()).toBe('sample.epub');
+  await book.saveAs(info.outputPath('sample.epub'));
+  const parts = unzipSync(await readFile(await book.path()));
+  for (const name of ['cover.png', 'image-1.png']) expect(Buffer.from(parts['EPUB/' + name]!).equals(png)).toBe(true);
+  const xml = (name: string) => strFromU8(parts['EPUB/' + name]!);
+  expect(xml('book.opf')).toContain('properties="cover-image"');
+  expect(xml('title.xhtml')).toContain('Μελάνι &amp; Ink');
+  expect(xml('nav.xhtml')).toContain('text.xhtml#section-2');
+  expect(xml('text.xhtml')).toContain('Bibliography');
+  for (const [name, bytes] of Object.entries(parts)) {
+    if (!/\.(xml|opf|xhtml)$/.test(name)) continue;
+    expect(await page.evaluate(s => new DOMParser().parseFromString(s, 'application/xml').querySelector('parsererror')?.textContent ?? '', strFromU8(bytes)), name).toBe('');
+  }
+  expect(await download(page)).toBe(source);
+});

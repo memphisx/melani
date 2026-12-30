@@ -158,6 +158,7 @@ public final class MainActivity extends Activity {
             String lower = name.toLowerCase(Locale.ROOT);
             String type = lower.endsWith(".pptx") ? "application/vnd.openxmlformats-officedocument.presentationml.presentation"
                 : lower.endsWith(".docx") ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                : lower.endsWith(".epub") ? "application/epub+zip"
                 : lower.endsWith(".odt") ? "application/vnd.oasis.opendocument.text"
                 : lower.endsWith(".html") ? "text/html" : lower.endsWith(".zip") ? "application/zip"
                 : lower.endsWith(".json") ? "application/json"
