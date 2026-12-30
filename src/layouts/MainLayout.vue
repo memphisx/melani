@@ -44,7 +44,8 @@
     </q-page-container>
 
     <Presentation v-model="slidesOpen" @export="exportDoc" />
-    <NotesWorkspace v-model="notesOpen" />
+    <Knowledge v-model="knowledgeOpen" @note="id => { noteId = id; notesOpen = true; }" />
+    <NotesWorkspace v-model="notesOpen" :initial-id="noteId" />
     <LibraryDialog v-model="ui.libraryOpen" />
     <HistoryDialog v-model="ui.historyOpen" />
     <TrashDialog v-model="ui.trashOpen" />
@@ -81,6 +82,7 @@ import { NARROW_AT, type WinAction, type WinView } from '@/components/window/typ
 import ChatPanel from '@/components/chat/ChatPanel.vue';
 import Presentation from '@/components/editor/Presentation.vue';
 import { slidePages, slidesFromMarkdown, starterDeck } from '@/services/slides';
+import Knowledge from '@/components/explorer/Knowledge.vue';
 import NotesWorkspace from '@/components/editor/NotesWorkspace.vue';
 import LibraryDialog from '@/components/history/LibraryDialog.vue';
 import { androidMode, download, libraryLabel, printDocument } from '@/services/browser';
@@ -126,7 +128,10 @@ const views: WinView[] = [
 
 const parent = computed(() => docs.active?.path && /\.md$/i.test(docs.active.path) ? docs.active.path : null);
 const related = ref(false);
+const knowledgeOpen = ref(false);
+const noteId = ref('');
 const notesOpen = ref(false);
+watch(notesOpen, open => { if (!open) noteId.value = ''; });
 const slidesOpen = ref(false);
 function present() {
   if (!docs.active) {
@@ -168,6 +173,7 @@ const actions = computed<WinAction[]>(() => [
   ] : []),
   ...(parent.value ? [{ id: 'related', icon: 'note_alt', label: 'Related notes', active: related.value, run: toggleRelated }] : []),
   ...(docs.active?.path ? [{ id: 'history', icon: 'history', label: 'File history', run: () => (ui.historyOpen = true) }] : []),
+  { id: 'workspace', icon: 'hub', label: 'Workspace', run: () => (knowledgeOpen.value = true) },
   { id: 'presentation', icon: 'slideshow', label: docs.active ? 'Presentation' : 'New presentation', run: present },
   ...(browserMode ? [] : [{ id: 'trash', icon: 'restore_from_trash', label: 'Recover deleted files', run: () => (ui.trashOpen = true) }]),
   { id: 'theme', icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', label: $q.dark.isActive ? 'Light theme' : 'Dark theme', run: toggleDark },

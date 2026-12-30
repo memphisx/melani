@@ -79,12 +79,16 @@ only on request. Slide PDFs omit notes and use desktop export or browser print.
   placement, long titles and speaker notes.
 - Pursue desktop code signing, notarisation and verified updates.
 
-## v0.7 · KlainMainLang prototype
+## v0.7 · Knowledge management
 
-Reuse the Quasar and Etesian interface. Keep relationship matching, conversion,
-search and slide parsing in shared TypeScript. Isolate filesystem access,
-native dialogs, printing and updates behind platform adapters. Exercise the
-same open, save, restore and export fixtures against both desktop hosts.
+Workspace search spans Markdown files, open drafts and quick notes. Explore
+tags, wiki links, backlinks, unlinked mentions and the local graph. Templates
+start new documents or notes.
+
+## v0.8 · Writing and productivity
+
+Add an outline, writing goals, focus and typewriter modes, comparison of
+saved revisions and Android PDF printing.
 
 ## v1.0 · Release readiness
 
@@ -99,3 +103,10 @@ Local files already available through the operating system come first.
 Managed sync, accounts, hosted storage and collaboration remain separate
 commercial product decisions. No cloud provider or new backend is required
 for the planned local workflows.
+
+## Deferred · KlainMainLang prototype
+
+Reuse the Quasar and Etesian interface. Keep relationship matching, conversion,
+search and slide parsing in shared TypeScript. Isolate filesystem access,
+native dialogs, printing and updates behind platform adapters. Exercise the
+same open, save, restore and export fixtures against both desktop hosts.

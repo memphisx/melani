@@ -1,0 +1,41 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+async function action(page: Page, name: string) {
+  const direct = button(page, name);
+  if (await direct.count()) await direct.click();
+  else {
+    await page.getByRole('toolbar').getByLabel('More', { exact: true }).first().click();
+    await page.locator('.mm-overlay-menu').getByText(name, { exact: true }).click();
+  }
+}
+
+test('workspace searches across drafts and notes, follows backlinks and centres the graph', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Continue').click();
+  await button(page, 'Start writing').click();
+  await action(page, 'Workspace');
+  const tab = (name: string) => page.getByRole('tab', { name, exact: true }).click();
+  await tab('Templates');
+  await button(page, 'New document from Project brief').click();
+  await expect(page.getByRole('main')).toContainText('Milestones');
+  await action(page, 'Workspace');
+  await tab('Templates');
+  await button(page, 'New note from Research note').click();
+  const editor = page.getByLabel('Note text');
+  await expect(editor).toHaveValue(/Findings/);
+  await editor.fill('# Travel\n\n[[Project brief]] #Ιδέες\n\nProject brief summary');
+  await button(page, 'Close notes').click();
+  await action(page, 'Workspace');
+  await page.getByText('#ιδέες · 1').click();
+  await expect(page.getByLabel('Search workspace')).toHaveValue('#ιδέες');
+  await expect(page.getByRole('dialog')).toContainText('1 results');
+  await tab('Links');
+  await expect(page.getByRole('dialog')).toContainText('Backlinks · 1');
+  await expect(page.getByRole('dialog')).toContainText('Unlinked mentions · 1');
+  await tab('Graph');
+  await button(page, 'Centre on Travel').click();
+  await expect(page.getByRole('dialog')).toContainText('Outgoing links · 1');
+  await page.locator('.q-dialog .q-item.mm-active').click();
+  await expect(editor).toHaveValue(/summary/);
+});

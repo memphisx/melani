@@ -83,6 +83,7 @@ import { checklist, toggleTask } from '@/services/markdown';
 import { dailyNote, linkedNotes, matchingNotes, noteTags, noteTitle, writeNote } from '@/services/notes';
 import { useDocumentsStore } from '@/stores/documents';
 
+const props = defineProps<{ initialId: string }>();
 const opened = defineModel<boolean>({ required: true });
 const docs = useDocumentsStore();
 const $q = useQuasar();
@@ -138,7 +139,10 @@ async function load() {
   loading.value = true;
   notes.value = [];
   select(null);
-  try { notes.value = await db.notes.toArray(); }
+  try {
+    notes.value = await db.notes.toArray();
+    if (props.initialId) select(notes.value.find(n => n.id === props.initialId) ?? null);
+  }
   catch (e) { error.value = String(e); }
   finally {
     loading.value = false;

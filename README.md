@@ -81,6 +81,20 @@ preview before relying on a conversion. Choose unencrypted DOCX, ODT or PPTX fil
 up to 32 MiB with up to 12 MiB of selected XML and media. Old binary `.doc` and `.ppt`
 files are unsupported.
 
+## Workspace
+
+Open **Workspace** in the toolbar or its overflow menu. Search scans the current
+project on desktop or the local library on browser and Android, plus open tabs
+and quick notes. Unsaved open text takes precedence. Reopen to refresh.
+Combine words and exact tags such as `coast #research`, or select a tag.
+
+Write `[[Project brief]]` in Markdown. **Links** shows matching filenames
+(without the extension), first headings and quick note titles in both directions.
+Duplicate titles appear as separate matches. Unlinked mentions are plain text
+occurrences outside wiki links. Use the graph icon beside a result to explore
+it. In **Graph**, select a neighbour to centre its connections. Select a title
+in the list to open it. **Templates** starts a separate document or quick note.
+
 ## Presentations
 
 Choose **New presentation** with no document open, or **Presentation** to

@@ -1,0 +1,48 @@
+import { parseMarkdown } from './markdown';
+import { noteLinks, noteTags } from './notes';
+import type { Nodes } from 'mdast';
+
+export interface Entry { id: string; name: string; content: string; note?: boolean }
+const fold = (s: string) => s.normalize().toLowerCase();
+const stem = (s: string) => s.replace(/\.(md|markdown|mdx|txt)$/i, '');
+
+export function indexEntry(entry: Entry) {
+  const chunks: string[] = [];
+  let heading = '';
+  function visit(node: Nodes) {
+    if (node.type === 'text') chunks.push(node.value);
+    if ('children' in node) {
+      const start = chunks.length;
+      node.children.forEach(visit);
+      if (node.type === 'heading' && !heading) heading = chunks.slice(start).join('').trim();
+    }
+  }
+  visit(parseMarkdown(entry.content));
+  const prose = chunks.join('\n');
+  const names = [...new Set([entry.note ? entry.name : stem(entry.name), heading].filter(Boolean).map(fold))];
+  return { ...entry, names, tags: noteTags(prose), links: noteLinks(prose).map(fold),
+    plain: fold(prose.replace(/\[\[[^\[\]\n]+\]\]/g, ' ')), search: fold(entry.name + '\n' + entry.content) };
+}
+export type Page = ReturnType<typeof indexEntry>;
+
+export function matches(page: Page, query: string) {
+  return fold(query).trim().split(/\s+/).every(t => t.startsWith('#') && t.length > 1
+    ? page.tags.includes(t.slice(1)) : page.search.includes(t));
+}
+
+export function connections(pages: Page[], selected: Page) {
+  const others = pages.filter(p => p.id !== selected.id);
+  const outgoing = others.filter(p => p.names.some(n => selected.links.includes(n)));
+  const incoming = others.filter(p => selected.names.some(n => p.links.includes(n)));
+  const terms = selected.names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const pattern = new RegExp('(?:^|[^\\p{L}\\p{N}_])(?:' + terms.join('|') + ')(?![\\p{L}\\p{N}_])', 'u');
+  const mentions = terms.length ? others.filter(p => pattern.test(p.plain)) : [];
+  return { outgoing, incoming, mentions, neighbours: [...new Set([...outgoing, ...incoming])] };
+}
+
+export const templates = [
+  { name: 'Article', text: '# Article title\n\n## Introduction\n\n## Main argument\n\n## Conclusion\n\n## References\n' },
+  { name: 'Project brief', text: '# Project brief\n\n## Purpose\n\n## Scope\n\n## Milestones\n\n- [ ] First draft\n' },
+  { name: 'Meeting notes', text: '# Meeting notes\n\n## Attendees\n\n## Decisions\n\n## Actions\n\n- [ ] Follow up\n' },
+  { name: 'Research note', text: '# Research note\n\n## Source\n\n## Findings\n\n## Questions\n' },
+];
