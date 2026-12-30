@@ -8,6 +8,7 @@
         <q-btn flat dense round icon="close" aria-label="Close library" v-close-popup />
       </q-card-section>
       <q-separator />
+      <OfflineAccess v-if="browserMode && production && !androidMode" />
       <LibraryBackup v-if="browserMode" :files="files" @restored="load" />
       <q-list separator class="scroll" style="max-height: 65vh">
         <q-item-label v-if="drafts.length" header>Unsaved drafts from other sessions · opens a copy</q-item-label>
@@ -37,17 +38,19 @@
 </template>
 
 <script setup lang="ts">
+import OfflineAccess from './OfflineAccess.vue';
 import LibraryBackup from './LibraryBackup.vue';
 import { ref } from 'vue';
 import { date, Dialog, Notify } from 'quasar';
 import { db, type Draft, type LibraryEntry } from '@/services/db';
 import { clearFile } from '@/services/history';
 import { baseName } from '@/services/drop';
-import { libraryLabel, storageLabel } from '@/services/browser';
+import { androidMode, libraryLabel, storageLabel } from '@/services/browser';
 import { browserMode } from '@/boot/host';
 import { session } from '@/composables/drafts';
 import { useDocumentsStore } from '@/stores/documents';
 
+const production = import.meta.env.PROD;
 const opened = defineModel<boolean>({ required: true });
 const docs = useDocumentsStore();
 const drafts = ref<Draft[]>([]);

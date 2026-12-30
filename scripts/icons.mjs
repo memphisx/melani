@@ -5,10 +5,11 @@ import { readFile, writeFile } from 'node:fs/promises';
 const stem = 'src-electron/electron-assets/icons/melani';
 const svg = await readFile('public/melani.svg', 'utf8');
 const browser = await chromium.launch({ channel: process.env.CI ? 'chromium' : 'chrome' });
+const webOnly = process.argv.includes('--web-only');
 const images = new Map();
 try {
   const page = await browser.newPage();
-  for (const size of [16, 24, 32, 48, 64, 128, 256, 512, 1024]) {
+  for (const size of webOnly ? [192] : [16, 24, 32, 48, 64, 128, 192, 256, 512, 1024]) {
     await page.setViewportSize({ width: size, height: size });
     await page.setContent('<style>body{margin:0}svg{display:block;width:100%;height:100%}</style>' + svg);
     images.set(size, await page.screenshot({ omitBackground: true }));
@@ -16,6 +17,8 @@ try {
 } finally {
   await browser.close();
 }
+await writeFile('scripts/melani-192.png', images.get(192));
+if (webOnly) process.exit(0);
 await writeFile(stem + '.png', images.get(512));
 const sizes = [16, 24, 32, 48, 64, 128, 256];
 const directory = Buffer.alloc(6 + sizes.length * 16);

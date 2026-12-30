@@ -43,6 +43,23 @@ Run `npm run dev:web` for development. Run `npm run build:web` to build the stat
 - **Save in browser** stores edits in IndexedDB. **Browser library** reopens saved copies and lists recoverable drafts. Clearing site data or losing the browser profile can remove everything. Use **Download Markdown** for a portable backup. HTML and ODT exports are also available.
 - Folder browsing, local image paths, CLI tools, assistants, MCP and native PDF export are desktop-only. The browser edition has no accounts, sync or hosted backend.
 
+### Install and work offline
+
+Open the production site over HTTPS or localhost. In **Browser library**, choose
+**Enable offline use** and wait for **Ready offline** before disconnecting.
+Use your browser’s install or Add to Home Screen command where available.
+Installation and offline storage are separate choices.
+
+Melani downloads the editor, icons, fonts, license and matching source archive.
+Documents remain in IndexedDB. **Remove offline app** removes Melani’s cached
+files and leaves the library intact. Keep separate backups because clearing
+site data or browser storage eviction can remove local work.
+
+Serve the unmodified build at the root of a dedicated origin. The offline
+download checks file integrity, so disable HTML rewriting or script injection
+by proxies. Updates take effect after all Melani windows on that origin close.
+The Android APK already bundles the editor and needs no offline setup.
+
 ## Notes workspace
 
 Choose **Notes** in the toolbar or **More** menu and start typing. The first line

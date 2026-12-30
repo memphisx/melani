@@ -37,6 +37,9 @@ verify_file() {
   curl --max-time 15 -fsS -o "$response" "$url/$1"
   cmp "$response" "$2"
 }
+for file in manifest.webmanifest melani-sw.js melani-192.png melani-512.png; do
+  verify_file "$file" "dist/spa/$file"
+done
 verify_file LICENSE.txt LICENSE
 verify_file source.zip dist/spa/source.zip
 asset=$(grep -Eo '/assets/[^"]+\.js' dist/spa/index.html | head -1)
