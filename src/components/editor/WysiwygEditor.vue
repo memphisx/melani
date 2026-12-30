@@ -32,6 +32,7 @@ import { documentImages, imageCss, imageStyle, imageTitle } from '@/services/ima
 import { resolveImageSrc } from '@/services/drop';
 import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state';
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
+import { renderedBlocks } from '@/composables/renderedBlocks';
 import type { Node as PMNode } from '@milkdown/kit/prose/model';
 import type { EditorHandle, FormatCmd } from './format';
 
@@ -78,7 +79,7 @@ let replacing = false;
 const markKey = new PluginKey<DecorationSet>('mm-annotations');
 const stripMd = (t: string) => t.replace(/[*_`~]|^#{1,6}\s|^>\s|^[-+*]\s|\[|\]\([^)]*\)/gm, '').trim();
 function buildDecos(doc: PMNode): DecorationSet {
-  const decos: Decoration[] = [];
+  const decos = renderedBlocks(doc);
   for (const m of props.marks ?? []) {
     const needle = stripMd(m.text);
     if (!needle) continue;

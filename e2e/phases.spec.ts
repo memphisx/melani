@@ -74,3 +74,31 @@ test('create a branch and merge it into a new document', async ({page}) => {
   await button(page,'Open merged draft').click();
   await expect(page.locator('.ProseMirror:visible')).toContainText('Alternative ending');
 });
+
+test('local math, diagram and dictionary', async ({page}) => {
+  await start(page,'speling $x^2$\n\n```mermaid\ngraph TD\nA-->B\n```');
+  await expect(page.locator('.mm-rendered .katex')).toBeVisible();
+  await expect(page.getByAltText('Mermaid diagram')).toBeVisible();
+  await command(page,'Writing tools');
+  await page.getByText('Spelling · English (US)').click();
+  await button(page,'Add to dictionary').click();
+  await expect(page.getByText(/Spelling check finished/)).toBeVisible();
+});
+
+test('opening a review retains the original tab and imported discussion', async ({page}) => {
+  await start(page);
+  await command(page,'Review');
+  await page.getByRole('tab',{name:'Exchange'}).click();
+  const pkg = {format:'melani-review-1',content:'Edited',baseline:'Initial',threads:[
+    {start:0,exact:'Edited',prefix:'',suffix:'',resolved:false,messages:['Check wording','Agreed']}
+  ]};
+  await page.locator('input[type=file][accept=".json"]').setInputFiles({name:'draft.review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pkg))});
+  await button(page,'Open as new draft').click();
+  await expect(page.locator('.ProseMirror:visible')).toContainText('Edited');
+  await page.getByRole('tab',{name:'Comments'}).click();
+  await expect(page.getByText('Check wording')).toBeVisible();
+  await button(page,'Resolve').click();
+  await expect(button(page,'Reopen')).toBeVisible();
+  await page.getByText('Chapter.md',{exact:true}).first().click();
+  await expect(page.locator('.ProseMirror:visible')).toContainText('First paragraph');
+});

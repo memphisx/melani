@@ -140,16 +140,19 @@ Exports keep the original references.
 
 ### Long-form projects
 
-- Keep chapter order, styles and export settings in a portable book.yaml
-  manifest. Support dragging chapters, combined previews and project word targets.
-- Provide character, location and research sheets. Compile selected chapters
-  to PDF, DOCX, ODT or EPUB, excluding research and related notes by default.
+Workspace → Book stores order, parts, styles and export settings in
+`book.yaml`. Drag chapters, preview the combined manuscript and track a
+word goal. Character, location and research templates support planning.
+Compile selected chapters to PDF, DOCX, ODT or EPUB. Research and related
+notes are excluded by default.
 
 ### Editing and review
 
-- Track changes with accept and reject, threaded inline comments and file-based
-  review packages. Compare arbitrary documents and merge three versions.
-- Add named checkpoints, alternative draft branches and deeper local Git integration.
+Review tracks net changes against an accepted baseline. It supports
+threaded selection comments and portable review packages. Workspace →
+Compare offers named checkpoints, alternative text branches, document
+comparisons and three-way merges into a new draft. Desktop users can
+include local Git revisions.
 
 ### Presentation authoring
 
@@ -162,8 +165,12 @@ against the [format matrix](docs/compatibility.md).
 
 ### Additional opportunities
 
-- **High** — Command palette, custom keyboard shortcuts, Mermaid diagrams,
-  LaTeX maths, spell checking and personal dictionaries.
+The command palette supports custom shortcuts. The rich editor previews
+Mermaid and LaTeX. Writing tools checks US English with a local personal
+dictionary.
+
+Remaining work includes the following items.
+
 - **Medium** — Local OCR, PDF reading and annotations, improvements to the
   existing assistant integrations below, and a plugin and extension architecture.
 - **Future** — Encrypted local workspaces.

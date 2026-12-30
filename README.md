@@ -710,3 +710,9 @@ Use F1 → Review to track net Markdown edits against a local accepted baseline.
 ### Compare and merge
 
 Workspace → Compare shows two Markdown texts and their differences. Create named checkpoints or editable branches on the left document. Save branch edits before switching views. On desktop, load Git revisions from the current branch for a tracked file. Pick a common ancestor to merge lines, or select a branch to use its starting text. Resolve conflicts individually. Opening a version or merge creates a new unsaved draft. Versions and review state are local to this installation.
+
+### Local writing aids
+
+In the rich editor, use fenced `mermaid`, `latex` or `math` blocks, or single-line `$x^2$` and `$$x^2$$` expressions. Previews appear alongside editable Markdown. Use fences for complex TeX so Markdown formatting does not split the expression. Preview widgets are editor-only. Diagram configuration directives, HTML and external resources are restricted.
+
+Writing tools → Spelling checks English (US) locally. Choose a suggestion, ignore a word once or add it to your personal dictionary on this device. Checks skip front matter, links, code and dollar-delimited math. The bundled dictionary's notices are in public/dictionary-en-LICENSE.txt.
