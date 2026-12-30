@@ -43,6 +43,21 @@ Run `npm run dev:web` for development. Run `npm run build:web` to build the stat
 - **Save in browser** stores edits in IndexedDB. **Browser library** reopens saved copies and lists recoverable drafts. Clearing site data or losing the browser profile can remove everything. Use **Download Markdown** for a portable backup. HTML and ODT exports are also available.
 - Folder browsing, local image paths, CLI tools, assistants, MCP and native PDF export are desktop-only. The browser edition has no accounts, sync or hosted backend.
 
+## Related notes
+
+Open a saved `.md` file and choose **Related notes** from the toolbar or **More** menu.
+Enter a label such as `research` and press **+**. Use **Save note** or press
+Ctrl+S (⌘S on macOS) while typing in the note. Each note opens as a separate
+document with its own history. Exporting the draft leaves the notes out.
+
+On desktop, `chapter.md` discovers `chapter.research.md` in the same folder.
+The closest matching parent wins, so `chapter.research.sources.md` appears under
+`chapter.research.md` when both parents exist. Refresh the panel after external
+changes outside a watched project. Renaming or deleting a file leaves siblings alone.
+
+Browser and Android notes belong to the saved library copy. Separate imports
+with matching filenames stay independent. Download each file separately for backup.
+
 ## Android APK
 
 Install `melani-<version>-android.apk` from Releases on Android 10 or newer with an up-to-date Android System WebView. This is a universal offline APK. It uses the same Etesian editor as the browser build and has its own on-device library. Import makes a copy. Use **Download Markdown** or **Export** to write a separate file through the system picker. Download backups before uninstalling or clearing app data.

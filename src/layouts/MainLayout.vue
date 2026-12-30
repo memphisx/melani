@@ -18,8 +18,9 @@
       <OpenEditors v-else />
     </q-drawer>
 
-    <q-drawer v-if="aiOn" v-model="ui.rightOpen" side="right" bordered :width="380" :breakpoint="900" class="mm-side">
-      <slot name="chat"><ChatPanel /></slot>
+    <q-drawer v-if="aiOn || related" v-model="drawerOpen" side="right" bordered :width="Math.min(380, $q.screen.width)" :breakpoint="900" class="mm-side">
+      <RelatedNotes v-if="related && parent" :key="parent" :parent="parent" @close="related = false" />
+      <div v-if="aiOn" v-show="!related" class="fit"><slot name="chat"><ChatPanel /></slot></div>
     </q-drawer>
 
     <!-- Narrow window: the phone pattern, actions in the N9 bottom toolbar. Wide: a quiet status line. -->
@@ -61,7 +62,8 @@
 
 <script setup lang="ts">
 import { browserMode } from '@/boot/host';
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import RelatedNotes from '@/components/editor/RelatedNotes.vue';
+import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import FileTree from '@/components/explorer/FileTree.vue';
 import OpenEditors from '@/components/explorer/OpenEditors.vue';
@@ -115,6 +117,23 @@ const views: WinView[] = [
   { value: 'source', label: 'Source', icon: 'code' },
 ];
 
+const parent = computed(() => docs.active?.path && /\.md$/i.test(docs.active.path) ? docs.active.path : null);
+const related = ref(false);
+watch(parent, p => { if (!p) related.value = false; });
+watch(() => ui.rightOpen, open => { if (open) related.value = false; });
+const drawerOpen = computed({
+  get: () => related.value || ui.rightOpen,
+  set: open => {
+    if (related.value) related.value = open;
+    else ui.rightOpen = open;
+  },
+});
+
+function toggleRelated() {
+  ui.rightOpen = false;
+  related.value = !related.value;
+}
+
 // Every app action, once, most important first. The window bar shows as many as fit; the rest fold into ⋯.
 const actions = computed<WinAction[]>(() => [
   ...(hasContent.value ? [{ id: 'files', icon: 'menu', label: ui.leftOpen ? 'Hide files' : 'Show files', active: ui.leftOpen, run: () => (ui.leftOpen = !ui.leftOpen) }] : []),
@@ -129,6 +148,7 @@ const actions = computed<WinAction[]>(() => [
     { id: 'page', icon: 'aspect_ratio', label: 'Page layout', run: (e?: MouseEvent) => e && ui.showContextMenu(e, pageMenu()) },
     { id: 'export', icon: 'ios_share', label: 'Export…', shortcut: '⇧⌘E', run: (e?: MouseEvent) => e && ui.showContextMenu(e, exportMenu()) },
   ] : []),
+  ...(parent.value ? [{ id: 'related', icon: 'note_alt', label: 'Related notes', active: related.value, run: toggleRelated }] : []),
   ...(docs.active?.path ? [{ id: 'history', icon: 'history', label: 'File history', run: () => (ui.historyOpen = true) }] : []),
   ...(browserMode ? [] : [{ id: 'trash', icon: 'restore_from_trash', label: 'Recover deleted files', run: () => (ui.trashOpen = true) }]),
   { id: 'theme', icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', label: $q.dark.isActive ? 'Light theme' : 'Dark theme', run: toggleDark },
@@ -198,7 +218,10 @@ function onKey(e: KeyboardEvent) {
   };
   if (k === 'e' && e.shiftKey && docs.active)
     return handled(() => ui.showContextMenu(new MouseEvent('contextmenu', { clientX: window.innerWidth - 300, clientY: 48 }), exportMenu()));
-  if (k === 's') return handled(() => docs.save());
+  if (k === 's') {
+    const note = (e.target as HTMLElement)?.closest?.('[data-note-path]');
+    return handled(() => docs.save(note?.getAttribute('data-note-path') ?? undefined));
+  }
   if (!browserMode && k === 'o' && e.shiftKey) return handled(() => ws.openFolder());
   if (k === 'o') return handled(openFile);
   if (!browserMode && k === 'n') return handled(() => docs.newUntitled());

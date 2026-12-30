@@ -123,3 +123,24 @@ test('welcome illustration follows the system theme and the window icon loads', 
     await expect.poll(() => illustration.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   }
 });
+
+test('related notes save separately and survive reopening the parent', async ({ page }) => {
+  await button(page, 'New file').last().click();
+  await button(page, 'Save in browser').click();
+  await button(page, 'Save').click();
+  await button(page, 'Related notes').click();
+  await page.getByLabel('New note name').fill('research');
+  await button(page, 'Add related note').click();
+  const note = page.getByLabel('Note Markdown');
+  await note.fill('Private sources');
+  await button(page, 'Save note').click();
+  await expect(button(page, 'Save note')).toBeDisabled();
+  await button(page, 'Close related notes').click();
+  expect(await download(page)).not.toContain('Private sources');
+  await page.reload();
+  await button(page, 'Browser library').last().click();
+  await page.locator('.q-item').filter({ hasText: /Untitled-\d+\.md/ }).getByRole('button', { name: 'Open' }).click();
+  await button(page, 'Related notes').click();
+  await page.getByText('research', { exact: true }).click();
+  await expect(note).toHaveValue('Private sources');
+});

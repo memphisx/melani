@@ -33,13 +33,19 @@ export const useDocumentsStore = defineStore('documents', () => {
     return useWorkspaceStore().root;
   }
 
-  async function open(path: string) {
+  async function open(path: string, activate = true): Promise<Doc> {
     const existing = get(path);
     if (existing) {
-      activeId.value = path;
+      if (activate) activeId.value = path;
       return existing;
     }
     const content = await host.call('fs:readFile', { path });
+    // Another view may have opened the same document while the read was pending.
+    const opened = get(path);
+    if (opened) {
+      if (activate) activeId.value = path;
+      return opened;
+    }
     const doc: Doc = {
       id: path,
       path,
@@ -50,7 +56,7 @@ export const useDocumentsStore = defineStore('documents', () => {
       externalRev: 0,
     };
     docs.value.push(doc);
-    activeId.value = path;
+    if (activate) activeId.value = path;
     void snapshot(path, content, 'open', project()).catch(() => {
       Notify.create({ type: 'warning', message: 'Could not record this version in history.' });
     });

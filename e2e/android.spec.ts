@@ -20,4 +20,13 @@ test('Android host uses the device library and exports Unicode Markdown through 
   await expect.poll(() => files.length).toBe(1);
   expect(files[0]?.name).toBe('note.md');
   expect(Buffer.from(files[0]!.content, 'base64').toString('utf8')).toBe(text);
+  await page.locator('.mm-bottombar').getByLabel('More').click();
+  await page.getByText('Related notes', { exact: true }).click();
+  await page.getByLabel('New note name').fill('ιδέες');
+  await button('Add related note').click();
+  await page.getByLabel('Note Markdown').fill('Πηγές');
+  await button('Save note').click();
+  await expect(button('Save note')).toBeDisabled();
+  await button('Close related notes').click();
+  await expect(button('Download Markdown')).toBeVisible();
 });

@@ -8,6 +8,8 @@ test('Electron opens a real file, saves edits and protects a later external revi
   const dir = await mkdtemp(join(tmpdir(), 'mm-desktop-'));
   const path = join(dir, 'example.md');
   await writeFile(path, 'First revision');
+  const research = join(dir, 'example.research.md');
+  await writeFile(research, 'Source A');
   const app = await _electron.launch({
     args: ['--user-data-dir=' + join(dir, 'profile'), resolve('dist/electron/UnPackaged')],
   });
@@ -24,6 +26,16 @@ test('Electron opens a real file, saves edits and protects a later external revi
     await button('Open file').click();
     const editor = page.locator('.ProseMirror');
     await expect(editor).toContainText('First revision');
+    await page.setViewportSize({ width: 1440, height: 950 });
+    await button('Related notes').click();
+    await page.getByText('research', { exact: true }).click();
+    const note = page.getByLabel('Note Markdown');
+    await expect(note).toHaveValue('Source A');
+    await note.fill('Source B');
+    await note.press('ControlOrMeta+s');
+    await expect.poll(() => readFile(research, 'utf8')).toBe('Source B');
+    expect(await readFile(path, 'utf8')).toBe('First revision');
+    await button('Close related notes').click();
     await editor.click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText('My revision');
