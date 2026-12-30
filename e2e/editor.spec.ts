@@ -144,3 +144,22 @@ test('related notes save separately and survive reopening the parent', async ({ 
   await page.getByText('research', { exact: true }).click();
   await expect(note).toHaveValue('Private sources');
 });
+
+test('library backup previews conflicts and restores independent copies', async ({ page }) => {
+  const picker = page.waitForEvent('filechooser');
+  await button(page, 'Import file').last().click();
+  await (await picker).setFiles({ name: 'chapter.md', mimeType: 'text/markdown', buffer: Buffer.from('Καλημέρα') });
+  await expect(page.locator('.ProseMirror')).toContainText('Καλημέρα');
+  await button(page, 'Browser library').click();
+  const ready = page.waitForEvent('download');
+  await button(page, 'Back up library').click();
+  const file = await ready;
+  const chooser = page.waitForEvent('filechooser');
+  await button(page, 'Restore backup').click();
+  await (await chooser).setFiles(await file.path());
+  await expect(page.getByText('Same name')).toBeVisible();
+  await expect(button(page, 'Open')).toHaveCount(1);
+  await button(page, 'Restore copies').click();
+  await expect(button(page, 'Open')).toHaveCount(2);
+  await expect(page.getByText(/Καλημέρα/).filter({ visible: true }).first()).toBeVisible();
+});

@@ -8,6 +8,7 @@
         <q-btn flat dense round icon="close" aria-label="Close library" v-close-popup />
       </q-card-section>
       <q-separator />
+      <LibraryBackup v-if="browserMode" :files="files" @restored="load" />
       <q-list separator class="scroll" style="max-height: 65vh">
         <q-item-label v-if="drafts.length" header>Unsaved drafts from other sessions · opens a copy</q-item-label>
         <q-item v-for="d in drafts" :key="d.key">
@@ -36,6 +37,7 @@
 </template>
 
 <script setup lang="ts">
+import LibraryBackup from './LibraryBackup.vue';
 import { ref } from 'vue';
 import { date, Dialog, Notify } from 'quasar';
 import { db, type Draft, type LibraryEntry } from '@/services/db';

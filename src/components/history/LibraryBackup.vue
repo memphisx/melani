@@ -1,0 +1,79 @@
+<template>
+  <div class="q-px-md q-py-sm">
+    <div class="row q-gutter-sm">
+      <q-btn flat dense icon="download" label="Back up library" :disable="busy || !files.length" @click="backup" />
+      <q-btn flat dense icon="restore" label="Restore backup" :disable="busy" @click="picker?.click()" />
+      <input ref="picker" hidden type="file" accept=".json,application/json" @change="preview" />
+    </div>
+    <div class="text-caption mm-text-2">
+      Plain text JSON includes saved documents and related notes only. Save edits first.
+      Drafts, annotations and version history stay on this device.
+    </div>
+  </div>
+  <q-dialog v-model="show" :persistent="busy">
+    <q-card style="width: 480px; max-width: 95vw">
+      <q-card-section>
+        <div class="text-h6">Restore {{ entries.length }} files?</div>
+        Each file will be added as a new copy. Existing documents and open edits will stay unchanged.
+      </q-card-section>
+      <q-list dense separator class="scroll" style="max-height: 45vh">
+        <q-item v-for="(entry, i) in entries" :key="i">
+          <q-item-section>
+            <q-item-label>{{ entry.name }}</q-item-label>
+            <q-item-label caption class="ellipsis">{{ entry.content.slice(0, 80) }}</q-item-label>
+          </q-item-section>
+          <q-item-section v-if="names.has(entry.name)" side>Same name</q-item-section>
+        </q-item>
+      </q-list>
+      <q-card-actions align="right">
+        <q-btn flat label="Cancel" :disable="busy" v-close-popup />
+        <q-btn color="primary" label="Restore copies" :loading="busy" @click="restore" />
+      </q-card-actions>
+    </q-card>
+  </q-dialog>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, shallowRef, watch } from 'vue';
+import { Notify } from 'quasar';
+import { download } from '@/services/browser';
+import { baseName } from '@/services/drop';
+import type { LibraryEntry } from '@/services/db';
+import { backupLibrary, parseBackup, restoreLibrary } from '@/services/libraryBackup';
+
+const props = defineProps<{ files: LibraryEntry[] }>();
+const emit = defineEmits<{ restored: [] }>();
+const names = computed(() => new Set(props.files.map(f => baseName(f.path))));
+const busy = ref(false);
+const show = ref(false);
+const picker = ref<HTMLInputElement>();
+const entries = shallowRef<ReturnType<typeof parseBackup>>([]);
+watch(show, open => { if (!open) entries.value = []; });
+
+async function run(action: () => Promise<void>) {
+  busy.value = true;
+  try { await action(); }
+  catch (error) { Notify.create({ type: 'negative', message: String(error) }); }
+  finally { busy.value = false; }
+}
+function backup() {
+  return run(async () => download('melani-library-' + new Date().toISOString().slice(0, 10) + '.json', await backupLibrary()));
+}
+function preview() {
+  const file = picker.value?.files?.[0];
+  if (!file) return;
+  picker.value!.value = '';
+  return run(async () => {
+    entries.value = parseBackup(await file.text());
+    show.value = true;
+  });
+}
+function restore() {
+  return run(async () => {
+    await restoreLibrary(entries.value);
+    show.value = false;
+    emit('restored');
+    Notify.create({ type: 'positive', message: 'Library copies restored.' });
+  });
+}
+</script>

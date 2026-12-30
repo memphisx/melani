@@ -56,7 +56,19 @@ The closest matching parent wins, so `chapter.research.sources.md` appears under
 changes outside a watched project. Renaming or deleting a file leaves siblings alone.
 
 Browser and Android notes belong to the saved library copy. Separate imports
-with matching filenames stay independent. Download each file separately for backup.
+with matching filenames stay independent. Use library backup to transfer the whole group.
+
+## Library backup and restore
+
+In the browser or Android library, choose **Back up library** after saving your
+edits. Store the unencrypted JSON file somewhere private. It includes all saved
+documents and related notes. Unsaved edits, drafts, annotations, version history
+and settings stay on the device.
+
+Choose **Restore backup** to preview filenames and excerpts, then **Restore copies**.
+Restoring adds a separate copy of every file, including names already present.
+It preserves related note groups and never replaces existing documents. On desktop,
+back up your Markdown folders directly.
 
 ## Android APK
 

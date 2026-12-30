@@ -99,6 +99,7 @@ public final class MainActivity extends Activity {
             String lower = name.toLowerCase(Locale.ROOT);
             String type = lower.endsWith(".odt") ? "application/vnd.oasis.opendocument.text"
                 : lower.endsWith(".html") ? "text/html" : lower.endsWith(".zip") ? "application/zip"
+                : lower.endsWith(".json") ? "application/json"
                 : lower.endsWith(".txt") ? "text/plain" : "text/markdown";
             byte[] content = Base64.decode(data, Base64.DEFAULT);
             runOnUiThread(() -> {
