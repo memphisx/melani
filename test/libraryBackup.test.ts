@@ -6,7 +6,7 @@ import { backupLibrary, parseBackup, restoreLibrary } from '@/services/libraryBa
 import { relatedNotes } from '@/services/related';
 
 beforeEach(async () => {
-  await Promise.all([db.library.clear(), db.noteParents.clear(), db.versions.clear(), db.files.clear(), db.annotations.clear(), db.notes.clear()]);
+  await Promise.all([db.pageNotes.clear(), db.words.clear(), db.reviews.clear(), db.library.clear(), db.noteParents.clear(), db.versions.clear(), db.files.clear(), db.annotations.clear(), db.notes.clear()]);
 });
 
 it('preserves note groups and same-name documents without exporting IDs or overwriting edits', async () => {
@@ -117,4 +117,29 @@ it.each([true, false])('restores parent decisions only within the new library gr
   expect(restored[0]!.parent).toBe(prefix + 'book.md');
   expect(restored[1]!.parent).toBeNull();
   expect(() => parseBackup(backup.replace('"parentName":"book.md"', '"parentName":"../book.md"'))).toThrow('parent');
+});
+
+it('moves private review data to fresh IDs and merges reader notes and personal words only on opt-in',async () => {
+  const path = await historyFixture();
+  await db.reviews.add({path,revision:3,baseline:'Early',threads:[{id:'old-thread',exact:'Final',start:0,prefix:'',suffix:'',messages:['Question'],resolved:false}],
+    versions:[{id:'old-id',name:'Alternative',body:'New draft',base:'Early',branch:true}]});
+  await db.words.put({word:'Melani'});
+  await db.pageNotes.put({file:'book',page:1,text:'Important',bookmark:true});
+  expect(await backupLibrary()).not.toMatch(/Early|Important|Melani|Question/);
+  const archive = await backupLibrary(true);
+  expect(archive).not.toMatch(/old-thread|old-id|private-id/);
+  await db.words.clear();
+  await db.pageNotes.put({file:'book',page:1,text:'Local'});
+  const entries = parseBackup(archive);
+  const failure = vi.spyOn(db.reviews,'add').mockRejectedValueOnce(new Error('Quota exceeded'));
+  await expect(restoreLibrary(entries)).rejects.toThrow('Quota');
+  failure.mockRestore();
+  expect(await db.words.count()).toBe(0);
+  expect((await db.pageNotes.get(['book',1]))?.text).toBe('Local');
+  await restoreLibrary(entries);
+  expect(await db.words.get('Melani')).toBeTruthy();
+  expect(await db.pageNotes.get(['book',1])).toMatchObject({text:'Local\n\nImportant',bookmark:true});
+  const restored = (await db.reviews.toArray()).find(r => r.path !== path)!;
+  expect(restored.threads[0]?.messages).toEqual(['Question']);
+  expect(restored.versions[0]?.body).toBe('New draft');
 });

@@ -23,12 +23,13 @@
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useDocumentsStore } from '@/stores/documents';
 const docs = useDocumentsStore();
-const key = 'melani.personalDictionary';
-const personal = ref<string[]>(JSON.parse(localStorage.getItem(key) ?? '[]'));
+import { db } from '@/services/db';
+import { personalWords } from '@/services/personal';
+const personal = ref<string[]>([]);
 const checker = shallowRef<typeof import('@/services/spell')>();
 const error = ref(''), index = ref(0);
 async function load() {
-  try { checker.value = await import('@/services/spell'); }
+  try { personal.value = await personalWords(); checker.value = await import('@/services/spell'); }
   catch { error.value = 'Could not load the English dictionary.'; }
 }
 const source = computed(() => docs.active?.content ?? '');
@@ -36,9 +37,14 @@ const issues = computed(() => checker.value?.spelling(source.value,personal.valu
 watch([source,personal,() => docs.activeId], () => { index.value = 0; });
 const issue = computed(() => issues.value[index.value]);
 const options = computed(() => issue.value ? checker.value!.suggestions(issue.value.word) : []);
-function save(words:string[]) {
-  localStorage.setItem(key,JSON.stringify(words));
-  personal.value = words;
+async function save(words:string[]) {
+  try {
+    await db.transaction('rw',db.words,async () => {
+      await db.words.bulkDelete(personal.value.filter(w => !words.includes(w)));
+      await db.words.bulkPut(words.filter(w => !personal.value.includes(w)).map(word => ({word})));
+    });
+    personal.value = await personalWords();
+  } catch { error.value = 'Could not save the personal dictionary.'; }
 }
 function replace(word:string) {
   if (!issue.value || !docs.active) return;

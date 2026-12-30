@@ -9,7 +9,7 @@
     <div class="text-caption mm-text-2">
       Plain text JSON includes saved documents, related notes and quick notes. Save edits first.
       Drafts stay on this device.
-      <span v-if="includeDetails">Earlier versions can contain deleted text and private comments. The file may be large.</span>
+      <span v-if="includeDetails">Includes reviews, alternate drafts, page notes and personal words. Earlier versions can contain deleted text and private comments. The file may be large.</span>
     </div>
   </div>
   <q-dialog v-model="show" :persistent="busy">
@@ -19,6 +19,10 @@
         Each item will be added as a new copy. Existing documents and open edits will stay unchanged.
         <div v-if="counts.revisions || counts.annotations" class="text-caption mm-text-2 q-mt-sm">
           {{ counts.revisions }} saved revisions · {{ counts.annotations }} annotations
+        </div>
+        <div v-if="entries.extra" class="text-caption mm-text-2">
+          {{ counts.reviews }} reviews · {{ counts.versions }} checkpoints and branches · {{ entries.extra.pages.length }} page notes · {{ entries.extra.words.length }} personal words.
+          Page notes and words merge with existing entries.
         </div>
       </q-card-section>
       <q-list dense separator class="scroll" style="max-height: 45vh">
@@ -56,13 +60,14 @@ const show = ref(false);
 const picker = ref<HTMLInputElement>();
 const entries = shallowRef<ReturnType<typeof parseBackup>>([]);
 const counts = computed(() => {
-  let revisions = 0, annotations = 0;
+  let revisions = 0, annotations = 0, reviews = 0, versions = 0;
   for (const entry of entries.value) {
     if (entry.pinned !== undefined || !entry.details) continue;
+    if (entry.details.review) { reviews++; versions += entry.details.review.versions.length; }
     revisions += entry.details.revisions.length;
     annotations += entry.details.annotations.length;
   }
-  return { revisions, annotations };
+  return { revisions, annotations, reviews, versions };
 });
 watch(show, open => { if (!open) entries.value = []; });
 

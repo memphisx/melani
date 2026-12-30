@@ -1,3 +1,6 @@
+import { personalWords } from './personal';
+import { emptyReview, readReview, type Review, type DraftVersion } from './review';
+import type { PageNote } from './pageNotes';
 import { hash, reconstruct } from './history';
 import { db, type AnnotationRecord, type VersionRecord, type LibraryEntry, type QuickNote, type ParentChoice } from './db';
 import { baseName } from './drop';
@@ -7,7 +10,9 @@ import { noteTitle } from './notes';
 const format = 'melani-library';
 type Revision = Pick<VersionRecord, 'ts' | 'source' | 'label' | 'hash'> & { content: string };
 type Comment = Omit<AnnotationRecord, 'id' | 'path'>;
-type Details = { revisions: Revision[]; annotations: Comment[] };
+type SavedReview = Pick<Review,'baseline'|'threads'|'versions'>;
+type Extras = { words:string[]; pages:PageNote[] };
+type Details = { review?:SavedReview; revisions: Revision[]; annotations: Comment[] };
 type Entry = { name: string; content: string } & (
   { group: number; parentName?: string | null; pinned?: never; details?: Details } | { pinned: boolean; group?: never; day?: string }
 );
@@ -27,6 +32,29 @@ function comment(a: Comment): Comment {
   return { exact, prefix, suffix, start, end, note, status, createdAt, updatedAt };
 }
 
+function reviewCopy(value:SavedReview):SavedReview {
+  const {baseline,threads} = readReview(JSON.stringify({format:'melani-review-1',content:'',baseline:value.baseline,threads:value.threads}));
+  if (!Array.isArray(value.versions)) throw new Error('Invalid review versions.');
+  const versions = value.versions.map((v:DraftVersion) => {
+    if (!v || ![v.name,v.body,v.base].every(x => typeof x === 'string') || typeof v.branch !== 'boolean') throw new Error('Invalid draft version.');
+    return { id:crypto.randomUUID(),name:v.name,body:v.body,base:v.base,branch:v.branch };
+  });
+  return {baseline,threads,versions};
+}
+
+function extras(data:Extras):Extras {
+  if (!Array.isArray(data?.words) || !data.words.every(w => typeof w === 'string' && w.trim() && w.length <= 256)
+    || !Array.isArray(data.pages)) throw new Error('Invalid dictionary or page notes.');
+  const pages = data.pages.map(n => {
+    if (!n || typeof n.file !== 'string' || !n.file || !Number.isSafeInteger(n.page) || n.page < 1 ||
+      typeof n.text !== 'string' || (n.bookmark !== undefined && typeof n.bookmark !== 'boolean') ||
+      (n.highlights !== undefined && (!Array.isArray(n.highlights) || !n.highlights.every(h => h && typeof h.quote === 'string' && typeof h.comment === 'string'))))
+      throw new Error('Invalid page note.');
+    return {file:n.file,page:n.page,text:n.text,bookmark:!!n.bookmark,highlights:n.highlights?.map(({quote,comment})=>({quote,comment})) ?? []};
+  });
+  return { words:data.words, pages };
+}
+
 function parseDetails(details: Details): Details {
   if (!Array.isArray(details?.revisions) || !Array.isArray(details.annotations)) throw new Error('Missing backup details.');
   const revisions = details.revisions.map(v => {
@@ -35,7 +63,7 @@ function parseDetails(details: Details): Details {
         (v.label !== undefined && typeof v.label !== 'string')) throw new Error('Invalid revision in backup.');
     return { ts: v.ts, content: v.content, hash: v.hash, source: v.source, ...(v.label ? { label: v.label } : {}) };
   });
-  return { revisions, annotations: details.annotations.map(comment) };
+  return { revisions, annotations: details.annotations.map(comment), ...(details.review ? {review:reviewCopy(details.review)} : {}) };
 }
 
 async function detailsFor(path: string): Promise<Details> {
@@ -50,7 +78,8 @@ async function detailsFor(path: string): Promise<Details> {
       revisions.push({ ts: v.ts, source: v.source, hash: v.hash, content, ...(v.label ? { label: v.label } : {}) });
     }
   }
-  return { revisions, annotations };
+  const review = await db.reviews.get(path);
+  return { revisions, annotations, ...(review ? {review:reviewCopy(review)} : {}) };
 }
 
 // Run Web Crypto outside IndexedDB transactions so a slow digest cannot auto-commit a write.
@@ -63,8 +92,10 @@ async function checkHistory(entries: Entry[]) {
   }
 }
 
-const tables = [db.library, db.notes, db.files, db.versions, db.annotations, db.noteParents];
+const tables = [db.library, db.notes, db.files, db.versions, db.annotations, db.noteParents, db.reviews, db.words, db.pageNotes];
 export async function backupLibrary(includeDetails = false) {
+  if (includeDetails) await personalWords();
+  let extra:Extras = {words:[],pages:[]};
   const groups = new Map<string, number>();
   const entries: Entry[] = [];
   const notes = await db.transaction('r', tables, async () => {
@@ -79,6 +110,7 @@ export async function backupLibrary(includeDetails = false) {
         ...(parent === undefined ? {} : { parentName: parent && paths.has(parent) ? baseName(parent) : null }),
         ...(includeDetails ? { details: await detailsFor(path) } : {}) });
     }
+    if (includeDetails) extra = extras({ words:await db.words.toCollection().primaryKeys(), pages:await db.pageNotes.toArray() });
     return db.notes.toArray();
   });
   if (includeDetails) await checkHistory(entries);
@@ -86,17 +118,17 @@ export async function backupLibrary(includeDetails = false) {
     const daily = id.startsWith('daily:') ? { day: id.slice(6) } : {};
     entries.push({ name: noteTitle(content), content, pinned, ...daily });
   }
-  if (!entries.length) throw new Error('There are no saved files to back up.');
-  return JSON.stringify({ format, version: includeDetails ? 3 : notes.length ? 2 : 1, entries });
+  if (!entries.length && !extra.words.length && !extra.pages.length) throw new Error('There are no saved files to back up.');
+  return JSON.stringify({ format, version: includeDetails ? 4 : notes.length ? 2 : 1, entries, ...(includeDetails ? {extra} : {}) });
 }
 
-export function parseBackup(text: string): Entry[] {
+export function parseBackup(text: string): Entry[] & {extra?:Extras} {
   const data = JSON.parse(text);
-  if (data?.format !== format || ![1, 2, 3].includes(data.version) || !Array.isArray(data.entries) || !data.entries.length) {
+  if (data?.format !== format || ![1, 2, 3, 4].includes(data.version) || !Array.isArray(data.entries) || (!data.entries.length && data.version !== 4)) {
     throw new Error('Choose a Melani library backup.');
   }
   const seen = new Set<string>();
-  return data.entries.map((entry: Entry) => {
+  const entries: Entry[] = data.entries.map((entry: Entry) => {
     if (data.version >= 2 && typeof entry?.pinned === 'boolean' && entry.group === undefined && typeof entry.content === 'string') {
       const note = { name: noteTitle(entry.content), content: entry.content, pinned: entry.pinned };
       if (entry.day === undefined) return note;
@@ -121,11 +153,15 @@ export function parseBackup(text: string): Entry[] {
     }
     return { group: entry.group, name: entry.name, content: entry.content,
       ...(parent !== undefined ? { parentName: parent } : {}),
-      ...(data.version === 3 ? { details: parseDetails(entry.details!) } : {}) };
+      ...(data.version >= 3 ? { details: parseDetails(entry.details!) } : {}) };
   });
+  if (data.version !== 4) return entries;
+  const extra = extras(data.extra);
+  if (!entries.length && !extra.words.length && !extra.pages.length) throw new Error('Empty backup.');
+  return Object.assign(entries,{extra});
 }
 
-export async function restoreLibrary(entries: Entry[]) {
+export async function restoreLibrary(entries: ReturnType<typeof parseBackup>) {
   await checkHistory(entries);
   const metadata = new Map<string, Details>();
   const groups = new Map<number, string>();
@@ -160,7 +196,19 @@ export async function restoreLibrary(entries: Entry[]) {
     await db.notes.bulkAdd(notes);
     await db.library.bulkAdd(copies);
     await db.noteParents.bulkAdd(choices);
-    for (const [path, { revisions, annotations }] of metadata) {
+    if (entries.extra) {
+      await db.words.bulkPut(entries.extra.words.map(word => ({word})));
+      for (const note of entries.extra.pages) {
+        const current = await db.pageNotes.get([note.file,note.page]);
+        if (!current) { await db.pageNotes.add(note); continue; }
+        const highlights = [...(current.highlights ?? [])];
+        for (const h of note.highlights ?? []) if (!highlights.some(v => v.quote === h.quote && v.comment === h.comment)) highlights.push(h);
+        const text = [current.text,note.text].filter(Boolean).filter((v,i,a) => a.indexOf(v) === i).join('\n\n');
+        await db.pageNotes.put({...current, text, highlights, bookmark:!!(current.bookmark || note.bookmark)});
+      }
+    }
+    for (const [path, { revisions, annotations, review }] of metadata) {
+      if (review) await db.reviews.add({...emptyReview(path),...review,revision:1});
       await db.annotations.bulkAdd(annotations.map(a => ({ ...a, id: crypto.randomUUID(), path })));
       const last = revisions.at(-1);
       if (!last) continue;
