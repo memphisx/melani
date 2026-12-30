@@ -30,7 +30,7 @@
         </EditorPopup>
         <template v-if="!presenting">
           <q-btn flat dense round icon="save" aria-label="Save deck" @click="docs.save()"><q-tooltip>Save Markdown</q-tooltip></q-btn>
-          <q-btn flat dense round icon="add" aria-label="Add slide" @click="add"><q-tooltip>Add slide</q-tooltip></q-btn>
+          <q-btn flat dense round icon="add" aria-label="Add slide" @click="add()"><q-tooltip>Add slide</q-tooltip></q-btn>
           <input ref="picker" hidden type="file" accept="image/png,image/jpeg,image/gif" @change="insertImage" />
           <q-btn flat dense round icon="add_photo_alternate" aria-label="Insert slide image" @click="picker?.click()"><q-tooltip>Insert slide image</q-tooltip></q-btn>
           <q-btn flat dense round icon="ios_share" aria-label="Export slides">
@@ -56,7 +56,21 @@
           </q-btn>
           <q-btn flat no-caps dense icon="slideshow" aria-label="Present" :label="small ? undefined : 'Present'" @click="presenting = true" />
         </template>
-        <q-btn v-else flat dense no-caps icon="edit" label="Edit" @click="presenting = false; showNotes = false" />
+        <template v-else>
+          <q-btn dense flat no-caps icon="timer" :label="time" aria-label="Presentation timer" class="deck-clock">
+            <q-menu class="mm-overlay-menu">
+              <q-list>
+                <q-item clickable v-close-popup @click="pause"><q-item-section>{{ paused ? 'Resume timer' : 'Pause timer' }}</q-item-section></q-item>
+                <q-item clickable v-close-popup @click="restart"><q-item-section>Restart timer</q-item-section></q-item>
+              </q-list>
+            </q-menu>
+          </q-btn>
+          <q-btn v-if="!$q.platform.is.mobile" flat dense round icon="cast"
+            :aria-label="audience ? 'Close audience window' : 'Open audience window'" @click="toggleAudience">
+            <q-tooltip>{{ audience ? 'Close audience window' : 'Open audience window' }}</q-tooltip>
+          </q-btn>
+          <q-btn flat dense no-caps icon="edit" label="Edit" @click="presenting = false; showNotes = false" />
+        </template>
         <q-btn flat dense round icon="close" aria-label="Close presentation" v-close-popup />
       </q-toolbar>
       <q-separator />
@@ -76,15 +90,10 @@
         <q-separator v-if="!presenting && !small" vertical />
         <section v-if="presenting || !small || !editing" class="col column no-wrap q-pa-sm" style="min-width: 0">
           <div class="col flex flex-center deck-stage">
-            <article class="deck-page shadow-2" aria-label="Slide preview">
-              <h1>{{ slide.title }}</h1>
-              <div class="deck-content">
-                <div v-if="slide.text" class="deck-body" :style="{ fontSize: slideFont(slide) / 9.6 + 'cqw' }">{{ slide.text }}</div>
-                <div v-if="slide.images.length" class="deck-art">
-                  <img v-for="(image, i) in slide.images" :key="i" :src="image" alt="" />
-                </div>
-              </div>
-            </article>
+            <SlidePage class="shadow-2" :slide="slide" aria-label="Slide preview" />
+            <Teleport v-if="audience" :to="audience">
+              <SlidePage :slide="slide" />
+            </Teleport>
           </div>
           <div v-if="slide.notes && (!presenting || showNotes)" class="q-pa-sm scroll" style="max-height: 25%">
             <div class="text-caption mm-text-2">Speaker notes</div>
@@ -93,8 +102,56 @@
         </section>
       </div>
       <q-separator />
+      <nav v-if="!presenting && (!small || !editing)" ref="strip" aria-label="Slides" class="deck-strip row no-wrap q-pa-sm">
+        <q-btn v-for="(item, i) in slides" :key="i" flat no-caps class="deck-thumb"
+          :aria-label="'Slide ' + (i + 1) + ': ' + (item.title || 'Untitled')" :aria-current="index === i ? 'step' : undefined"
+          draggable="true" @dragstart="drag = i" @dragend="drag = null"
+          @dragover.prevent @drop.prevent.stop="reorder(drag, i)" @click="select(i)"
+          @keydown.alt.left.prevent="reorder(i, i - 1)" @keydown.alt.right.prevent="reorder(i, i + 1)">
+          <div class="deck-mini"><SlidePage :slide="item" /></div>
+          <span class="text-caption">{{ i + 1 }}</span>
+        </q-btn>
+      </nav>
       <q-toolbar class="justify-center q-gutter-x-sm deck-toolbar">
         <q-btn v-if="small && !presenting" flat dense no-caps :label="editing ? 'Preview' : 'Edit'" @click="editing = !editing" />
+        <q-btn v-if="!presenting" dense flat round icon="palette" aria-label="Slide design">
+          <q-tooltip>Slide design and templates</q-tooltip>
+          <q-menu class="mm-overlay-menu" anchor="top middle" self="bottom middle">
+            <q-list style="width: min(280px, 90vw)">
+              <q-item><q-item-section>
+                <q-select dense label="Theme" :model-value="slide.theme" :options="themeNames"
+                  @update:model-value="write(styleSlide(markdown, slide, $event, slide.layout))" />
+                <q-select dense class="q-mt-sm" label="Layout" :model-value="slide.layout" :options="layouts"
+                  @update:model-value="write(styleSlide(markdown, slide, slide.theme, $event))" />
+              </q-item-section></q-item>
+              <q-item clickable v-close-popup @click="applyTheme">
+                <q-item-section>Apply theme to all slides</q-item-section>
+              </q-item>
+              <q-item clickable v-close-popup @click="copyTemplate">
+                <q-item-section>
+                  <q-item-label>Create slide template copy</q-item-label>
+                  <q-item-label caption>New Markdown tab without speaker notes</q-item-label>
+                </q-item-section>
+              </q-item>
+              <q-item v-for="delta in [-1, 1]" :key="delta" clickable v-close-popup
+                :disable="!slides[index + delta]" @click="reorder(index, index + delta)">
+                <q-item-section>{{ delta < 0 ? 'Move slide earlier' : 'Move slide later' }}</q-item-section>
+              </q-item>
+              <q-separator />
+              <q-item clickable>
+                <q-item-section>Add from template</q-item-section>
+                <q-item-section side><q-icon name="chevron_right" /></q-item-section>
+                <q-menu class="mm-overlay-menu" anchor="top right" self="top left">
+                  <q-list style="min-width: 180px">
+                    <q-item v-for="(body, title) in templates" :key="title" clickable v-close-popup @click="add(body)">
+                      <q-item-section>{{ title }}</q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-item>
+            </q-list>
+          </q-menu>
+        </q-btn>
         <q-btn flat round dense icon="chevron_left" aria-label="Previous slide" :disable="!index" @click="move(-1)" />
         <span aria-live="polite">{{ index + 1 }} / {{ slides.length }}</span>
         <q-btn flat round dense icon="chevron_right" aria-label="Next slide" :disable="index + 1 >= slides.length" @click="move(1)" />
@@ -109,8 +166,11 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { type QInput, useQuasar } from 'quasar';
 import { browserMode } from '@/boot/host';
 import { hdIcon } from '@etesian-design/quasar';
+import { layouts, templates, themeNames } from '@/services/slideDesign';
+import { usePresenter } from './usePresenter';
+import SlidePage from './SlidePage.vue';
 import EditorPopup from './EditorPopup.vue';
-import { notesMarker, parseDeck, slideFont, slideSeparator, slidesFromMarkdown, splitDeck } from '@/services/slides';
+import { notesMarker, parseDeck, moveSlide, styleSlide, slideSeparator, slidesFromMarkdown, splitDeck } from '@/services/slides';
 import { useDocumentsStore } from '@/stores/documents';
 
 const opened = defineModel<boolean>({ required: true });
@@ -124,6 +184,35 @@ const presenting = ref(false);
 const editing = ref(false);
 const showNotes = ref(false);
 const index = ref(0);
+const { time, paused, pause, restart, audience, openAudience, closeAudience } = usePresenter(presenting, keys);
+function toggleAudience() {
+  if (audience.value) closeAudience();
+  else if (!openAudience()) $q.notify({ type: 'warning', message: 'Allow pop-up windows to open the audience display.' });
+}
+const strip = ref<HTMLElement>();
+const drag = ref<number | null>(null);
+function select(i: number) {
+  index.value = i;
+  if (!small.value) {
+    const input = source.value?.getNativeElement() as HTMLTextAreaElement | undefined;
+    const offset = slides.value[i]!.start;
+    input?.setSelectionRange(offset, offset);
+    if (input) input.scrollIntoView({ block: 'nearest' });
+  }
+}
+function reorder(from: number | null, to: number) {
+  drag.value = null;
+  if (from === null || from === to || !slides.value[to]) return;
+  const changed = moveSlide(markdown.value, slides.value, from, to);
+  if (changed === markdown.value) {
+    $q.notify({ type: 'warning', message: 'Check for an unfinished Markdown block before moving this slide.' });
+    return;
+  }
+  write(changed);
+  index.value = to;
+  void nextTick(() => strip.value?.children[to]?.scrollIntoView({ inline: 'nearest', block: 'nearest' }));
+}
+watch(index, i => strip.value?.children[i]?.scrollIntoView({ inline: 'nearest', block: 'nearest' }), { flush: 'post' });
 const markdown = computed(() => opened.value ? docs.active?.content ?? '' : '');
 const deck = computed(() => parseDeck(markdown.value));
 const slides = computed(() => deck.value.slides);
@@ -141,6 +230,21 @@ watch([markdown, () => docs.activeId], () => { splitting.value = false; });
 function reviewSplit() {
   depth.value = levels.value.find(level => level.value === 2)?.value ?? levels.value[0]!.value;
   splitting.value = true;
+}
+function applyTheme() {
+  const theme = slide.value.theme;
+  const content = slides.value.reduceRight((md, item) =>
+    item.theme === theme ? md : styleSlide(md, item, theme, item.layout), markdown.value);
+  write(content);
+}
+function copyTemplate() {
+  const item = slide.value;
+  const body = markdown.value.slice(item.start, item.notesStart ?? item.end).replace(/^(?:\r?\n)+/, '').trimEnd();
+  const name = (item.title || 'Slide').replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 70).trim() || 'Slide';
+  docs.newUntitled();
+  docs.active!.name = name + '.template.md';
+  docs.update(docs.active!.id, body);
+  reset();
 }
 function createCopy() {
   if (!proposal.value || !docs.active) return;
@@ -178,9 +282,9 @@ function focusAt(offset: number) {
     input?.setSelectionRange(offset, offset);
   });
 }
-function add() {
+function add(body = '# New slide') {
   const content = docs.active?.content ?? '';
-  const text = (content.trim() ? content + slideSeparator : '') + '# New slide';
+  const text = (content.trim() ? content + slideSeparator : '') + body;
   write(text);
   index.value = slides.value.length - 1;
   focusAt(text.length);
@@ -230,23 +334,18 @@ function keys(event: KeyboardEvent) {
 }
 watch(opened, value => {
   if (value) window.addEventListener('keydown', keys);
-  else window.removeEventListener('keydown', keys);
+  else { presenting.value = false; window.removeEventListener('keydown', keys); }
 });
 onBeforeUnmount(() => window.removeEventListener('keydown', keys));
 </script>
 
 <style scoped lang="scss">
 .deck-stage { container-type: size; min-height: 0; background: color-mix(in srgb, var(--hd-c-accent-text) 6%, var(--hd-c-surface)); }
-.deck-page {
-  width: min(100cqw, 177.777cqh); aspect-ratio: 16/9; container-type: inline-size;
-  display: flex; flex-direction: column; overflow: hidden; color: #172333; background: white; font-family: Arial, sans-serif;
-  h1 { margin: 4.125cqw 6cqw 2.25cqw; padding-top: 1.5cqw; border-top: .4cqw solid var(--mm-app-color);
-    font: bold 3.54cqw/1.2 Arial, sans-serif; letter-spacing: normal; overflow-wrap: anywhere; }
-}
-.deck-content { display: flex; gap: 1.875cqw; margin: 0 6cqw 4.5cqw; flex: 1; min-height: 0; }
-.deck-body { flex: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.22; }
-.deck-art { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.deck-art img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+.deck-strip { overflow-x: auto; gap: 6px; flex-shrink: 0; }
+.deck-thumb { padding: 3px; flex: none; border: 2px solid transparent; }
+.deck-thumb[aria-current] { border-color: var(--hd-c-accent-text); }
+.deck-mini { container-type: size; width: 96px; height: 54px; pointer-events: none; margin-right: 6px; }
+.deck-clock { font-variant-numeric: tabular-nums; }
 </style>
 
 <style lang="scss">

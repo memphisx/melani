@@ -1,3 +1,4 @@
+import { designMarker, graphic, graphicSource, readDesign } from './slideDesign';
 import { notesMarker, slideSeparator } from './slides';
 import { strFromU8, unzipSync } from 'fflate';
 
@@ -212,7 +213,7 @@ function embeddedImage(file: string, data: Uint8Array, alt: string) {
 function importSlides(xml: (path: string) => Document | undefined, parts: Record<string, Uint8Array>) {
   const presentation = xml('ppt/presentation.xml');
   if (!presentation) throw new Error(invalid);
-  const warnings = new Set(['Slides use a simple layout. Themes, transitions, animations and embedded objects are not preserved.']);
+  const warnings = new Set(['Melani designs are recognised. Other themes, transitions, animations and embedded objects may be lost.']);
   const relNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   function relationships(path: string) {
     const slash = path.lastIndexOf('/') + 1;
@@ -240,17 +241,33 @@ function importSlides(xml: (path: string) => Document | undefined, parts: Record
     if (!slide) throw new Error(invalid);
     const rels = relationships(path);
     const content: string[] = [];
+    let marker = '';
     let title = '';
     for (const shape of all(slide, 'sp')) {
       const type = attr(all(shape, 'ph')[0], 'type');
       if (['dt', 'ftr', 'sldNum'].includes(type)) continue;
+      const name = attr(all(shape, 'cNvPr')[0], 'name');
+      if (name.startsWith('Melani: ')) {
+        const design = readDesign('<!-- design: ' + name.slice(8) + ' -->');
+        if (design && (design.theme !== 'Paper' || design.layout !== 'Standard')) marker = designMarker(design.theme, design.layout);
+      }
       const text = shapeText(shape);
       if (!text) continue;
-      const name = attr(all(shape, 'cNvPr')[0], 'name');
       if (!title && (['title', 'ctrTitle'].includes(type) || /^Title( |$)/i.test(name))) title = '# ' + escape(text);
       else content.push(escape(text).replace(/^---$/gm, '\\---'));
     }
     for (const picture of all(slide, 'pic')) {
+      const props = all(picture, 'cNvPr')[0];
+      if (attr(props, 'name') === 'Melani graphic') {
+        try {
+          const match = /^~~~(bars|flow)\n([\s\S]+)\n~~~$/.exec(decodeURIComponent(attr(props, 'descr')));
+          const diagram = match && graphic(match[1]!, match[2]!);
+          if (diagram && !diagram.rows.some(line => /^~{3,}$/.test(line))) {
+            content.push(graphicSource(diagram));
+            continue;
+          }
+        } catch { /* Fall back to the embedded picture. */ }
+      }
       const embed = all(picture, 'blip')[0]?.getAttributeNS(relNS, 'embed');
       const file = embed && rels.get(embed);
       const data = file ? parts[file] : undefined;
@@ -269,7 +286,7 @@ function importSlides(xml: (path: string) => Document | undefined, parts: Record
         .map(shapeText).filter(Boolean).join('\n');
       if (body) content.push(notesMarker + '\n\n' + body.replace(/^---$/gm, '\\---').replace(/<!-- slide -->/g, '&lt;!-- slide --&gt;'));
     }
-    return [title, ...content].filter(Boolean).join('\n\n');
+    return [marker, title, ...content].filter(Boolean).join('\n\n');
   });
   if (!slides.some(Boolean)) throw new Error('No readable slides were found.');
   return { markdown: slides.join(slideSeparator), warnings: [...warnings] };

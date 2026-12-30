@@ -1,0 +1,25 @@
+<template>
+  <article class="deck-page" :style="{
+    background: '#' + palette.background, color: '#' + palette.ink,
+    textAlign: slide.layout === 'Centred' ? 'center' : 'left'
+  }">
+    <h1 :style="{ borderColor: '#' + palette.accent }">{{ slide.title }}</h1>
+    <div class="deck-content" :style="{ flexDirection: slide.layout === 'Image left' ? 'row-reverse' : 'row' }">
+      <div v-if="slide.text" class="deck-body" :style="{ fontSize: slideFont(slide) / 9.6 + 'cqw' }">{{ slide.text }}</div>
+      <div v-if="slide.images.length" class="deck-art">
+        <img v-for="(image, i) in slide.images" :key="i" :src="image"
+          :alt="slide.graphics[i - slide.images.length + slide.graphics.length]?.rows.join(', ') ?? ''" />
+      </div>
+    </div>
+  </article>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { slideFont, type Slide } from '@/services/slides';
+import { themes } from '@/services/slideDesign';
+const props = defineProps<{ slide: Slide }>();
+const palette = computed(() => themes[props.slide.theme]);
+</script>
+
+<style src="./slidePage.css"></style>

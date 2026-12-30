@@ -91,6 +91,62 @@ Writing tools include a navigable outline, word targets, reading statistics,
 focus and typewriter modes. History compares saved revisions with each other
 or the current draft. Android supports document and slide PDF printing.
 
+## Planned work by area
+
+These are working priorities, independent of release numbers. Keep Markdown
+portable, work offline and use Etesian controls within the existing interface.
+Extend existing features where available.
+
+### Writing and publishing
+
+- Extend the outline with persistent folding and drag-and-drop section ordering.
+- Add document typography, margins, line and paragraph spacing.
+- Edit tables visually, including resizing, reordering and merging where the
+  format permits. Manage image assets, sizes, alignment and captions.
+- Add case-sensitive and regular-expression replacement with a project preview.
+- Manage footnotes, citations and bibliographies. Export EPUB with configurable
+  covers and tables of contents.
+- Extend statistics with reading difficulty, word repetition and activity.
+
+### Knowledge management
+
+- Edit typed YAML properties. Build collections filtered by property, tag or folder.
+- Manage Markdown tasks in draggable Kanban boards and a calendar with daily
+  notes, due dates and scheduled tasks.
+- Embed documents or sections by reference and link to individual paragraphs.
+- Expand graph navigation, filtering and relationship exploration.
+- Pin documents, folders, searches and sections.
+
+### Long-form projects
+
+- Keep chapter order, styles and export settings in a portable book.yaml
+  manifest. Support dragging chapters, combined previews and project word targets.
+- Provide character, location and research sheets. Compile selected chapters
+  to PDF, DOCX, ODT or EPUB, excluding research and related notes by default.
+
+### Editing and review
+
+- Track changes with accept and reject, threaded inline comments and file-based
+  review packages. Compare arbitrary documents and merge three versions.
+- Add named checkpoints, alternative draft branches and deeper local Git integration.
+
+### Presentation authoring
+
+Slide thumbnails support dragging and keyboard reordering. Themes, layouts
+and reusable slide templates use portable Markdown. The presentation timer
+and speaker notes stay on the presenter screen when a separate audience
+window is open. Bar charts and process diagrams retain their source during
+direct PowerPoint round trips. Verify edits in third-party applications
+against the [format matrix](docs/compatibility.md).
+
+### Additional opportunities
+
+- **High** — Command palette, custom keyboard shortcuts, Mermaid diagrams,
+  LaTeX maths, spell checking and personal dictionaries.
+- **Medium** — Local OCR, PDF reading and annotations, improvements to the
+  existing assistant integrations below, and a plugin and extension architecture.
+- **Future** — Encrypted local workspaces.
+
 ## Desktop writing assistants
 
 Melani already supports Ollama, OpenAI-compatible APIs, Claude Code and
@@ -117,7 +173,9 @@ records verified conversions and remaining native application checks.
 Direct Microsoft 365 and OneDrive access is an optional future integration.
 Local files already available through the operating system come first.
 Managed sync, accounts, hosted storage and collaboration remain separate
-commercial product decisions. No cloud provider or new backend is required
+commercial product decisions. The same applies to team administration,
+managed AI, hosted backups, publishing and enterprise integrations. Review
+licensing separately before developing proprietary services. No cloud provider or new backend is required
 for the planned local workflows.
 
 ## Deferred · KlainMainLang prototype

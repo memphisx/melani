@@ -136,6 +136,17 @@ test('desktop prints one audience page per slide', async () => {
     await button('Start writing').click();
     await button('New presentation').click();
     await page.getByLabel('Presentation Markdown').fill('# Opening\n\n<!-- notes -->\n\nPrivate\n\n---\n\n# Closing');
+    await button('Present').click();
+    const opening = app.waitForEvent('window');
+    await button('Open audience window').click();
+    const audience = await opening;
+    await expect(audience.locator('h1')).toHaveText('Opening');
+    await button('Show notes').click();
+    await expect(audience.locator('body')).not.toContainText('Private');
+    await button('Next slide').click();
+    await expect(audience.locator('h1')).toHaveText('Closing');
+    await button('Edit').click();
+    await expect.poll(() => audience.isClosed()).toBe(true);
     await button('Export slides').click();
     await page.getByText('Slide PDF (.pdf)', { exact: true }).click();
     await expect(page.getByText('Exported Deck.pdf')).toBeVisible();

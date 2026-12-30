@@ -159,8 +159,42 @@ original slide.
 **Create deck copy** opens a new unsaved Markdown tab. Save it separately
 to keep the deck. The original tab and its edits remain intact.
 
+Select a thumbnail to preview a slide. Drag it to a new position or focus it
+and press Alt with Left or Right. On a phone, use **Slide design** to move
+slides earlier or later. Speaker notes travel with the slide.
+
+Use **Slide design** to choose Paper, Midnight or Sage for the current slide.
+**Apply theme to all slides** preserves each layout. Standard puts pictures
+on the right, Image left reverses that order and Centred centres the text.
+A Markdown comment such as `<!-- design: Midnight / Centred -->` stores the choice.
+
+Pick a built-in template to append a slide. **Create slide template copy**
+opens just the current slide in a new, unsaved `.template.md` tab without
+speaker notes. Save it in the workspace to reuse via **Workspace → Templates**.
+
+**Comparison** and **Process** insert editable examples of bar charts and
+flow diagrams. Use up to eight lines of up to 60 characters each. Bar values
+must be non-negative numbers. Unsupported blocks remain readable as text.
+
+```markdown
+~~~bars
+Drafts: 12
+Published: 8
+~~~
+
+~~~flow
+Draft
+Review
+Publish
+~~~
+```
+
 Choose **Present** and navigate with the arrows or Page Up and Page Down.
-**Show notes** reveals notes on the same screen everyone sees. The Markdown
+The timer starts automatically. Select the clock to pause, resume or restart.
+On desktop, choose **Open audience window** and move that window to the
+projector or share just that window. It follows the current slide without
+showing notes or controls. **Show notes** reveals notes on the presenter
+screen, which is visible to viewers if you share your entire screen. The Markdown
 source always includes notes. Document exports, slide PDFs and standard PPTX
 exports omit them. Select **Include speaker notes** before choosing **PowerPoint (.pptx)** to include them for that export.
 
@@ -170,7 +204,10 @@ Check the preview and split crowded slides before exporting.
 
 PowerPoint import extracts titles, text, speaker notes and supported embedded
 images into Markdown. **Insert slide image** embeds a PNG, JPEG or GIF up to 8 MiB in the Markdown file.
-Linked images appear as labels. Complex layouts, animations and embedded
+Linked images appear as labels. Melani exports diagrams as PNGs with their
+source in picture metadata and records design choices on the accent shape.
+Reimport can recover these while the metadata remains intact. Complex layouts,
+animations and other embedded
 objects do not round-trip.
 
 ## Document export

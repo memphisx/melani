@@ -151,7 +151,17 @@ async function createWindow() {
   });
 
   const win = mainWindow;
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    if (url !== 'about:blank' || frameName !== 'melani-audience') return { action: 'deny' };
+    return { action: 'allow', overrideBrowserWindowOptions: {
+      autoHideMenuBar: true, backgroundColor: '#000000',
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+    } };
+  });
+  win.webContents.on('did-create-window', audience => {
+    audience.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    audience.webContents.on('will-navigate', event => event.preventDefault());
+  });
   win.webContents.on('will-prevent-unload', (event) => {
     const choice = dialog.showMessageBoxSync(win, {
       type: 'warning',

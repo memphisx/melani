@@ -1,3 +1,4 @@
+import { designMarker, graphic, graphicImage, readDesign, themes, type Graphic, type Layout, type Theme } from './slideDesign';
 import type { Nodes } from 'mdast';
 import { parseMarkdown } from './markdown';
 
@@ -6,7 +7,12 @@ export interface Slide {
   text: string;
   images: string[];
   notes: string;
+  start: number;
   end: number;
+  theme: Theme;
+  layout: Layout;
+  graphics: Graphic[];
+  design?: [number, number];
   notesStart?: number;
 }
 export const slideSeparator = '\n\n<!-- slide -->\n\n';
@@ -17,6 +23,11 @@ export const starterDeck = '# Presentation title\n\nOpening thought' + slideSepa
 export function parseDeck(markdown: string) {
   const breaks: { offset: number; depth: number }[] = [];
   const slides: Slide[] = [];
+  let start = 0;
+  let theme: Theme = 'Paper';
+  let layout: Layout = 'Standard';
+  let design: [number, number] | undefined;
+  let graphics: Graphic[] = [];
   let images: string[] = [];
   let lines: string[] = [];
   let title = '';
@@ -24,7 +35,12 @@ export function parseDeck(markdown: string) {
   let notesStart: number | undefined;
   function finish(end: number) {
     const notes = notesAt === undefined ? '' : markdown.slice(notesAt, end).trim();
-    slides.push({ title, text: lines.filter(Boolean).join('\n'), images, notes, end, ...(notesStart !== undefined ? { notesStart } : {}) });
+    images.push(...graphics.map(g => graphicImage(g, theme)));
+    slides.push({ start, theme, layout, graphics, ...(design ? { design } : {}), title, text: lines.filter(Boolean).join('\n'), images, notes, end, ...(notesStart !== undefined ? { notesStart } : {}) });
+    theme = 'Paper';
+    layout = 'Standard';
+    design = undefined;
+    graphics = [];
     images = [];
     lines = [];
     title = '';
@@ -54,15 +70,22 @@ export function parseDeck(markdown: string) {
     const raw = markdown.slice(n.position?.start.offset, n.position?.end.offset).trim();
     if ((n.type === 'thematicBreak' && raw === '---') || (n.type === 'html' && raw === '<!-- slide -->')) {
       finish(n.position!.start.offset!);
+      start = n.position!.end.offset!;
     } else if (notesAt === undefined) {
-      if (n.type === 'html' && raw === notesMarker) {
+      const style = n.type === 'html' && readDesign(raw);
+      const illustration = n.type === 'code' && graphic(n.lang ?? '', n.value);
+      if (style) {
+        ({ theme, layout } = style);
+        design = [n.position!.start.offset!, n.position!.end.offset!];
+      } else if (illustration) graphics.push(illustration);
+      else if (n.type === 'html' && raw === notesMarker) {
         notesStart = n.position!.start.offset;
         notesAt = n.position!.end.offset;
       }
       else if (n.type === 'heading') {
         // A heading can start a new slide only after visible content. Record
         // the line start so indentation and setext headings survive the split.
-        if (title || images.length || lines.some(line => line.trim())) {
+        if (title || images.length || graphics.length || lines.some(line => line.trim())) {
           const start = n.position!.start;
           breaks.push({ offset: start.offset! - start.column + 1, depth: n.depth });
         }
@@ -104,6 +127,31 @@ export function audienceMarkdown(source: string) {
   return result;
 }
 
+export function styleSlide(md: string, slide: Slide, theme: Theme, layout: Layout) {
+  const marker = designMarker(theme, layout);
+  if (slide.design) return md.slice(0, slide.design[0]) + marker + md.slice(slide.design[1]);
+  const nl = md.includes('\r\n') ? '\r\n' : '\n';
+  return md.slice(0, slide.start) + (slide.start ? nl.repeat(2) : '') + marker + nl.repeat(2) + md.slice(slide.start);
+}
+
+export function moveSlide(md: string, slides: Slide[], from: number, to: number) {
+  if (!slides[from] || !slides[to] || from === to) return md;
+  const parts = slides.map(s => md.slice(s.start, s.end).replace(/^(?:\r?\n)+|(?:\r?\n)+$/g, ''));
+  parts.splice(to, 0, ...parts.splice(from, 1));
+  const nl = md.includes('\r\n') ? '\r\n' : '\n';
+  const result = parts.map((part, i) => {
+    if (!i) return part;
+    const separator = md.slice(slides[i - 1]!.end, slides[i]!.start);
+    return nl + nl + separator + nl + nl + part;
+  }).join('');
+  // An unfinished code fence or HTML block could swallow the next slide.
+  const next = slidesFromMarkdown(result);
+  const ordered = [...slides];
+  ordered.splice(to, 0, ...ordered.splice(from, 1));
+  if (next.length !== slides.length || next.some((s, i) => s.notes !== ordered[i]!.notes)) return md;
+  return result;
+}
+
 export function slideFont(slide: Slide) {
   const width = slide.images.length ? 40 : 72;
   const rows = slide.text.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / width)), 0);
@@ -115,12 +163,14 @@ const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
 export function slidePages(slides: Slide[]) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 @page{size: 13.333in 7.5in; margin:0}body{margin:0;color:#172333;font-family:Arial,sans-serif}
-section{box-sizing:border-box;width:13.333in;height:7.5in;padding:.6in .8in;display:flex;flex-direction:column;overflow:hidden}
-section+section{break-before:page}h1{font-size:34pt;margin:0 0 .3in;border-top:5px solid #ea650a;padding-top:.2in}
+section{print-color-adjust:exact;-webkit-print-color-adjust:exact;box-sizing:border-box;width:13.333in;height:7.5in;padding:.6in .8in;display:flex;flex-direction:column;overflow:hidden}
+section+section{break-before:page}h1{font-size:34pt;margin:0 0 .3in;border-top:5px solid var(--accent);padding-top:.2in}
 main{display:flex;gap:.25in;flex:1;min-height:0}article{white-space:pre-wrap;overflow-wrap:anywhere;flex:1.5;line-height:1.22}
 aside{display:flex;flex:1;min-width:0;flex-direction:column}img{object-fit:contain;width:100%;min-height:0;flex:1}
-</style></head><body>${slides.map(s => `<section><h1>${escape(s.title)}</h1><main>
+</style></head><body>${slides.map(s => {
+    const palette = themes[s.theme];
+    return `<section style="--accent:#${palette.accent};background:#${palette.background};color:#${palette.ink};text-align:${s.layout === 'Centred' ? 'center' : 'left'}"><h1>${escape(s.title)}</h1><main style="flex-direction:${s.layout === 'Image left' ? 'row-reverse' : 'row'}">
 ${s.text ? `<article style="font-size:${slideFont(s)}pt">${escape(s.text)}</article>` : ''}
 ${s.images.length ? '<aside>' + s.images.map(url => '<img src="' + escape(url) + '">').join('') + '</aside>' : ''}
-</main></section>`).join('')}</body></html>`;
+</main></section>`; }).join('')}</body></html>`;
 }

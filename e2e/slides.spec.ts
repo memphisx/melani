@@ -130,3 +130,71 @@ test('heading preview creates an independent deck and keeps private headings out
   await action(page, 'Presentation');
   await expect(editor).toHaveValue(md);
 });
+
+test('slide thumbnails move notes and timed audience view shows only slide content', async ({ page }) => {
+  await action(page, 'New presentation');
+  const editor = page.getByLabel('Presentation Markdown');
+  await editor.fill('# One\n\n<!-- notes -->\n\nPrivate detail\n\n---\n\n# Two');
+  await button(page, 'Slide 1: One').dragTo(button(page, 'Slide 2: Two'));
+  await expect(editor).toHaveValue(/^# Two[\s\S]+# One[\s\S]+Private detail/);
+  await button(page, 'Present').click();
+  await button(page, 'Presentation timer').click();
+  await page.getByText('Pause timer').click();
+  const popup = page.waitForEvent('popup');
+  await button(page, 'Open audience window').click();
+  const audience = await popup;
+  await expect(audience.locator('h1')).toHaveText('One');
+  await button(page, 'Show notes').click();
+  await expect(page.getByRole('dialog').getByText('Private detail', { exact: true })).toBeVisible();
+  await expect(audience.locator('body')).not.toContainText('Private detail');
+  await button(page, 'Previous slide').click();
+  await expect(audience.locator('h1')).toHaveText('Two');
+  await button(page, 'Edit').click();
+  await expect.poll(() => audience.isClosed()).toBe(true);
+});
+
+test('chart template and slide design round trip through PowerPoint', async ({ page }) => {
+  await action(page, 'New presentation');
+  await button(page, 'Slide design').click();
+  await page.getByText('Add from template', { exact: true }).click();
+  await page.getByText('Comparison', { exact: true }).click();
+  await expect(page.getByLabel('Slide preview').locator('img')).toBeVisible();
+  await button(page, 'Slide design').click();
+  await page.locator('.mm-overlay-menu .q-select').first().click();
+  await page.getByRole('option', { name: 'Midnight' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('Presentation Markdown')).toHaveValue(/design: Midnight/);
+  const deck = await exportDeck(page);
+  await button(page, 'Close presentation').click();
+  const picker = page.waitForEvent('filechooser');
+  await action(page, 'Import file…');
+  await (await picker).setFiles({ name: 'Chart.pptx', mimeType: 'application/octet-stream', buffer: deck });
+  const preview = page.getByLabel('Markdown preview');
+  await expect(preview).toContainText('design: Midnight');
+  await expect(preview).toContainText('~~~bars');
+  await expect(preview).toContainText('March: 48');
+});
+
+test('creating a reusable slide template leaves notes and other slides behind', async ({ page }) => {
+  await action(page, 'New presentation');
+  const editor = page.getByLabel('Presentation Markdown');
+  await editor.fill('# One\n\nPublic\n\n<!-- notes -->\n\nPrivate detail\n\n---\n\n# Two');
+  await button(page, 'Slide design').click();
+  await page.getByText('Create slide template copy').click();
+  await expect(editor).toHaveValue('# One\n\nPublic');
+  await expect(page.getByRole('dialog')).toContainText('One.template.md');
+});
+
+test('compact design menu adds a process slide and reorders without dragging', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await action(page, 'New presentation');
+  await button(page, 'Slide design').click();
+  await page.getByText('Add from template', { exact: true }).click();
+  await page.getByText('Process', { exact: true }).click();
+  await expect(page.getByLabel('Presentation Markdown')).toHaveValue(/~~~flow/);
+  await button(page, 'Slide design').click();
+  await page.getByText('Move slide earlier', { exact: true }).click();
+  await expect(page.getByLabel('Presentation Markdown')).toHaveValue(/~~~flow[\s\S]+# Next slide/);
+  await button(page, 'Preview').click();
+  await expect(page.getByLabel('Slide preview').locator('img')).toBeVisible();
+});

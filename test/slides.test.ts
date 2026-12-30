@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
-import { audienceMarkdown, parseDeck, slidesFromMarkdown, slidePages, slideSeparator, splitDeck } from '@/services/slides';
+import { audienceMarkdown, moveSlide, styleSlide, parseDeck, slidesFromMarkdown, slidePages, slideSeparator, splitDeck } from '@/services/slides';
 import { toPowerPoint } from '@/services/powerpoint';
 import { toHtml } from '@/services/export';
 
@@ -51,4 +51,34 @@ it('keeps intro text, existing slide boundaries and private headings in their or
   expect(audienceMarkdown(copy)).not.toContain('Private');
   expect(slidePages(result)).not.toContain('Secret');
   expect(parseDeck(copy).breaks).toEqual([]);
+});
+
+it('moves complete slide sources without splitting examples or exposing notes', () => {
+  const raw = '# Sample\r\n\r\n~~~md\r\n---\r\n~~~\r\n\r\n<!-- notes -->\r\n\r\nCue\r\n\r\n---\r\n\r\n# Last';
+  const moved = moveSlide(raw, slidesFromMarkdown(raw), 0, 1);
+  expect(moved).toContain('~~~md\r\n---\r\n~~~');
+  expect(slidesFromMarkdown(moved).map(s => [s.title, s.notes])).toEqual([['Last', ''], ['Sample', 'Cue']]);
+  expect(audienceMarkdown(moved)).not.toContain('Cue');
+  const open = '# First' + slideSeparator + '~~~md\nunfinished';
+  expect(moveSlide(open, slidesFromMarkdown(open), 1, 0)).toBe(open);
+});
+
+it('applies slide design locally and replaces the marker on subsequent edits', () => {
+  const md = styleSlide(input, slidesFromMarkdown(input)[1]!, 'Midnight', 'Image left');
+  const final = styleSlide(md, slidesFromMarkdown(md)[1]!, 'Sage', 'Centred');
+  expect(final.match(/<!-- design:/g)).toHaveLength(1);
+  const slides = slidesFromMarkdown(final);
+  expect(slides.map(s => s.theme)).toEqual(['Paper', 'Sage']);
+  expect(slides[1]!.layout).toBe('Centred');
+  expect(slidePages(slides)).toContain('#EEF4E8');
+  expect(slidePages(slides)).not.toContain('Private context');
+});
+
+it('renders labelled diagrams, keeps malformed charts readable and omits private illustrations', () => {
+  const md = '~~~flow\nOne & two\n<Three>\n~~~\n\n~~~bars\ninvalid\n~~~\n\n<!-- notes -->\n\n~~~bars\nPrivate: 9\n~~~';
+  const slide = slidesFromMarkdown(md)[0]!;
+  expect(slide.images).toHaveLength(1);
+  expect(decodeURIComponent(slide.images[0]!)).toContain('&lt;Three&gt;');
+  expect(slide.text).toContain('invalid');
+  expect(slidePages([slide])).not.toContain('Private');
 });
