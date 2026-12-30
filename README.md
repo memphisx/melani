@@ -9,6 +9,8 @@
 
 Melani is an open-source, local-first Markdown editor with rich text and source views, version history and optional writing assistants.
 
+See the [product roadmap](ROADMAP.md) for planned features and milestones.
+
 ## License
 
 [GNU Affero General Public License, version 3 only](LICENSE) (SPDX `AGPL-3.0-only`).

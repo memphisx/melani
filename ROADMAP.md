@@ -1,0 +1,104 @@
+# Melani roadmap
+
+Melani is a local-first workspace for writing, research, notes and presentations.
+Markdown stays the internal format and the default file type. A writer can collect
+sources, draft a chapter, send an editable Word copy to a reviewer and present
+the main ideas without putting their research notes in the published files.
+
+These are proposed milestones. Version numbers describe priorities and may
+change as releases are generated from commits.
+
+## v0.3 · Protect work and add related notes
+
+- Add library backup and restore with a preview, conflict handling and tests
+  for recovery after interrupted writes. Test Android upgrades with saved work.
+- Let writers open related Markdown files beside a draft. Use an Etesian
+  side panel on wide screens and a switchable full-screen view on phones.
+  Keep the draft's cursor and scroll position when switching.
+- Keep existing selection annotations for feedback on a particular passage.
+  Related notes are independently editable documents with their own history.
+
+### How related files work
+
+Given a project folder containing the following files, opening
+`document1.md` shows **research**, **interview with Maria** and **review.v2**
+in the related notes panel.
+
+```text
+document1.md
+document1.research.md
+document1.interview with Maria.md
+document1.review.v2.md
+document10.md
+```
+
+Match the full stem, a literal dot, a nonempty free-form label and the final
+`.md` in the same folder. Respect filesystem naming rules. If several parents
+match, suggest the longest existing stem and let the writer correct or dismiss
+the suggestion. For example, adding `document1.review.md` makes it a possible
+parent of `document1.review.v2.md`. Preserve explicit choices. Never move or
+delete files based on a filename match. Preview affected files and collisions
+before offering a coordinated rename.
+
+Use the same convention in the browser and Android library within a project.
+Keep notes out of exports by default. For assistant requests, let the writer
+select individual notes, preview exactly what will be sent and remove any
+item before sending. A filename match alone grants no assistant access.
+
+## v0.4 · Quick notes and offline use
+
+- Open a dedicated Notes view directly into quick capture. Save an untitled
+  local draft immediately, derive its title from the first line and let the
+  writer file it into a project or attach it to an existing document later.
+- Offer search, pinned notes, tags, checklists and daily notes. Add wiki links,
+  backlinks and a preview of incoming references before renaming a note.
+- Support installable offline browser use, storage warnings and direct local
+  file access where available. Improve Android file opening and sharing.
+
+## v0.5 · Document exchange and project tools
+
+Desktop already exports PDF, ODT and HTML. Browser and Android offer ODT and
+HTML. Add Word (.docx) export and PDF support on browser and Android. Test
+headings, lists, tables, images, links, Unicode and page breaks with sample
+documents. Check exported files in Word and LibreOffice.
+
+Import local DOCX and ODT documents as new Markdown copies, including from
+a Windows folder synced by OneDrive. Record an initial snapshot and subsequent
+edits in Melani history. Show conversion losses before accepting the import.
+Never autosave to the source or allow export over it. Reimport as a separate
+revision after review. Verify the source remains byte-for-byte unchanged.
+
+Add optional Git history and diff views for Markdown projects. Keep local
+recovery available without Git.
+
+## v0.6 · Presentations and distribution
+
+- Start with Markdown slide decks, slide preview, presenter mode and speaker
+  notes. Define a slide separator only in presentation mode so ordinary
+  Markdown horizontal rules keep their meaning.
+- Export PPTX and PDF slides. Import local PPTX as an editable Markdown copy
+  with the same source protection as documents. Start with titles, text,
+  images and speaker notes. Flag unsupported layouts, animations and embedded
+  objects. Exclude private research and speaker notes from audience PDFs.
+- Pursue desktop code signing, notarisation and verified updates.
+
+## v0.7 · KlainMainLang prototype
+
+Reuse the Quasar and Etesian interface. Keep relationship matching, conversion,
+search and slide parsing in shared TypeScript. Isolate filesystem access,
+native dialogs, printing and updates behind platform adapters. Exercise the
+same open, save, restore and export fixtures against both desktop hosts.
+
+## v1.0 · Release readiness
+
+Verify packaged applications across supported platforms, including accessibility,
+offline use, upgrades, recovery and large projects. Publish a tested format
+compatibility matrix and document conversion limits.
+
+## Deferred decisions
+
+Direct Microsoft 365 and OneDrive access is an optional future integration.
+Local files already available through the operating system come first.
+Managed sync, accounts, hosted storage and collaboration remain separate
+commercial product decisions. No cloud provider or new backend is required
+for the planned local workflows.
