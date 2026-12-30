@@ -235,6 +235,26 @@ PDF destination if your browser or operating system offers one. On Android the
 print preview works offline. Use embedded images and check paper size and
 orientation before saving.
 
+## Document images
+
+Choose **Image…** in the formatting toolbar or **More tools**. Select **New
+image** to insert at the caret or choose an existing picture to edit it.
+Enter a path or URL, or embed a PNG, JPEG or GIF up to 8 MiB directly in
+Markdown. Embedded files increase the document and history size.
+
+Add alternative text for screen readers and a visible caption for readers.
+Choose inline, left, centre or right alignment. The width slider sets a
+percentage of the available space. At **Auto**, the image keeps its natural
+size within the page. For predictable alignment in Word and ODT, place each
+picture in its own paragraph. Office exports constrain embedded images to
+the selected width and use text for linked images without fetching them.
+
+Melani stores custom image formatting in a bracketed suffix on the Markdown
+image title. Other readers may display this suffix in a tooltip. Editing
+one use of a shared image reference converts that occurrence to inline
+Markdown, leaving the shared definition intact. Removing an image changes
+only the document. The original file stays on disk.
+
 ## Editing tables
 
 In Document view, choose **Table** to insert a Markdown table. With the

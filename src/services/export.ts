@@ -3,7 +3,8 @@ import { documentStyle, type DocumentStyle } from './documentStyle';
  * Export a Markdown document as HTML (for PDF printing) or OpenDocument Text (.odt).
  * Both walk the same mdast tree (CommonMark + GFM), so they agree on what they support.
  */
-import { exportTree as parse, pageBreak } from './exportTree';
+import { imageStyle, imageCss } from './images';
+import { exportTree as parse, pageBreak, xmlText } from './exportTree';
 import { strToU8, zipSync } from 'fflate';
 import { inlineImage } from './inlineImage';
 import type { Nodes, Parent } from 'mdast';
@@ -37,7 +38,14 @@ function html(n: Nodes): string {
     case 'thematicBreak': return '<hr>';
     case 'break': return '<br>';
     case 'link': return `<a href="${esc(n.url)}">${kids()}</a>`;
-    case 'image': return `<img src="${esc(n.url)}" alt="${esc(n.alt ?? '')}">`;
+    case 'image': {
+      const style = imageStyle(n.title ?? '');
+      const css = imageCss(style);
+      const img = `<img src="${esc(n.url)}" alt="${esc(n.alt ?? '')}"${style.title ? ' title="' + esc(style.title) + '"' : ''}${style.width === 100 ? '' : ' style="' + css.image + '"'}>`;
+      if (!css.block) return img;
+      const caption = style.caption ? `<span style="display:block;font-size:0.9em">${esc(style.caption)}</span>` : '';
+      return `<span style="${css.wrapper}">${img}${caption}</span>`;
+    }
     case 'table': return `<table>${n.children.map((r, i) => `<tr>${r.children.map((c, j) => `<${i ? 'td' : 'th'}${n.align?.[j] ? ` style="text-align:${n.align[j]}"` : ''}>${c.children.map((x) => html(x as Nodes)).join('')}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>`;
     case 'footnoteDefinition': return '';
     case 'html': return pageBreak.test(n.value) ? '<div style="break-before:page"></div>' : esc(n.value);
@@ -74,7 +82,11 @@ function odtInline(n: Nodes, ctx: Ctx): string {
     case 'break': return '<text:line-break/>';
     case 'link': return `<text:a xlink:type="simple" xlink:href="${esc(n.url)}">${kids()}</text:a>`;
     case 'html': return esc(n.value);
-    case 'image': return ctx.frames.get(n) ?? (/^data:/i.test(n.url) ? esc(n.alt || '[image]') : esc(`[${n.alt || 'image'}: ${n.url}]`));
+    case 'image': {
+      const content = ctx.frames.get(n) ?? (/^data:/i.test(n.url) ? esc(n.alt || '[image]') : esc(`[${n.alt || 'image'}: ${n.url}]`));
+      const caption = imageStyle(n.title ?? '').caption;
+      return content + (caption ? '<text:line-break/>' + esc(xmlText(caption)) : '');
+    }
     default: return kids();
   }
 }
@@ -83,7 +95,11 @@ function odtBlock(n: Nodes, ctx: Ctx): string {
   const blocks = (p: Parent) => p.children.map((c) => odtBlock(c as Nodes, ctx)).join('');
   switch (n.type) {
     case 'root': return blocks(n);
-    case 'paragraph': return `<text:p text:style-name="Text_20_body">${inl()}</text:p>`;
+    case 'paragraph': {
+      const child = n.children[0];
+      const align = n.children.length === 1 && child?.type === 'image' ? imageStyle(child.title ?? '').align : 'inline';
+      return `<text:p text:style-name="Text_20_body${align === 'inline' ? '' : '_' + align}">${inl()}</text:p>`;
+    }
     case 'heading': return `<text:h text:style-name="Heading_20_${n.depth}" text:outline-level="${n.depth}">${inl()}</text:h>`;
     case 'code': return n.value.split('\n').map((l) => `<text:p text:style-name="Code">${esc(l).replace(/ {2,}/g, (s) => `<text:s text:c="${s.length}"/>`) || ''}</text:p>`).join('');
     case 'blockquote': return n.children.map((c) => odtBlock(c as Nodes, ctx).replace(/text:style-name="Text_20_body"/g, 'text:style-name="Quote"')).join('');
@@ -116,7 +132,7 @@ export async function toOdt(md: string, paper: PaperSize, custom?: DocumentStyle
   const pixels = 96 / 2.54;
   async function prepare(node: Nodes) {
     if (node.type === 'image') {
-      const image = await inlineImage(node.url, (parseFloat(p.w) - 2 * margin) * pixels, (parseFloat(p.h) - 2 * margin) * pixels);
+      const image = await inlineImage(node.url, (parseFloat(p.w) - 2 * margin) * pixels * imageStyle(node.title ?? '').width / 100, (parseFloat(p.h) - 2 * margin) * pixels);
       if (!image) return;
       const path = 'Pictures/image-' + (frames.size + 1) + '.' + image.type;
       const { width, height } = image.transformation;
@@ -150,7 +166,7 @@ ${head(1, '20pt')}${head(2, '16pt')}${head(3, '13pt')}${head(4, '11pt')}${head(5
 <style:style style:name="I" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
 <style:style style:name="S" style:family="text"><style:text-properties style:text-line-through-style="solid"/></style:style>
 <style:style style:name="C" style:family="text"><style:text-properties fo:font-family="'Liberation Mono', Menlo, monospace" fo:background-color="#f3f3f3"/></style:style>
-${['Table_20_Contents', 'Table_20_Heading'].flatMap(base => ['left', 'center', 'right'].map(align =>
+${['Table_20_Contents', 'Table_20_Heading', 'Text_20_body'].flatMap(base => ['left', 'center', 'right'].map(align =>
   `<style:style style:name="${base}_${align}" style:family="paragraph" style:parent-style-name="${base}"><style:paragraph-properties fo:text-align="${align}"/></style:style>`)).join('')}
 <style:style style:name="T" style:family="table"><style:table-properties table:align="left"/></style:style>
 <style:style style:name="TC" style:family="table-cell"><style:table-cell-properties fo:border="0.03cm solid #bbbbbb" fo:padding="0.1cm"/></style:style>

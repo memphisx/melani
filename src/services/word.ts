@@ -1,3 +1,4 @@
+import { imageStyle } from './images';
 import { documentStyle, type DocumentStyle } from './documentStyle';
 import {
   AlignmentType, BorderStyle, Document, ExternalHyperlink, HeadingLevel, ImageRun, LevelFormat, Packer,
@@ -39,7 +40,7 @@ export async function toDocx(markdown: string, title: string, paper: PaperSize, 
   const root = exportTree(markdown);
   const images = new Map<Nodes, ImageRun | TextRun>();
   async function prepare(n: Nodes): Promise<void> {
-    if (n.type === 'image') images.set(n, await image(n.url, n.alt || 'image', (width - 2 * margin) / 15, (height - 2 * margin) / 15));
+    if (n.type === 'image') images.set(n, await image(n.url, n.alt || 'image', (width - 2 * margin) / 15 * imageStyle(n.title ?? '').width / 100, (height - 2 * margin) / 15));
     if ('children' in n && n.type !== 'footnoteDefinition') for (const child of n.children) await prepare(child);
   }
   await prepare(root);
@@ -54,7 +55,10 @@ export async function toDocx(markdown: string, title: string, paper: PaperSize, 
       case 'delete': return children({ strike: true });
       case 'inlineCode': return textRuns(n.value, { ...style, ...code });
       case 'break': return [new TextRun({ break: 1 })];
-      case 'image': return [images.get(n)!];
+      case 'image': {
+        const caption = imageStyle(n.title ?? '').caption;
+        return [images.get(n)!, ...(caption ? [new TextRun({ break: 1, text: xmlText(caption), italics: true })] : [])];
+      }
       case 'link':
         if (!/^(https?:\/\/|mailto:)/i.test(n.url)) return [...children(), new TextRun(' (' + n.url + ')')];
         return [new ExternalHyperlink({ link: n.url, children: children({ style: 'Hyperlink' }) })];
@@ -69,7 +73,11 @@ export async function toDocx(markdown: string, title: string, paper: PaperSize, 
     switch (n.type) {
       case 'root': return n.children.flatMap(c => blocks(c));
       case 'heading': return paragraph(inline(n), { heading: headings[n.depth - 1]!, keepNext: true });
-      case 'paragraph': return paragraph(inline(n));
+      case 'paragraph': {
+        const child = n.children[0];
+        const align = n.children.length === 1 && child?.type === 'image' ? imageStyle(child.title ?? '').align : 'inline';
+        return paragraph(inline(n), align === 'inline' ? {} : { alignment: align });
+      }
       case 'html': return paragraph(pageBreak.test(n.value) ? [new PageBreak()] : inline(n));
       case 'code': return paragraph(textRuns(n.value, code), { shading: { fill: 'F3F3F3' } });
       case 'blockquote': return n.children.flatMap(c => blocks(c, depth, {

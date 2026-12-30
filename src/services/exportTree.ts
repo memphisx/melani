@@ -28,7 +28,7 @@ export function exportTree(markdown: string): Root {
         if (!def) return;
         node.children[index] = child.type === 'linkReference'
           ? { type: 'link', url: def.url, children: child.children }
-          : { type: 'image', url: def.url, alt: child.alt ?? '' };
+          : { type: 'image', url: def.url, alt: child.alt ?? '', title: def.title ?? null };
       }
       resolve(child);
     });

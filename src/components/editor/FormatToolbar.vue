@@ -58,9 +58,11 @@
       <q-tooltip>Open documents</q-tooltip>
     </button>
   </div>
+  <ImageTools v-model="imagesOpen" />
 </template>
 
 <script setup lang="ts">
+import ImageTools from './ImageTools.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import type { FormatCmd } from './format';
@@ -126,7 +128,7 @@ const groups = computed<ToolGroup[]>(() => [
   ] },
   { id: 'insert', label: 'Insert', priority: 1, tools: [
     { id: 'link', icon: 'link', label: 'Link…', run: () => ask('link', 'Link URL', 'https://') },
-    { id: 'image', icon: 'image', label: 'Image…', run: () => ask('image', 'Image URL or path', '') },
+    { id: 'image', icon: 'image', label: 'Image…', run: () => { imagesOpen.value = true; } },
     { id: 'table', icon: 'table_chart', label: 'Table', run: ex('table') },
     { id: 'hr', icon: 'horizontal_rule', label: 'Divider', run: ex('hr') },
   ] },
@@ -137,6 +139,7 @@ const groups = computed<ToolGroup[]>(() => [
 const toolWidth = computed(() => $q.screen.lt.sm ? 44 : 38);
 const TEXT = 76, SEP = 9;
 const groupWidth = (g: ToolGroup) => (g.id === 'style' ? TEXT : g.tools.length * toolWidth.value) + SEP;
+const imagesOpen = ref(false);
 const row = ref<HTMLElement>();
 const width = ref(1000);
 const foldedIds = computed(() => {

@@ -197,6 +197,9 @@ function insertBlock(text: string) {
 }
 
 const handle: EditorHandle = {
+  insertImage(md) {
+    if (view) view.dispatch(view.state.replaceSelection(md));
+  },
   insertAt(md, at) {
     if (!view) return;
     const pos = (at && view.posAtCoords(at)) ?? view.state.selection.main.head;

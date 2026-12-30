@@ -14,6 +14,9 @@ for file in report.docx report.odt public.pptx presenter.pptx; do
   pdfimages -list "$pdf" | grep -Eq 'image +192 +192'
   pdftotext "$pdf" "$out/text"
   grep -Fq 'Harbour · Λιμάνι' "$out/text"
+  case "$file" in
+    report.*) grep -Fq 'Harbour emblem' "$out/text" ;;
+  esac
   grep -Fq 'Check the weather' "$out/text"
   if grep -Fq 'Private cue' "$out/text"; then
     echo "Private cue in $file audience pages" >&2

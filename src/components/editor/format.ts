@@ -17,6 +17,7 @@ export interface EditorHandle {
   exec(cmd: FormatCmd, arg?: string): void;
   focus(): void;
   getSelection(): EditorSelection | null;
+  insertImage(markdown: string): void;
   /** insert inline Markdown at a window point (a drop), or at the cursor */
   insertAt(markdown: string, at?: { x: number; y: number }): void;
 }

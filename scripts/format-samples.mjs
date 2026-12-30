@@ -19,15 +19,20 @@ try {
     const { slidesFromMarkdown, slideSeparator } = await import('/src/services/slides.ts');
     const { toPowerPoint } = await import('/src/services/powerpoint.ts');
     const image = '![Melani](data:image/png;base64,' + png + ')';
+    const { imageMarkdown } = await import('/src/services/images.ts');
+    const figure = imageMarkdown('data:image/png;base64,' + png, 'Melani', {
+      width: 25, align: 'center', title: '', caption: 'Harbour emblem',
+    });
+    const style = { font: 'Arial', size: 12, line: 1.4, gap: 6, margin: 22 };
     const body = ['# Harbour · Λιμάνι', 'The **wind** changed. [Source](https://example.org/)',
-      '- First reading\n- Second reading', '| Site | Speed |\n| --- | --- |\n| West | 15 |', image,
+      '- First reading\n- Second reading', '| Site | Speed |\n| --- | --- |\n| West | 15 |', figure,
       '<!-- pagebreak -->', '## Next visit', 'Check the weather.'].join('\n\n');
     const deck = '# Harbour · Λιμάνι\n\n- Wind\n- Weather\n\n' + image + '\n\n<!-- notes -->\n\nPrivate cue' +
       slideSeparator + '# A longer title for the next visit to the western station\n\nCheck the weather.';
     const slides = slidesFromMarkdown(deck);
     return {
-      'report.md': body, 'report.docx': Array.from(await toDocx(body, 'Report', 'A4')), 'report.odt': Array.from(await toOdt(body, 'A4')),
-      'report.html': toHtml(body, 'Report', 'A4', false), 'deck.md': deck,
+      'report.md': body, 'report.docx': Array.from(await toDocx(body, 'Report', 'A4', style)), 'report.odt': Array.from(await toOdt(body, 'A4', style)),
+      'report.html': toHtml(body, 'Report', 'A4', false, style), 'deck.md': deck,
       'public.pptx': Array.from(await toPowerPoint(slides, 'Harbour')),
       'presenter.pptx': Array.from(await toPowerPoint(slides, 'Harbour', true)),
     };

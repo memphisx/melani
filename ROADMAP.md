@@ -107,9 +107,11 @@ estimated English reading grade, repeated words and recent revision activity.
 Table tools insert, remove, reorder and align Markdown table rows and columns.
 Explore fixed widths and merging only with a format that can preserve them.
 
+Document images can be linked or embedded, resized, captioned, aligned,
+replaced and removed from Markdown without deleting the underlying asset.
+
 Remaining work includes the following features.
 
-- Manage image assets, sizes, alignment and captions.
 - Add case-sensitive and regular-expression replacement with a project preview.
 - Manage footnotes, citations and bibliographies. Export EPUB with configurable
   covers and tables of contents.

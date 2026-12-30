@@ -24,6 +24,7 @@ import { listener, listenerConfigCtx, listenerCtx } from '@milkdown/kit/plugin/l
 import { clipboard } from '@milkdown/kit/plugin/clipboard';
 import { $prose, callCommand, insertPos, replaceAll } from '@milkdown/kit/utils';
 import { imageSchema } from '@milkdown/kit/preset/commonmark';
+import { documentImages, imageCss, imageStyle, imageTitle } from '@/services/images';
 import { resolveImageSrc } from '@/services/drop';
 import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state';
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
@@ -136,13 +137,26 @@ onMounted(async () => {
         toDOM: (node) => {
           const out = base.toDOM!(node) as [string, Record<string, string>];
           const src = String(node.attrs.src ?? '');
-          return [out[0], { ...out[1], src: resolveImageSrc(src, props.baseDir ?? null), 'data-src': src, title: String(node.attrs.title ?? '') }];
+          const title = String(node.attrs.title ?? '');
+          const style = imageStyle(title);
+          const css = imageCss(style);
+          const image = ['img', { ...out[1], src: resolveImageSrc(src, props.baseDir ?? null), 'data-src': src,
+            title: style.title, 'data-md-title': title, style: css.image }] as const;
+          if (!css.block) return image;
+          return ['span', { style: css.wrapper, 'data-mm-figure': '' }, image,
+            ...(style.caption ? [['span', { style: 'display:block;font-size:0.9em' }, style.caption] as const] : [])];
         },
         parseDOM: [{
+          tag: 'span[data-mm-figure]',
+          getAttrs: (dom) => {
+            const el = (dom as HTMLElement).querySelector('img');
+            return el ? { src: el.dataset.src ?? el.src, alt: el.alt, title: el.dataset.mdTitle ?? el.title } : false;
+          },
+        }, {
           tag: 'img[src]',
           getAttrs: (dom) => {
             const el = dom as HTMLImageElement;
-            return { src: el.getAttribute('data-src') ?? el.getAttribute('src') ?? '', alt: el.getAttribute('alt') ?? '', title: el.getAttribute('title') ?? '' };
+            return { src: el.getAttribute('data-src') ?? el.getAttribute('src') ?? '', alt: el.getAttribute('alt') ?? '', title: el.dataset.mdTitle ?? el.title };
           },
         }],
       };
@@ -184,6 +198,13 @@ function onScroll() {
 }
 
 const handle: EditorHandle = {
+  insertImage(md) {
+    if (!editor || props.readonly) return;
+    const item = documentImages(md)[0];
+    if (item) editor.action(callCommand(insertImageCommand.key, {
+      src: item.url, alt: item.alt, title: imageTitle(item.style),
+    }));
+  },
   insertAt(md, at) {
     if (!editor || props.readonly) return;
     editor.action((ctx) => {
