@@ -18,3 +18,14 @@ test('a portable manuscript respects selections, reference sheets and chapter-lo
   expect(compile(book, files).content).toBe('');
   expect(() => readBook('title: A\nchapters: [../private.md]')).toThrow();
 });
+
+test('a large book resolves references against the reordered manuscript once per compilation', () => {
+  const pages = Array.from({ length:500 }, (_,i) => indexEntry({
+    name:'Island'+i+'.md', id:'/root/Island'+i+'.md', content:'# Island '+i+'\n\nSee [[Island'+((i+1)%500)+']].',
+  }));
+  const {chapters,files} = catalog(pages,'/root');
+  const result = compile({...defaults(),chapters:chapters.reverse()},files);
+  expect(result.count).toBe(500);
+  expect(result.content).toMatch(/^# Island 499\s+See Chapter 500\./);
+  expect(result.content).toMatch(/# Island 0\s+See Chapter 499\.$/);
+});

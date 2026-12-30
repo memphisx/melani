@@ -64,10 +64,10 @@ export function catalog(pages: Page[], root: string) {
 }
 
 // Namespace chapter-local footnotes so repeated labels cannot bind to another chapter.
-function chapterBody(page: Page, number: number, included: Page[]) {
+function chapterBody(page: Page, number: number, find: ReturnType<typeof destinations>, numbers: Map<Page,number>) {
   const md = audienceMarkdown(page.content).slice(frontMatter(page.content).length);
   const edits: { start: number; end: number; value: string }[] = [];
-  const find = destinations(included);
+
   function visit(node: Nodes) {
     const start = node.position?.start.offset;
     if (start === undefined) return;
@@ -82,7 +82,7 @@ function chapterBody(page: Page, number: number, included: Page[]) {
         const target = find(page, m[2]!).target;
         if (!target) continue;
         const at = start + m.index;
-        edits.push({ start: at, end: at + m[0].length, value: 'Chapter ' + (included.indexOf(target.page) + 1) +
+        edits.push({ start: at, end: at + m[0].length, value: 'Chapter ' + numbers.get(target.page)! +
           (target.range.heading !== undefined ? ' · ' + m[2]!.slice(m[2]!.indexOf('#') + 1) : '') });
       }
     }
@@ -96,12 +96,15 @@ export function compile(book: Book, files: Map<string, Page>) {
   const selected = book.chapters.filter(c => c.include);
   const missing = selected.filter(c => !files.has(c.path)).map(c => c.path);
   const pages = selected.flatMap(c => files.get(c.path) ?? []);
+  if (missing.length) return { content:'', missing, words:0, count:pages.length };
+  const find = destinations(pages);
+  const numbers = new Map(pages.map((page,i) => [page,i+1]));
   const parts = pages.map((page,i) => {
     const part = selected[i]!.part.trim();
     const prefix = part && part !== selected[i-1]?.part.trim() ? '# ' + part + '\n\n' : '';
-    return prefix + chapterBody(page, i+1, pages);
+    return prefix + chapterBody(page, i+1, find, numbers);
   });
-  const content = missing.length ? '' : parts.join(pageSeparator);
+  const content = parts.join(pageSeparator);
   return { content, missing, words: writingStats(content).words, count: pages.length };
 }
 
