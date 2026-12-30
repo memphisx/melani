@@ -36,6 +36,7 @@ export interface Settings {
   projectAgents: Record<string, ProjectAgentBinding>;
   /** per project root: what dropping a non-Markdown file does, and where copies go */
   dropFiles: Record<string, DropConfig>;
+  indexExclusions: string;
   historyRetentionDays: number;
   recentProjects: string[];
 }
@@ -64,6 +65,7 @@ const defaults = (): Settings => ({
   agents: [],
   projectAgents: {},
   dropFiles: {},
+  indexExclusions: '',
   historyRetentionDays: 90,
   recentProjects: [],
 });

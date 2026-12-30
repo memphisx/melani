@@ -150,6 +150,7 @@ test('workspace finds unopened project files and prefers pending edits over disk
   const dir = await mkdtemp(join(tmpdir(), 'mm-search-'));
   const path = join(dir, 'coast.md');
   await writeFile(path, 'Estuary #shore');
+  await writeFile(join(dir, 'private.md'), 'Estuary #shore');
   const app = await _electron.launch({
     args: ['--user-data-dir=' + join(dir, 'profile'), resolve('dist/electron/UnPackaged')],
   });
@@ -164,11 +165,18 @@ test('workspace finds unopened project files and prefers pending edits over disk
     await button('Continue').click();
     await button('Continue').click();
     await button('Start writing').click();
+    await button('Settings').click();
+    await page.getByText('History & storage', { exact: true }).first().click();
+    await page.getByLabel('Excluded names or relative paths').fill('private.md');
+    await page.locator('.mm-settings').getByRole('button', { name: 'Close', exact: true }).click();
     await button('Open folder').click();
+    await expect(page.locator('.q-tree')).toContainText('private.md');
     await expect(button('Close folder')).toBeVisible();
     await button('Workspace').click();
     const dialog = page.locator('.q-dialog--modal');
     await page.getByLabel('Search workspace').fill('estuary #shore');
+    await expect(dialog.getByText('coast.md', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('private.md', { exact: true })).toHaveCount(0);
     await dialog.getByText('coast.md', { exact: true }).click();
     await page.locator('.ProseMirror').click();
     await page.keyboard.press('ControlOrMeta+a');

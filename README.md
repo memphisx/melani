@@ -97,6 +97,19 @@ occurrences outside wiki links. Use the graph icon beside a result to explore
 it. In **Graph**, select a neighbour to centre its connections. Select a title
 in the list to open it. **Templates** starts a separate document or quick note.
 
+### Desktop indexing exclusions
+
+Opening a folder can save local history even for unopened files. Before opening
+a project, use **Settings → History & storage → Project indexing** to exclude
+names or project-relative paths, one per line. For example, `private` skips
+that name anywhere and `research/interviews` skips that subtree at the root.
+Matching ignores case. Wildcards are unsupported. The same list applies to
+all projects. Reopen the folder to index newly included files.
+
+Excluded items remain visible in the explorer. Opening one explicitly enables
+normal editor history and search for its tab. Exclusions leave existing history
+intact and do not prevent other tools from accessing files.
+
 ## Presentations
 
 Choose **New presentation** with no document open, or **Presentation** to

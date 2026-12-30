@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { host } from '@/boot/host';
 import type { FileNode } from 'src-shared/host-api';
 import { snapshot } from '@/services/history';
@@ -12,6 +12,20 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const root = ref<string | null>(null);
   /** bumps whenever the tree structure changes so the explorer can refresh */
   const treeRev = ref(0);
+  // Exact names apply at any depth. Paths are relative to the opened folder.
+  const exclusions = computed(() => new Set(useSettingsStore().s.indexExclusions
+    .split(/\r?\n/).map(line => line.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').normalize().toLowerCase()).filter(Boolean)));
+  function excluded(path: string) {
+    if (!root.value || !exclusions.value.size) return false;
+    const parts = path.slice(root.value.length).split(/[\\/]/).filter(Boolean);
+    let relative = '';
+    for (const part of parts) {
+      const name = part.normalize().toLowerCase();
+      relative = relative ? relative + '/' + name : name;
+      if (exclusions.value.has(name) || exclusions.value.has(relative)) return true;
+    }
+    return false;
+  }
   let generation = 0;
   let watchId: string | null = null;
   let unlisten: (() => void) | null = null;
@@ -34,6 +48,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     unlisten = host.on('watch:event', (e) => {
       if (e.watchId !== watchId) return;
       const docs = useDocumentsStore();
+      if (excluded(e.path) && !docs.get(e.path)) {
+        if (e.type !== 'change') treeRev.value++;
+        return;
+      }
       if (e.type === 'change' && MD_EXT.test(e.path)) void docs.onExternalChange(e.path);
       else if (e.type === 'add' && MD_EXT.test(e.path)) {
         void docs.onExternalChange(e.path);
@@ -50,9 +68,11 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   async function indexProject(dir: string, current: number) {
     for (const path of await listFiles(dir)) {
       if (current !== generation) return;
+      if (excluded(path)) continue;
       try {
         const content = await host.call('fs:readFile', { path });
         if (current !== generation) return;
+        if (excluded(path)) continue;
         await snapshot(path, content, 'open', dir);
       } catch (error) {
         if (current === generation) console.warn('Could not index document', path, error);
@@ -81,6 +101,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (!dir || depth > 8) return out;
     for (const e of await readDir(dir)) {
       if (current !== generation) break;
+      if (excluded(e.path)) continue;
       if (e.isDir) await listFiles(e.path, depth + 1, out, current);
       else if (MD_EXT.test(e.name)) out.push(e.path);
     }

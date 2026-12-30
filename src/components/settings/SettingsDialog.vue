@@ -162,6 +162,18 @@
                 </q-item-section>
               </q-item>
             </q-list>
+            <template v-if="!browserMode">
+              <div class="mm-section"><span>Project indexing</span></div>
+              <div class="q-px-md q-pb-md">
+                <q-input v-model="s.indexExclusions" type="textarea" rows="3" outlined dense
+                  label="Excluded names or relative paths" placeholder="private&#10;research/interviews&#10;draft.md" />
+                <p class="text-caption mm-text-2 q-mt-sm">
+                  One per line across all projects. Names match at any depth, paths start at the project root.
+                  Excluded files stay in the explorer. Background history, workspace search, quick open and
+                  assistant project listings skip them. Open tabs and previous history remain available.
+                </p>
+              </div>
+            </template>
             <div class="mm-section"><span>Clean up</span></div>
             <q-list>
               <q-item>
