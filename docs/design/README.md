@@ -1,27 +1,12 @@
 # Melani visual audit · 30 December 2026
 
-[Illustrated review](review.pdf) · [Interactive prototype](index.html) · [Current screens](current/)
-
-Open `docs/design/index.html` locally in a browser. It works offline. Choose a flow, use **Phone** to constrain the preview or **Desktop** to release it, then switch between **Current** and **Proposal**. The preview switches to compact layout below 600 px. Current shows a representative capture with its original theme and sample content. The two screens are not pixel-matched. **Reset flow** discards the sample edits. The gallery shows 59 original captures.
-
-**Recommendation.** Keep the Etesian desktop frame, tab strip, quiet document page, artwork and opt-in assistant preview. Keep Word-style paper and Full width equally accessible. On desktop use anchored dropdowns for choices and adjacent panes for longer work. On phones use pages with Back and bottom sheets for short decisions. Fix the slide privacy choice and picker keyboard behaviour before any broad restyling.
-
-## Revised interaction model
-
-- **Desktop writing.** Follow the [Settings Split title](https://language.etesian-design.com/?path=/story/desktop-settings-split--split) with light 21 px text directly on the window decoration. A trailing chevron identifies the document picker. Select the filename or press Enter to open it, then Escape to return focus. Select the paper size on the formatting row to compare A4, Letter, Legal, A5 and Full width. View offers Write, Split, Source and Focus. Keep the actual editor, page settings, formatting commands, shortcuts and window behaviour in production. A missing demo command never implies feature removal.
-- **Window actions.** The sample prioritises Workspace, Save, View, Page layout and Export, followed by context and review tools as space permits. This is a proposed order without usage data. More holds the remaining commands. Check with writers before changing the order. Preserve native window controls and drag regions on each desktop platform.
-- **Context.** Keep the draft in place while working in an adjacent pane. Attach, restore, backup and PowerPoint options open against their trigger inside the pane. Escape dismisses the choice. On a phone the same actions use a full-width sheet.
-- **Controls.** Compare [button variants](https://language.etesian-design.com/?path=/story/controls-button--all-variants) and [tool icons](https://language.etesian-design.com/?path=/story/controls-button--tool-icons). The preview uses HdButton, HdToolIcon, HdListItem, HdTextField, HdCheckBox and HdToolBar. The review selector outside the frame is a browser control.
-
-Rebuild the offline preview with `node docs/design/build.mjs` from the repository root after installing project dependencies. Edit [Prototype.vue](Prototype.vue), [main.js](main.js) and [flows.js](flows.js). Keep the current screenshots alongside the generated HTML for comparison.
-
-Chrome checks covered the page selector and horizontal toolbar overflow at 320, 360, 390, 599, 600, 768, 1024, 1140, 1260 and 1366 px. At 1260 px the four pane dropdowns stayed clear of the editor. Reopening PowerPoint export cleared the private notes option. These results apply only to the prototype.
+[Current screens](current/)
 
 ## Evidence and scope
 
 Reviewed commit `e111a7b` including the local workspace and backup changes. Used a production SPA served by the local container, Chrome with fresh profiles, and unpackaged Electron on macOS. All content is synthetic. No assistant requests were sent. The 123 captured states include 1366 × 820 and 390 × 844 Hybrid, 1024 × 720 and 320 × 640 Dark, supplemented by Electron at 1280 × 800, 360 × 740 touch emulation with a stub Android bridge, and selected intermediate widths. The 390 × 470 viewport tests reduced height, not an actual keyboard.
 
-This is a visual and interaction review. It covers the primary surfaces and representative edge states. Real Android WebView and keyboards, Windows and Linux chrome, OS pickers and print UI, screen readers, live AI responses, all error states, browser zoom and non-English UI remain unverified. The revised prototype uses the installed Etesian Vue controls, token styles, Quasar formatting glyphs and sample content. They do not write files, create backups, export presentations or send messages. No application code changed.
+This is a visual and interaction review. It covers the primary surfaces and representative edge states. Real Android WebView and keyboards, Windows and Linux chrome, OS pickers and print UI, screen readers, live AI responses, all error states, browser zoom and non-English UI remain unverified.
 
 ### Design references
 
@@ -49,31 +34,9 @@ This is a visual and interaction review. It covers the primary surfaces and repr
 | [Phone commands](current/touch-menu.jpg) and [files](current/extras-files.jpg) | The compact bar ends at 560 px while the reference web compact range runs below 600. The 390 px More popup is 549 px tall and still shows Mac shortcuts on the emulated Android host. Keep three contextual actions and More. Use a grouped sheet, hide shortcuts on touch and display Ctrl or Command correctly elsewhere. Test both sides of 560 and 600. |
 | [Workspace](current/touch-workspace.jpg), [links and graph](current/phone-graph.jpg), [templates](current/phone-templates.jpg) | A maximized dialog retains an inline 82vh height, leaving a 607 px sheet inside 740 px. At 320 px the tab strip needs 343 px in 318 px. Templates is partially hidden until scrolled. Use a real full-height page with a named view switcher. Replace opaque library ID fragments with a meaningful source, date or excerpt. Graph nodes have a 24 px circle and Enter handling. Add 44 px targets and Space support, retaining the list alternative. |
 | [Quick notes](current/phone-capture.jpg), [limited height](current/other-keyboard.jpg), [attachment](current/touch-attach.jpg) | Capture splits editing and duplicate rendered tasks across opposite ends of the screen. Delete sits near frequent actions. Keep the note body dominant, separate Delete, use Close or Back consistently and make the independent-copy consequence visible before attaching. Keep the current copy preview. |
-| [Tasks](current/phone-tasks.jpg) | An empty circle implies a checkbox but selecting the row opens the source. Either show navigation with a chevron, or make only the checkbox toggle completion and the label open the source. The prototype tests the latter. Production must check for conflicting edits before modifying an unopened file. |
+| [Tasks](current/phone-tasks.jpg) | An empty circle implies a checkbox but selecting the row opens the source. Either show navigation with a chevron, or make only the checkbox toggle completion and the label open the source. Production must check for conflicting edits before modifying an unopened file. |
 | [Writing tools](current/phone-writing.jpg) and [history](current/touch-history.jpg) | Writing tools occupies 90vh despite the maximized flag. Long history filenames wrap the close action onto another line. The comparison target can be mistaken for the revision being restored. Use a stable header, put the filename below it and name the selected revision in a confirmation. Preserve the unsaved draft. |
 | [Library](current/phone-library.jpg), [recovery](current/extras-recovery.jpg), [restore](current/extras-restore.jpg) | Recovery, saved items, offline installation and backup settings compete in one modal. Start with drafts and documents. Put backup options and restore review on separate steps. Move privacy options before the final download action. Fix singular labels such as “Restore 1 items?” and “1 documents”. |
 | [Import](current/other-import.jpg), [export](current/phone-export.jpg), [presentation](current/touch-deck.jpg) | Retain independent Markdown copies, visible warnings and explicit save destinations. Label exports by scope. A long document is presented as one tiny slide. Offer a split-by-heading preview, never a silent rewrite. Give portrait users a clear landscape or expand action. |
 | [Settings](current/wide-settings.jpg), [phone settings](current/extras-editing.jpg), [storage](current/native-storage.jpg) | The desktop split, section rules and lit category icons are the closest match. Keep them. On phones use full pages with bottom Back and no dimmed editor around the settings list. Label Hybrid accurately. Separate irreversible cleanup from routine storage preferences. |
 | [Assistant](current/native-chat.jpg), [selection note](current/extras-annotation.jpg), [instructions](current/extras-instructions.jpg), [context review](current/native-context.jpg) | The explicit context preview is worth keeping. Rename assistant “Notes” to “Instructions” so it cannot be mistaken for Quick notes or Related notes. Show the destination and selected count, keep Send disabled until selection and keep Cancel visible. Test narrow panes before enabling both side panels. |
-
-## Walkthroughs for review
-
-| Goal | Path to try in the prototype | Success condition for the product |
-|---|---|---|
-| Write with context | Write → Harbour log → Attach copy → Confirm Attach copy | Side note is independent, selection and reading position survive. |
-| Find work | Workspace → Search for harbour → Open result → Back | Return to the same query, result and scroll offset. |
-| Complete a task | Tasks → Select checkbox → Select source chevron | Only the intended task changes. No silent overwrite. |
-| Capture a thought | Quick note → Type → Attach copy or Back | Quick capture remains saved even if attachment is cancelled. |
-| Restore safely | History → Choose older version → Restore as draft | Confirm the exact revision. Save remains separate. |
-| Share slides | Presentation → Export → Review notes scope → Export PPTX | Notes excluded by default, including after an earlier opt-in. |
-| Protect work | Library → Back up → Review history option, or Restore → Review copies | The writer can identify sensitive data and avoid replacement. |
-| Adjust appearance | Settings → Dark → Hybrid → Back | Mode changes consistently without changing document content. |
-
-**Prototype boundaries.** A working path illustrates a decision, not every branch of the shipping app. No production storage, autosave, conflict engine, Markdown parser, assistant, OS navigation or real export is attached. A flow reset clears sample state. Source and Split show simplified read-only Markdown extracted from the sample after blur. History uses sample excerpts. Paper dimensions illustrate the editing surface, without pagination or print simulation. The window controls are inert. The prototype's outer review controls are separate from Melani.
-
-## Implementation order
-
-1. Fix the privacy menu, picker focus and touch sizes. Add interaction tests around each failure before replacing the existing shell.
-2. Standardize compact navigation and pane sizing. Test long names, three-digit tab counts, a visible keyboard, 200% zoom and reduced motion. Keep the user’s position through Back.
-3. Consolidate library, note and revision flows. Test recovery, destructive actions, full disks, duplicate names, attachment cancellation and edited tasks from another window.
-4. Add visual baselines after choosing the design. Cover Hybrid and Dark at 320, 360, 390, 559, 560, 600, 768, 1024 and 1366 CSS pixels. Compare the actual Etesian component states and test keyboard navigation alongside screenshots.
