@@ -53,7 +53,7 @@
     </q-btn>
 
     <!-- Document count: opens the document picker (page previews), the only way to the documents in a narrow window. -->
-    <button type="button" class="mm-doccount" :aria-label="`${count} documents: show them as pages`" @click="emit('picker')">
+    <button type="button" class="mm-doccount" :aria-label="`${count} documents: show them as pages`" @click="togglePicker">
       <span>{{ count }}</span>
       <q-tooltip>Open documents</q-tooltip>
     </button>
@@ -86,6 +86,12 @@ export interface ToolGroup {
 const props = defineProps<{ disabled?: boolean; count: number; extraGroups?: ToolGroup[] }>();
 const emit = defineEmits<{ exec: [FormatCmd, string?]; picker: [] }>();
 const $q = useQuasar();
+function togglePicker(event: MouseEvent) {
+  // WebKit does not focus buttons on pointer activation. Quasar needs a
+  // focused opener so Escape returns to the count in both menus and dialogs.
+  (event.currentTarget as HTMLButtonElement).focus({ preventScroll: true });
+  emit('picker');
+}
 
 const STYLES: { cmd: FormatCmd; label: string; cls: string }[] = [
   { cmd: 'paragraph', label: 'Normal text', cls: '' },

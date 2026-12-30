@@ -94,8 +94,8 @@ or the current draft. Android supports document and slide PDF printing.
 ## v1.0 · Release readiness
 
 Verify packaged applications across supported platforms, including accessibility,
-offline use, upgrades, recovery and large projects. Publish a tested format
-compatibility matrix and document conversion limits.
+offline use, upgrades, recovery and large projects. The [format matrix](docs/compatibility.md)
+records verified conversions and remaining native application checks.
 
 ## Deferred decisions
 

@@ -1,0 +1,15 @@
+import { defineConfig } from '@playwright/test';
+import base from './playwright.config';
+
+export default defineConfig({
+  ...base,
+  timeout: 45000,
+  workers: 2,
+  use: { baseURL: base.use!.baseURL!, viewport: { width: 1440, height: 950 } },
+  projects: [
+    { name: 'firefox', use: { browserName: 'firefox' } },
+    { name: 'webkit', use: { browserName: 'webkit' } },
+  ],
+  testMatch: /(?:editor|slides|office|writing)\.spec\.ts$/,
+  grep: /Office export embeds|rich edits survive|related notes save|review a reimport|restoring a selected|heading preview creates|rename previews|document picker focuses/,
+});

@@ -54,8 +54,16 @@ jobs:
       - run: npm test
       - run: npm run build -- --skip-pkg
       - run: npm run build:web
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: xvfb-run -a npm run test:editor
+      - name: Check editing and Office workflows in Firefox and WebKit
+        run: xvfb-run -a npx playwright test -c playwright.compat.config.ts
+      - name: Check LibreOffice rendering and slide privacy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-impress poppler-utils fonts-dejavu-core
+          samples=$(node scripts/format-samples.mjs)
+          sh scripts/check-formats.sh "$samples"
       - run: docker build -t melani:local .
       - run: sh scripts/check-image.sh
       - uses: actions/upload-artifact@v7

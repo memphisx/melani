@@ -75,7 +75,8 @@ Desktop records the source path with local history to prevent exporting the
 copy back over that path. Clearing history removes that record.
 
 For Word and ODT, the importer handles common headings, emphasis, web links, lists, checklists,
-simple tables and page breaks. It replaces images with labels and can lose
+simple tables, page breaks and embedded PNG, JPEG and GIF images. Unsupported
+images use labels. Conversion can lose
 complex formatting, comments, tracked changes and other elements. Check the
 preview before relying on a conversion. Choose unencrypted DOCX, ODT or PPTX files
 up to 32 MiB with up to 12 MiB of selected XML and media. Old binary `.doc` and `.ppt`
@@ -185,8 +186,9 @@ edits. Related notes stay separate. Conversion runs locally, including offline.
 Word export preserves editable headings, emphasis, lists, tables, checklists
 as symbols, code, quotations and web links. Inline base64 PNG, JPEG and GIF
 images are embedded when the browser can decode them. Local paths and remote
-images appear as text references in Word and ODT. ODT uses labels for inline images.
-Word export never fetches remote images.
+images appear as text references in Word and ODT. Both exporters keep inline
+images when they can be decoded and never fetch remote images.
+See the [tested format matrix](docs/compatibility.md) for conversion limits.
 
 Use **Page layout** to choose paper size. Put `<!-- pagebreak -->` on its own
 line between paragraphs for a page break in printed and office documents.
@@ -364,7 +366,7 @@ Assistant API keys stay in memory for this session. On first launch the app remo
 
 ## Editor integration tests
 
-Build both editions before the Playwright tests. Local tests use installed Google Chrome and a temporary Electron profile. CI uses Playwright Chromium and Xvfb.
+Build both editions before the Playwright tests. Local tests use installed Google Chrome and a temporary Electron profile. CI uses Playwright Chromium and Xvfb, with additional Firefox, WebKit and LibreOffice checks.
 
 ```bash
 npm run build -- --skip-pkg
