@@ -126,3 +126,25 @@ test('Android picker imports an ODT while offline and records later edits', asyn
   await expect(page.getByText(/Imported from Μέρος.odt/)).toBeVisible();
   await expect(page.getByRole('dialog').locator('.q-list .q-item')).toHaveCount(2);
 });
+
+test('review a reimport against both a draft and a saved copy before cancelling', async ({ page }) => {
+  await start(page);
+  await choose(page, 'Report.odt', toOdt('Original', 'A4'));
+  await button(page, 'Create Markdown copy').click();
+  await button(page, 'Save').click();
+  const rich = page.locator('.ProseMirror');
+  await rich.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('Pending');
+  await choose(page, 'Report.odt', toOdt('Revised', 'A4'));
+  await page.getByText('Markdown preview', { exact: true }).click();
+  await page.getByRole('option', { name: /Current draft/ }).click();
+  const diff = page.getByLabel('Import changes');
+  await expect(diff).toContainText('Pending');
+  await page.locator('.q-select').getByText(/^Current draft ·/).click();
+  await page.getByRole('option', { name: /#1 ·/ }).click();
+  await expect(diff).toContainText('Original');
+  await expect(diff).not.toContainText('Pending');
+  await button(page, 'Cancel').click();
+  await expect(rich).toContainText('Pending');
+});

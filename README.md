@@ -209,10 +209,23 @@ mode** or press Escape to return. **Typewriter mode** keeps the active line
 near the middle of the editing area while typing. The goal and typewriter
 preference are stored locally.
 
+When importing an Office file with a document open, use **Compare import with**
+to see changes from the current draft or a saved local version. The comparison
+uses the converted Markdown. Cancelling leaves the open draft untouched.
+Creating a copy always saves an independent file.
+
 In **File history**, select a revision, then choose the current draft or
 another revision to compare against. Deletions are struck through and additions
 highlighted. **Restore selected** restores the revision selected in the list,
-regardless of the comparison target. Save to write the restored draft.
+regardless of the comparison target. Confirm the revision number before
+restoring. The previous draft stays in local history. Save to write the restored draft.
+
+On desktop, **Load Git history** adds up to 100 commits for the current file
+path on the checked-out branch. Git must be available on the application PATH.
+This is optional and read-only. Compare commits, local versions and the draft
+or choose **Open as draft** for an independent unsaved copy. Earlier filenames,
+binary revisions and blobs over 4 MiB are outside this view. Local recovery
+continues to work without Git.
 
 ## Notes workspace
 

@@ -9,9 +9,13 @@
           <q-icon name="info" /> {{ warning }}
         </div>
       </q-card-section>
+      <q-select v-if="original" class="q-mx-md q-mb-sm" dense outlined label="Compare import with" emit-value map-options
+        :options="options" :model-value="selected" @update:model-value="compare" />
       <q-separator />
       <q-card-section class="scroll">
-        <pre class="q-ma-none mm-mono" aria-label="Markdown preview" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ markdown }}</pre>
+        <DiffView v-if="baseline !== null" :before="baseline" :after="markdown" aria-label="Import changes" />
+        <q-spinner v-else-if="selected" />
+        <pre v-else class="q-ma-none mm-mono" aria-label="Markdown preview" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ markdown }}</pre>
       </q-card-section>
       <q-separator />
       <q-card-section v-if="error" class="text-negative" role="alert">{{ error }}</q-card-section>
@@ -24,11 +28,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { Notify, useDialogPluginComponent } from 'quasar';
 import { browserMode, host } from '@/boot/host';
 import { db } from '@/services/db';
-import { snapshot } from '@/services/history';
+import DiffView from '@/components/history/DiffView.vue';
+import { listVersions, reconstruct, snapshot } from '@/services/history';
 import { officeFile } from '@/services/officeImport';
 import { useDocumentsStore } from '@/stores/documents';
 import { useWorkspaceStore } from '@/stores/workspace';
@@ -40,6 +45,36 @@ const busy = ref(false);
 const error = ref('');
 const docs = useDocumentsStore();
 const ws = useWorkspaceStore();
+
+// Freeze the comparison target when the preview opens. Import always creates a new copy.
+const original = docs.active && { name: docs.active.name, path: docs.active.path, content: docs.active.content };
+const selected = ref(0);
+const baseline = ref<string | null>(null);
+const options = ref([
+  { label: 'Markdown preview', value: 0 },
+  { label: 'Current draft · ' + original?.name, value: -1 },
+]);
+onMounted(async () => {
+  if (!original?.path) return;
+  try {
+    const versions = await listVersions(original.path);
+    options.value.push(...versions.map(v => ({ label: '#' + v.id + ' · ' + new Date(v.ts).toLocaleString(), value: v.id! })));
+  } catch { Notify.create({ type: 'warning', message: 'Local versions unavailable. You can still compare the current draft.' }); }
+});
+async function compare(id: number) {
+  selected.value = id;
+  baseline.value = null;
+  if (!id || !original) return;
+  try {
+    const value = id === -1 ? original.content : await reconstruct(id);
+    if (value === null) throw new Error();
+    if (selected.value === id) baseline.value = value;
+  } catch {
+    if (selected.value !== id) return;
+    selected.value = 0;
+    Notify.create({ type: 'warning', message: 'Unable to read this revision.' });
+  }
+}
 
 async function create() {
   if (busy.value) return;

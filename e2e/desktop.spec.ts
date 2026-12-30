@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { strFromU8, unzipSync } from 'fflate';
 import { test, expect } from '@playwright/test';
 import { _electron } from 'playwright';
@@ -239,5 +240,43 @@ test('Electron previews a coordinated rename and remembers an explicit note pare
   } finally {
     await app.close();
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('desktop Git history compares a commit without replacing the working file', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'melani-commits-'));
+  const path = join(dir, 'report.md');
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.org',
+    '-c', 'commit.gpgSign=false', ...args], { cwd: dir });
+  git('init', '-q');
+  await writeFile(path, 'First revision');
+  git('add', 'report.md');
+  git('commit', '-qm', 'Original report');
+  await writeFile(path, 'Working revision');
+  const app = await _electron.launch({ args: ['--user-data-dir=' + join(dir, 'profile'), resolve('dist/electron/UnPackaged')] });
+  try {
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+      dialog.showMessageBoxSync = () => 1;
+    }, path);
+    const page = await app.firstWindow();
+    await page.setViewportSize({ width: 1560, height: 960 });
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await button('Continue').click();
+    await button('Continue').click();
+    await button('Start writing').click();
+    await button('Open file').click();
+    await button('File history').click();
+    await page.getByText('Load Git history').click();
+    await page.getByText('Original report').click();
+    await expect(page.locator('.mm-diff--del')).toContainText('First');
+    await expect(page.locator('.mm-diff--add')).toContainText('Working');
+    await button('Open as draft').click();
+    await expect(page.locator('.ProseMirror')).toContainText('First revision');
+    await expect(page.locator('header .mm-doctab__x.is-dirty')).toHaveCount(1);
+    expect(await readFile(path, 'utf8')).toBe('Working revision');
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
   }
 });

@@ -100,3 +100,23 @@ test('phone workspace and focus controls remain reachable', async ({ page }) => 
   await button(page, 'Exit focus mode').click();
   await expect(page.locator('.mm-bottombar').getByLabel('More')).toBeVisible();
 });
+
+test('restoring a selected revision confirms the source and retains the unsaved draft', async ({ page }) => {
+  await start(page, 'Original');
+  const rich = page.locator('.ProseMirror');
+  await rich.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.insertText('Pending');
+  await action(page, 'File history');
+  await button(page, 'Restore selected').click();
+  await expect(page.getByText(/Restore #1 ·/)).toBeVisible();
+  await button(page, 'Cancel').click();
+  await expect(rich).toContainText('Pending');
+  await button(page, 'Restore selected').click();
+  await button(page, 'Restore draft').click();
+  await expect(rich).toContainText('Original');
+  await action(page, 'File history');
+  await page.getByText(/before restore/).click();
+  await button(page, 'Full text').click();
+  await expect(page.locator('.q-dialog pre')).toHaveText('Pending');
+});

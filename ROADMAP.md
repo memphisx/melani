@@ -62,11 +62,11 @@ headings, lists, tables, images, links, Unicode and page breaks with sample
 documents. Check exported files in Word and LibreOffice.
 
 Local DOCX and ODT import previews Markdown and creates an independent
-copy with its own history. Reimport creates another copy. A future review
-screen could compare that copy with an existing Markdown revision.
+copy with its own history. Reimport creates another copy. The import preview compares the conversion
+with the open draft or a saved Markdown revision.
 
-Add optional Git history and diff views for Markdown projects. Keep local
-recovery available without Git.
+Desktop history optionally compares local Git commits, saved revisions and
+the current draft. Recovery remains available without Git.
 
 ## v0.6 · Presentations and distribution
 
