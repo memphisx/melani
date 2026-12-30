@@ -1,3 +1,4 @@
+import { discoverModels, type TestResult } from './discovery';
 import type { AgentProfile, AgentProvider } from './types';
 import { ClaudeCodeProvider } from './claude-code';
 import { HermesApiProvider, OllamaProvider } from './http-agents';
@@ -28,14 +29,8 @@ function runOnce(cmd: string, args: string[], env?: Record<string, string>): Pro
   });
 }
 
-export interface TestResult {
-  ok: boolean;
-  message: string;
-  models?: string[];
-}
-
 /** Checks that an agent profile is reachable, without sending any document content. */
-export async function testAgent(p: AgentProfile): Promise<TestResult> {
+export async function testAgent(p: AgentProfile, signal?: AbortSignal): Promise<TestResult> {
   try {
     switch (p.type) {
       case 'claude':
@@ -49,21 +44,9 @@ export async function testAgent(p: AgentProfile): Promise<TestResult> {
           ? { ok: true, message: `Found ${r.out.trim().split('\n')[0]} at ${bin}` }
           : { ok: false, message: r.out.trim().slice(0, 300) || `Exited with code ${r.code}` };
       }
-      case 'ollama': {
-        const res = await fetch(`${p.url.replace(/\/$/, '')}/api/tags`);
-        if (!res.ok) return { ok: false, message: `Server answered HTTP ${res.status}` };
-        const models = ((await res.json()) as { models: { name: string }[] }).models.map((m) => m.name);
-        return { ok: true, message: `Connected, ${models.length} model(s) available`, models };
-      }
-      case 'hermes-api': {
-        const res = await fetch(`${p.url.replace(/\/$/, '')}/models`, {
-          headers: p.apiKey ? { Authorization: `Bearer ${p.apiKey}` } : {},
-        });
-        if (!res.ok) return { ok: false, message: `Server answered HTTP ${res.status}` };
-        const j = (await res.json()) as { data?: { id: string }[] };
-        const models = (j.data ?? []).map((m) => m.id);
-        return { ok: true, message: `Connected, ${models.length} model(s) available`, models };
-      }
+      case 'ollama':
+      case 'hermes-api':
+        return discoverModels(p, signal);
     }
   } catch (e) {
     return { ok: false, message: (e as Error).message };

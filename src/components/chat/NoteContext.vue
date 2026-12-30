@@ -6,6 +6,9 @@
       <q-card-section>
         <div class="text-h6">Related notes for {{ chat.current?.name }}</div>
         <div class="text-caption mm-text-2">
+          <div v-if="chat.current">
+            {{ destination(chat.current) }}{{ chat.current.model ? ' · ' + chat.current.model : '' }}
+          </div>
           Selected notes include unsaved edits. Review the message before sending.
           The assistant may retain shared text in its session.
         </div>
@@ -32,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import { destination } from '@/services/agents/types';
 import { parentChoices } from '@/services/noteParents';
 import { computed, ref, watch } from 'vue';
 import { Notify } from 'quasar';

@@ -291,6 +291,19 @@ leave both names on disk. Check the folder before retrying.
 Browser and Android notes belong to the saved library copy. Separate imports
 with matching filenames stay independent. Library backups include parent choices within each group.
 
+### Choosing a desktop assistant model
+
+In **Settings → Assistants**, add or edit an Ollama or OpenAI-compatible
+profile. Enter the server address and choose **Test connection**. Melani
+requests the model list without sending a document or chat message. Choose
+a model or enter its ID manually. A warning means the server did not list
+that ID. Some servers allow models they do not advertise.
+
+Changing the address or API key clears the previous test. Test again to
+refresh the list. A **Local server** label describes the address Melani
+contacts. Check whether that server forwards requests before sharing
+private material.
+
 ### Sharing notes with an assistant
 
 On desktop, connect an assistant and type a message. Choose **Send with notes…**

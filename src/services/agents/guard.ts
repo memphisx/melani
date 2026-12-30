@@ -1,9 +1,9 @@
 import { Dialog } from 'quasar';
 import type { AgentProfile } from './types';
-import { profileLocality, typeInfo } from './types';
+import { destination, profileLocality, typeInfo } from './types';
 
 const where = (a: AgentProfile) =>
-  profileLocality(a) === 'local' ? 'stays on this machine' : `is sent to ${typeInfo(a.type).label} (“${a.name}”)`;
+  profileLocality(a) === 'local' ? 'goes to a local server that may forward requests' : `is sent to ${typeInfo(a.type).label} (“${a.name}”)`;
 
 const projectLabel = (project: string | null) =>
   project ? `“${project.split(/[\\/]/).pop()}”` : 'files opened outside a project';
@@ -20,7 +20,7 @@ export function askConnect(project: string | null, agents: AgentProfile[]): Prom
         type: 'radio',
         model: agents[0]?.id ?? '',
         items: agents.map((a) => ({
-          label: `${a.name} — ${typeInfo(a.type).label} · ${profileLocality(a) === 'local' ? 'local' : 'leaves this machine'}`,
+          label: `${a.name} — ${typeInfo(a.type).label} · ${destination(a)}`,
           value: a.id,
         })),
       },

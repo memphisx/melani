@@ -91,6 +91,21 @@ Writing tools include a navigable outline, word targets, reading statistics,
 focus and typewriter modes. History compares saved revisions with each other
 or the current draft. Android supports document and slide PDF printing.
 
+## Desktop writing assistants
+
+Melani already supports Ollama, OpenAI-compatible APIs, Claude Code and
+Hermes CLI. Keep AI optional and use the existing assistant settings, chat
+panel and project permissions.
+
+- **Setup and reliability** — Show the selected model in the assistant menu,
+  flag unlisted models without replacing custom IDs, explain connection
+  failures and surface errors during streaming. Show the model and destination
+  in the related-note preview.
+- **Next** — Let writers customise the existing chat suggestions and preview
+  prompts before sending.
+- **Later** — Offer a review-only workflow that enforces read-only tool access
+  across HTTP and CLI assistants. Verify parity before exposing the option.
+
 ## v1.0 · Release readiness
 
 Verify packaged applications across supported platforms, including accessibility,

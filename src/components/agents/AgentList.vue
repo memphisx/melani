@@ -20,7 +20,7 @@
             <div class="row no-wrap items-center">
               <q-icon :name="profileLocality(a) === 'local' ? 'computer' : 'public'" size="18px" class="q-mr-sm"
                 :color="profileLocality(a) === 'local' ? 'positive' : 'warning'">
-                <q-tooltip>{{ profileLocality(a) === 'local' ? 'Data stays on this machine' : 'Data leaves this machine' }}</q-tooltip>
+                <q-tooltip>{{ destination(a) }}</q-tooltip>
               </q-icon>
               <q-btn flat dense round size="sm" icon="edit" @click="editing = a" />
               <q-btn flat dense round size="sm" icon="delete_outline" @click="remove(a)" />
@@ -40,7 +40,7 @@
 import { computed, ref } from 'vue';
 import { useQuasar } from 'quasar';
 import AgentDialog from './AgentDialog.vue';
-import { AGENT_TYPES, newProfile, profileLocality, type AgentProfile, type AgentType } from '@/services/agents/types';
+import { destination, AGENT_TYPES, newProfile, profileLocality, type AgentProfile, type AgentType } from '@/services/agents/types';
 import { useSettingsStore } from '@/stores/settings';
 import { useChatStore } from '@/stores/chat';
 

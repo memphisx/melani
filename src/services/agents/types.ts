@@ -1,3 +1,5 @@
+import { validServer } from './discovery';
+
 export type AgentType = 'claude' | 'ollama' | 'hermes-cli' | 'hermes-api';
 
 /** A named, configured agent. Users may have several per type (work/personal, several servers…). */
@@ -46,12 +48,18 @@ export const AGENT_TYPES: AgentTypeInfo[] = [
 ];
 export const typeInfo = (t: AgentType) => AGENT_TYPES.find((x) => x.type === t)!;
 
-/** Data stays on this machine only for localhost endpoints; everything else leaves it. */
+// Only the configured endpoint is known. A local server may forward requests.
 export function profileLocality(p: AgentProfile): 'local' | 'cloud' {
   if (p.type === 'ollama' || p.type === 'hermes-api') {
-    return /^https?:\/\/(localhost|127\.|\[::1\])/i.test(p.url) ? 'local' : 'cloud';
+    const host = validServer(p.url)?.hostname ?? '';
+    if (host === 'localhost' || host === '[::1]' || /^127(?:\.\d+){3}$/.test(host)) return 'local';
   }
   return 'cloud';
+}
+
+export function destination(p: AgentProfile) {
+  if (p.type === 'claude' || p.type === 'hermes-cli') return 'CLI may use remote services';
+  return profileLocality(p) === 'local' ? 'Local server' : 'Remote or unverified server';
 }
 
 export function newProfile(type: AgentType, name?: string): AgentProfile {

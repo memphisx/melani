@@ -5,7 +5,7 @@
     </q-item-section>
     <q-item-section>
       <q-item-label>{{ agent.name }}</q-item-label>
-      <q-item-label caption>{{ info.label }}</q-item-label>
+      <q-item-label caption>{{ info.label }}{{ agent.model ? ' · ' + agent.model : '' }}</q-item-label>
     </q-item-section>
     <q-item-section side>
       <q-icon :name="profileLocality(agent) === 'local' ? 'computer' : 'public'" size="16px"

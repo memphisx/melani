@@ -16,10 +16,10 @@
     </q-input>
 
     <template v-if="p.type === 'ollama' || p.type === 'hermes-api'">
-      <q-input v-model="p.url" dense outlined :label="p.type === 'ollama' ? 'Server URL' : 'API base URL'" />
+      <q-input v-model.trim="p.url" dense outlined :label="p.type === 'ollama' ? 'Server URL' : 'API base URL'" />
       <q-input v-if="p.type === 'hermes-api'" v-model="p.apiKey" dense outlined type="password" autocomplete="off" label="API key"
         hint="Kept in memory until you close or reload the app" />
-      <q-select v-model="p.model" dense outlined label="Model" :options="models" use-input
+      <q-select v-model="p.model" dense outlined label="Model" :hint="modelHint" :options="models" use-input
         new-value-mode="add-unique" fill-input hide-selected input-debounce="0" @new-value="(v, done) => done(v)" />
     </template>
 
@@ -27,7 +27,7 @@
       <q-btn icon="network_check" label="Test connection" :loading="testing" @click="test" />
       <q-chip v-if="locality" dense square :icon="locality === 'local' ? 'computer' : 'public'"
         :color="locality === 'local' ? 'positive' : 'warning'" text-color="black">
-        {{ locality === 'local' ? 'Data stays on this machine' : 'Data leaves this machine' }}
+        {{ destination(p) }}
       </q-chip>
     </div>
     <q-banner v-if="result" dense rounded :class="result.ok ? 'bg-positive text-white' : 'bg-negative text-white'" class="text-caption">
@@ -38,32 +38,29 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import type { AgentProfile } from '@/services/agents/types';
-import { profileLocality } from '@/services/agents/types';
-import { testAgent, type TestResult } from '@/services/agents/registry';
+import { destination, profileLocality } from '@/services/agents/types';
+import { useConnection } from '@/services/agents/connection';
+import { testAgent } from '@/services/agents/registry';
 import { host } from '@/boot/host';
 
 const p = defineModel<AgentProfile>({ required: true });
-const testing = ref(false);
-const result = ref<TestResult | null>(null);
-const models = ref<string[]>([]);
+const { testing, result, models, unlisted, test, reset } = useConnection(p, testAgent);
 const locality = computed(() => profileLocality(p.value));
-
-async function test() {
-  testing.value = true;
-  result.value = await testAgent(p.value);
-  if (result.value.models?.length) {
-    models.value = result.value.models;
-    if (!p.value.model) p.value.model = models.value[0]!;
-  }
-  testing.value = false;
-}
+const modelHint = computed(() => {
+  if (unlisted.value) return p.value.model
+    ? 'This model was not listed. Choose an available model or verify the ID.'
+    : 'Select a model from the list or enter its ID.';
+  if (!result.value) return 'Test the connection to list models. No document content is sent.';
+  return '';
+});
 
 async function detect() {
   const found = await host.call('process:which', { cmd: p.value.type === 'claude' ? 'claude' : 'hermes' });
-  result.value = found ? { ok: true, message: `Found ${found}` } : { ok: false, message: 'Not found on PATH' };
+  reset();
   if (found) p.value.binary = found;
+  result.value = found ? { ok: true, message: `Found ${found}` } : { ok: false, message: 'Not found on PATH' };
 }
 
 async function pickDir() {

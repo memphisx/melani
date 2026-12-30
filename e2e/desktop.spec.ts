@@ -90,7 +90,7 @@ test('assistant note preview is opt-in and can be cancelled without sending', as
       const prefix = stored.slice(0, stored.indexOf('{'));
       localStorage.setItem(key, prefix + JSON.stringify({
         onboarded: true, aiEnabled: true, enabledTypes: ['ollama'],
-        agents: [{ id: 'test', name: 'Test', enabled: true, type: 'ollama', url: '' }],
+        agents: [{ id: 'test', name: 'Test', enabled: true, type: 'ollama', url: 'http://127.0.0.1:11434', model: 'fixture-model' }],
         projectAgents: { __loose__: { allowed: ['test'], defaultId: 'test' } },
       }));
     });
@@ -102,6 +102,7 @@ test('assistant note preview is opt-in and can be cancelled without sending', as
     await message.fill('Review');
     await button('Send with notes…').click();
     const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Local server · fixture-model')).toBeVisible();
     await expect(dialog.getByText('story.private.md')).toBeVisible();
     await expect(button('Send with selected notes')).toBeDisabled();
     await dialog.getByRole('checkbox', { name: 'story.sources.md' }).click();

@@ -76,8 +76,9 @@ async function* ndjson(res: Response, sse = false): AsyncGenerator<unknown> {
   let buf = '';
   for (;;) {
     const { value, done } = await reader.read();
-    if (done) break;
-    buf += value;
+    if (done && !buf) break;
+    // Some servers close immediately after the final JSON record.
+    buf += done ? '\n' : value;
     let i: number;
     while ((i = buf.indexOf('\n')) >= 0) {
       let line = buf.slice(0, i).trim();
@@ -87,8 +88,15 @@ async function* ndjson(res: Response, sse = false): AsyncGenerator<unknown> {
         line = line.slice(5).trim();
         if (line === '[DONE]') return;
       }
-      if (line) yield JSON.parse(line);
+      if (!line) continue;
+      const record = JSON.parse(line);
+      if (record?.error) {
+        const reason = typeof record.error === 'string' ? record.error : record.error.message;
+        throw new Error(reason || 'The assistant server reported an error.');
+      }
+      yield record;
     }
+    if (done) break;
   }
 }
 
@@ -97,7 +105,7 @@ export class OllamaProvider extends ToolLoopProvider {
 
   protected async round(messages: Msg[], signal: AbortSignal, onText: (t: string) => void) {
     const s = this.profile();
-    const res = await fetch(`${s.url.replace(/\/$/, '')}/api/chat`, {
+    const res = await fetch(`${s.url.trim().replace(/\/+$/, '')}/api/chat`, {
       method: 'POST',
       signal,
       headers: { 'Content-Type': 'application/json' },
@@ -131,7 +139,7 @@ export class HermesApiProvider extends ToolLoopProvider {
 
   protected async round(messages: Msg[], signal: AbortSignal, onText: (t: string) => void) {
     const s = this.profile();
-    const res = await fetch(`${s.url.replace(/\/$/, '')}/chat/completions`, {
+    const res = await fetch(`${s.url.trim().replace(/\/+$/, '')}/chat/completions`, {
       method: 'POST',
       signal,
       headers: {
