@@ -16,7 +16,7 @@
         :disable="busy || !label.trim()" />
     </q-form>
     <q-btn flat dense no-caps class="mm-attach-quick" icon="attach_file" label="Attach quick note" :disable="busy" @click="pick" />
-    <EditorPopup v-model="picking" label="Attach quick note" target=".mm-attach-quick" :persistent="busy" @hide="available = []; chosen = null">
+    <EditorPopup v-model="picking" label="Attach quick note" target=".mm-attach-quick" :persistent="busy" @hide="clearPicker">
       <q-card style="width: 380px; max-width: min(100%, 95vw); overflow-wrap: anywhere">
         <q-card-section>
           <div class="text-h6">Attach to {{ baseName(parent) }}</div>
@@ -131,10 +131,17 @@ const destination = computed(() => {
   try { return baseName(notePath(props.parent, relation.value)); }
   catch { return ''; }
 });
+function clearPicker() {
+  // The previous close animation can finish after the picker reopens.
+  if (picking.value) return;
+  available.value = [];
+  chosen.value = null;
+}
 async function pick() {
   busy.value = true;
   try {
     available.value = await db.notes.toArray();
+    chosen.value = null;
     query.value = '';
     picking.value = true;
   } catch (error) { report(error); }
