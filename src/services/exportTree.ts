@@ -18,8 +18,8 @@ export function exportTree(markdown: string): Root {
   }
   function resolve(node: Nodes) {
     if (!('children' in node)) return;
+    node.children = node.children.filter(child => child.type !== 'footnoteDefinition');
     node.children.forEach((child, index) => {
-      if (child.type === 'footnoteDefinition') return;
       if (child.type === 'footnoteReference') {
         if (!order.has(child.identifier)) order.set(child.identifier, order.size + 1);
         node.children[index] = { type: 'text', value: '[' + order.get(child.identifier) + ']' };
@@ -35,12 +35,18 @@ export function exportTree(markdown: string): Root {
   }
   collect(root);
   resolve(root);
-  if (order.size) {
-    root.children.push({ type: 'heading', depth: 2, children: [{ type: 'text', value: 'Notes' }] });
-    for (const [id, number] of order) {
+  // Resolve nested references before splitting the shared numbering into sections.
+  for (const id of order.keys()) {
+    const note = notes.get(id);
+    if (note) resolve(note);
+  }
+  for (const title of ['Notes', 'Bibliography']) {
+    const section = [...order].filter(([id]) => id.startsWith('cite-') === (title === 'Bibliography'));
+    if (!section.length) continue;
+    root.children.push({ type: 'heading', depth: 2, children: [{ type: 'text', value: title }] });
+    for (const [id, number] of section) {
       const note = notes.get(id);
       if (!note) continue;
-      resolve(note);
       if (note.children[0]?.type !== 'paragraph') note.children.unshift({ type: 'paragraph', children: [] });
       const first = note.children[0];
       if (first?.type === 'paragraph') first.children.unshift({ type: 'text', value: '[' + number + '] ' });

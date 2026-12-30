@@ -95,3 +95,16 @@ it('retains table alignment in web, print and Office documents', async () => {
   const word = strFromU8(unzipSync(await toDocx(md, 'Test', 'A4'))['word/document.xml']!);
   expect(word).toContain('w:jc w:val="right"');
 });
+
+it('publishes each cited source once after ordinary notes in print, ODT and Word', async () => {
+  const md = 'A[^cite-1] B[^2] C[^cite-1]\n\n[^cite-1]: *Research*\n\n[^2]: Detail\n\n[^cite-3]: Unused';
+  const html = toHtml(md, 'Test', 'A4', false);
+  const odt = strFromU8(unzipSync(await toOdt(md, 'A4'))['content.xml']!);
+  const word = strFromU8(unzipSync(await toDocx(md, 'Test', 'A4'))['word/document.xml']!);
+  for (const output of [html, odt, word]) {
+    expect(output).toMatch(/Notes.*Detail.*Bibliography.*Research/s);
+    expect(output.match(/Research/g)).toHaveLength(1);
+    expect(output.match(/\[1\]/g)).toHaveLength(3);
+    expect(output).not.toContain('Unused');
+  }
+});

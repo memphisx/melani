@@ -3,6 +3,7 @@
 </template>
 
 <script setup lang="ts">
+import { referenceChanges } from "@/services/references";
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useSettingsStore } from '@/stores/settings';
 import { useQuasar } from 'quasar';
@@ -197,6 +198,14 @@ function insertBlock(text: string) {
 }
 
 const handle: EditorHandle = {
+  insertReference(label, body) {
+    if (!view) return false;
+    const at = view.state.selection.main.to;
+    const changes = referenceChanges(view.state.doc.toString(), at, label, body);
+    if (!changes) return false;
+    view.dispatch({ changes, selection: { anchor: at + changes[0]!.insert.length } });
+    return true;
+  },
   insertImage(md) {
     if (view) view.dispatch(view.state.replaceSelection(md));
   },

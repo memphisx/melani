@@ -260,7 +260,15 @@ See the [tested format matrix](docs/compatibility.md) for conversion limits.
 
 Use **Page layout** to choose paper size. Put `<!-- pagebreak -->` on its own
 line between paragraphs for a page break in printed and office documents.
-Markdown footnotes become numbered references with a Notes section at the end.
+Markdown footnotes become numbered references in document exports. Open
+**Writing tools → Footnotes and citations** to insert a note or citation at
+the caret, reuse an existing entry, or update its text everywhere it is
+referenced. Use Source view for multiline or nested definitions.
+
+Citations use ordinary Markdown footnotes with labels such as `[^cite-1]`.
+Enter the formatted bibliography entry yourself. Exports collect cited
+`cite-` entries under **Bibliography** and other referenced footnotes under
+**Notes**, with a shared numbering sequence in order of first appearance.
 In the browser or Android app, choose **Print / Save as PDF…** and select the
 PDF destination if your browser or operating system offers one. On Android the
 print preview works offline. Use embedded images and check paper size and

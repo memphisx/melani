@@ -22,6 +22,7 @@
             </div>
           </div>
         </q-expansion-item>
+        <ReferenceTools v-if="docs.active" />
         <q-input type="number" min="0" max="10000000" dense label="Word goal per document" :model-value="s.wordGoal || ''"
           hint="Applies to all documents. Clear to turn off." @update:model-value="goal" />
         <div v-if="s.wordGoal" class="q-my-md">
@@ -42,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import ReferenceTools from "./ReferenceTools.vue";
 import DocumentOutline from './DocumentOutline.vue';
 import EditorPopup from './EditorPopup.vue';
 import { computed, ref, watch } from 'vue';

@@ -114,8 +114,10 @@ Workspace replacement previews literal and regular-expression changes with
 case sensitivity, per-match selection and group undo. Document edits are
 staged in tabs. Quick notes use a separate transactional update.
 
-Next, add visual footnote, citation and bibliography management and EPUB
-export with configurable covers and tables of contents.
+Writing tools support inserting, editing and reusing Markdown footnotes and
+citations. Document exports group citations in a bibliography.
+
+Next, add EPUB export with configurable covers and tables of contents.
 
 ### Knowledge management
 

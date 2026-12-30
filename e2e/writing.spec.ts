@@ -318,3 +318,38 @@ test('workspace replacement keeps quick notes separate and supports undo', async
   await page.locator('aside .q-item').getByText('Cloudy', { exact: true }).click();
   await expect(page.getByLabel('Note text', { exact: true })).toHaveValue('Cloudy');
 });
+
+test('footnotes and citations survive rich editing and source reuse', async ({ page }) => {
+  await start(page, 'First claim');
+  async function open() {
+    await action(page, 'Writing tools');
+    await page.getByText('Footnotes and citations', { exact: true }).click();
+  }
+  const rich = page.locator('.ProseMirror');
+  await rich.locator('p').first().click();
+  await page.keyboard.press('End');
+  await open();
+  await page.getByText('New footnote', { exact: true }).click();
+  await page.getByRole('option', { name: 'New citation' }).click();
+  await page.getByLabel('Bibliography entry').fill('Author, 2026');
+  await button(page, 'Insert citation').click();
+  await expect(rich.locator('sup')).toHaveText('cite-1');
+  await expect(rich).toContainText('Author, 2026');
+  await page.getByRole('button', { name: /^View:/ }).click();
+  await page.getByText('Source', { exact: true }).last().click();
+  const source = page.locator('.cm-content');
+  await source.locator('.cm-line').first().click();
+  await page.keyboard.press('Home');
+  await open();
+  await page.getByText('New footnote', { exact: true }).click();
+  await page.getByRole('option', { name: /cite-1/ }).click();
+  await button(page, 'Reuse reference').click();
+  await expect(source).toContainText('[^cite-1]First claim[^cite-1]');
+  await open();
+  await page.getByText('New footnote', { exact: true }).click();
+  await page.getByRole('option', { name: /cite-1/ }).click();
+  await expect(page.getByText(/2 references · Bibliography/)).toBeVisible();
+  await page.getByLabel('Bibliography entry').fill('Updated source');
+  await button(page, 'Update text').click();
+  await expect(source).toContainText('[^cite-1]: Updated source');
+});

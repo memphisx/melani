@@ -10,7 +10,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useSettingsStore } from '@/stores/settings';
 import { documentStyle } from '@/services/documentStyle';
 import { PAPER } from '@/services/export';
-import { Editor, rootCtx, defaultValueCtx, editorViewOptionsCtx, editorViewCtx } from '@milkdown/kit/core';
+import { Editor, parserCtx, rootCtx, defaultValueCtx, editorViewOptionsCtx, editorViewCtx } from '@milkdown/kit/core';
 import {
   commonmark,
   toggleStrongCommand, toggleEmphasisCommand, toggleInlineCodeCommand, wrapInHeadingCommand,
@@ -198,6 +198,24 @@ function onScroll() {
 }
 
 const handle: EditorHandle = {
+  insertReference(label, body) {
+    if (!editor || props.readonly) return false;
+    return editor.action(ctx => {
+      const view = ctx.get(editorViewCtx);
+      const { schema, selection, tr } = view.state;
+      const type = schema.nodes.footnote_reference!;
+      const pos = selection.$to;
+      if (!pos.parent.canReplaceWith(pos.index(), pos.index(), type)) return false;
+      tr.insert(pos.pos, type.create({ label }));
+      if (body) {
+        const definition = ctx.get(parserCtx)('[^' + label + ']: ' + body)?.firstChild;
+        if (definition?.type.name !== 'footnote_definition') return false;
+        tr.insert(tr.doc.content.size, definition);
+      }
+      view.dispatch(tr);
+      return true;
+    });
+  },
   insertImage(md) {
     if (!editor || props.readonly) return;
     const item = documentImages(md)[0];
