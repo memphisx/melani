@@ -7,15 +7,18 @@
     <q-separator />
     <div class="col scroll q-pa-md">
       <q-file autofocus dense :model-value="file" :disable="busy" label="Open PDF or image" accept=".pdf,.png,.jpg,.jpeg,.webp" @update:model-value="load" />
-      <div v-if="!file" class="text-caption mm-text-2 q-mt-sm">Choose a PDF, PNG, JPEG or WebP up to 32 MiB. Text recognition runs locally in English.</div>
+      <div v-if="!file" class="text-caption mm-text-2 q-mt-sm">Choose a PDF, PNG, JPEG or WebP up to 32 MiB. Text recognition runs locally in English or Greek.</div>
       <div v-if="error" role="alert" class="text-negative q-my-sm">{{ error }}</div>
       <div v-if="busy" aria-live="polite" class="text-caption q-my-sm">{{ status }}<q-linear-progress indeterminate /></div>
+      <q-select v-if="bookmarks.length" dense :options="bookmarks" :model-value="null" label="Bookmarked pages" @update:model-value="show" />
       <div v-if="total" class="row no-wrap items-center q-my-sm">
         <q-btn dense round flat icon="chevron_left" aria-label="Previous page" :disable="busy || page === 1" @click="show(page-1)" />
         <q-input dense type="number" :min="1" :max="total" style="width:64px" v-model="pageInput" aria-label="Page number" :readonly="busy"
           @keydown.enter.prevent="go" @keydown.esc.stop="pageInput = String(page)" @blur="go" />
         <span class="text-caption q-ml-sm">of {{ total }}</span><q-btn dense round flat icon="chevron_right" aria-label="Next page" :disable="busy || page === total" @click="show(page+1)" />
         <q-space />
+        <q-btn dense flat round :icon="bookmark ? 'bookmark' : 'bookmark_border'" aria-label="Bookmark page" :aria-pressed="bookmark"
+          :disable="busy || !ready" @click="bookmark = !bookmark; queueSave()" />
         <q-btn dense round flat icon="zoom_out" aria-label="Zoom out" :disable="zoom <= 1" @click="zoom -= .5" />
         <q-btn dense round flat icon="zoom_in" aria-label="Zoom in" :disable="zoom >= 4" @click="zoom += .5" />
       </div>
@@ -31,8 +34,18 @@
         <div class="text-caption mm-text-2" aria-live="polite">{{ noteState }}</div>
         <q-btn flat dense no-caps label="All notes as Markdown" :disable="busy" @click="notesDraft" />
         <q-separator class="q-my-sm" />
-        <q-btn dense flat no-caps icon="text_snippet" class="mm-accent-text" label="Recognise English text" :disable="busy" @click="scan" />
-        <q-input v-model="text" type="textarea" @update:model-value="edited.set(page,String($event ?? ''))" label="Page text" :disable="busy" />
+        <q-select dense label="Recognition language" v-model="language" :disable="busy" :options="['English','Greek']" />
+        <q-btn dense flat no-caps icon="text_snippet" class="mm-accent-text" :label="'Recognise '+language+' text'" :disable="busy" @click="scan(false)" />
+        <q-btn v-if="total > 1" dense flat no-caps label="Recognise unedited pages" :disable="busy" @click="scan(true)" />
+        <q-btn v-if="batch" flat dense no-caps label="Stop after page" @click="cancel = true" />
+        <q-input ref="pageText" v-model="text" type="textarea" @update:model-value="edited.set(page,String($event ?? ''))" label="Page text" :disable="busy" />
+        <q-btn dense flat no-caps icon="highlight" label="Highlight selection" :disable="busy" @click="highlight" />
+        <div v-for="(item,i) in highlights" :key="i" class="q-my-sm">
+          <mark style="white-space:pre-wrap;overflow-wrap:anywhere">{{ item.quote }}</mark>
+          <q-input dense autogrow label="Highlight comment" :disable="busy" v-model="item.comment" @update:model-value="queueSave">
+            <template #append><q-btn flat round dense icon="delete_outline" aria-label="Remove highlight" @click="highlights.splice(i,1); queueSave()" /></template>
+          </q-input>
+        </div>
         <q-btn flat no-caps dense label="Open text as new draft" :disable="busy || !text.trim()" @click="draft(text)" />
         <div v-if="total > 1" class="row items-center">
           <q-checkbox dense label="Include page in draft" :model-value="included.has(page)" :disable="busy || (!text.trim() && !included.has(page))"
@@ -46,10 +59,10 @@
 </template>
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef, reactive } from 'vue';
-import { useQuasar } from 'quasar';
+import { useQuasar, type QInput } from 'quasar';
 import { db } from '@/services/db';
 import { useDocumentsStore } from '@/stores/documents';
-import { collectNotes, savePageNote } from '@/services/pageNotes';
+import { collectNotes, savePageNote, type PageNote } from '@/services/pageNotes';
 import type { openPdf } from '@/services/pdf';
 
 const emit = defineEmits<{close:[]}>();
@@ -61,16 +74,31 @@ const included = reactive(new Set<number>());
 const page = ref(1), total = ref(0), zoom = ref(1);
 const ready = ref(false), busy = ref(false), error = ref(''), status = ref('');
 const note = ref(''), noteState = ref(''), text = ref('');
-let key = '', previous = '', alive = true;
+const language = ref('English'), batch = ref(false), cancel = ref(false);
+const bookmark = ref(false), bookmarks = ref<number[]>([]);
+const highlights = ref<NonNullable<PageNote['highlights']>>([]);
+const pageText = ref<QInput>();
+let key = '', previous:PageNote, alive = true;
+function highlight() {
+  const field = pageText.value?.getNativeElement() as HTMLTextAreaElement;
+  const quote = field.value.slice(field.selectionStart,field.selectionEnd);
+  if (!quote.trim()) { error.value = 'Select a passage in Page text first.'; return; }
+  error.value = '';
+  highlights.value.push({quote,comment:''});
+  queueSave();
+}
 let task: ReturnType<typeof openPdf> | undefined;
 let saving = Promise.resolve();
 onBeforeUnmount(() => { alive = false; void task?.destroy(); });
 function queueSave() {
-  const entry = { file:key, page:page.value, text:note.value };
+  const entry:PageNote = { file:key, page:page.value, text:note.value, bookmark:bookmark.value,
+    highlights:highlights.value.map(h => ({...h})) };
   noteState.value = 'Saving…';
   saving = saving.then(async () => {
     await savePageNote(entry,previous);
-    previous = entry.text.trim() ? entry.text : '';
+    previous = entry.text.trim() || entry.bookmark || entry.highlights?.length ? entry : {...entry,text:''};
+    bookmarks.value = bookmarks.value.filter(n => n !== entry.page);
+    if (entry.bookmark) bookmarks.value = [...bookmarks.value,entry.page].sort((a,b) => a-b);
     if (note.value === entry.text) noteState.value = 'Saved locally';
   }).catch(e => {
     noteState.value = 'Note not saved';
@@ -91,7 +119,7 @@ function load(input:File) {
   void run('Opening file',async () => {
     if (!input || input.size > 32 * 1024 ** 2) throw new Error('Select a file up to 32 MiB.');
     ready.value = false; total.value = 0;
-    edited.clear(); included.clear();
+    edited.clear(); included.clear(); bookmarks.value = [];
     await task?.destroy(); task = undefined;
     file.value = input;
     const bytes = await input.arrayBuffer();
@@ -113,6 +141,7 @@ function load(input:File) {
         total.value = 1;
       } finally { image.close(); }
     }
+    bookmarks.value = (await db.pageNotes.where('file').equals(key).toArray()).filter(n => n.bookmark).map(n => n.page).sort((a,b)=>a-b);
     await draw(1);
   });
 }
@@ -124,8 +153,12 @@ async function draw(number:number) {
   text.value = task ? await (await import('@/services/pdf')).pageText(await task.promise,number,canvas.value!) : '';
   text.value = edited.get(number) ?? text.value;
   viewport.value?.scrollTo(0,0);
-  previous = note.value = (await db.pageNotes.get([key,number]))?.text ?? '';
-  noteState.value = previous ? 'Saved locally' : '';
+  const saved = await db.pageNotes.get([key,number]);
+  previous = saved ?? {file:key,page:number,text:''};
+  note.value = previous.text;
+  bookmark.value = !!previous.bookmark;
+  highlights.value = previous.highlights?.map(h => ({...h})) ?? [];
+  noteState.value = saved ? 'Saved locally' : '';
   ready.value = true;
 }
 function selectedDraft() {
@@ -151,14 +184,33 @@ function go() {
 function show(n:number) {
   if (Number.isInteger(n) && n >= 1 && n <= total.value && n !== page.value) void run('Loading page',() => draw(n));
 }
-function scan() {
-  void run('Loading English dictionary',async () => {
-    const { recognise } = await import('@/services/ocr');
+function scan(all:boolean) {
+  void run('Loading recognition language',async () => {
+    const { withOCR } = await import('@/services/ocr');
     if (!alive) return;
-    const result = await recognise(canvas.value!,message => status.value = message);
-    if (!result) throw new Error('No English text recognised.');
-    text.value = result;
-    edited.set(page.value,result);
+    batch.value = all;
+    cancel.value = false;
+    let current = page.value;
+    try {
+      await withOCR(language.value === 'Greek' ? 'ell' : 'eng',message => status.value = 'Page '+current+' · '+message,async read => {
+        const target = document.createElement('canvas');
+        const first = all ? 1 : page.value, last = all ? total.value : page.value;
+        let count = 0;
+        for (current=first; current<=last && alive && !cancel.value; current++) {
+          if (all && edited.has(current)) continue;
+          if (current !== page.value) await (await import('@/services/pdf')).pageText(await task!.promise,current,target);
+          if (!alive) return;
+          const result = await read(current === page.value ? canvas.value! : target);
+          if (!result) continue;
+          edited.set(current,result);
+          if (current === page.value) text.value = result;
+          if (all) included.add(current);
+          count++;
+        }
+        if (all && alive) $q.notify({message:'Recognised and selected '+count+' pages. Previously edited pages were skipped.'});
+        if (!all && !count) throw new Error('No text recognised.');
+      });
+    } finally { batch.value = false; }
   });
 }
 function draft(content:string) {

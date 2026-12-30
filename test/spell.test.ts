@@ -6,3 +6,9 @@ test('spelling skips metadata, code and math and keeps exact offsets', () => {
   expect(spelling(text,['Speling'])).toEqual([]);
   expect(suggestions('speling')).toContain('spelling');
 });
+test('mixed Greek and English preserve Unicode offsets and suggest accents', () => {
+  const greek = new Set(['καλημέρα','κόσμος']);
+  expect(spelling('Hello καλημέρα κοσμος',[],'auto',greek)).toEqual([{word:'κοσμος',start:15}]);
+  expect(suggestions('κοσμος',greek)).toContain('κόσμος');
+  expect(spelling('speling καλημέρα',[],'Ελληνικά',greek)).toEqual([]);
+});

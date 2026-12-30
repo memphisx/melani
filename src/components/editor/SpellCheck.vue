@@ -1,7 +1,8 @@
 <template>
-  <q-expansion-item dense label="Spelling · English (US)" header-class="q-px-none" @before-show="load">
+  <q-expansion-item dense :label="'Spelling · '+mode" header-class="q-px-none" @before-show="load">
+    <q-select dense v-model="mode" label="Spelling language" :options="['Automatic','English (US)','Ελληνικά']" />
     <div v-if="error" class="text-negative">{{ error }}</div>
-    <q-linear-progress v-else-if="!checker" indeterminate />
+    <q-linear-progress v-else-if="!checker || loading" indeterminate />
     <template v-else-if="issue">
       <div class="text-caption">Possible misspellings · {{ issues.length }}{{ issues.length === 100 ? '+' : '' }}</div>
       <div class="q-my-sm">{{ source.slice(Math.max(0,issue.start-32),issue.start) }}<strong class="text-negative">{{ issue.word }}</strong>{{ source.slice(issue.start+issue.word.length,issue.start+issue.word.length+32) }}</div>
@@ -22,6 +23,10 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useDocumentsStore } from '@/stores/documents';
+import { greekWords } from '@/services/greek';
+const mode = ref(localStorage.getItem('melani.spelling') ?? 'Automatic');
+const greek = shallowRef<Set<string>>();
+const loading = ref(false);
 const docs = useDocumentsStore();
 import { db } from '@/services/db';
 import { personalWords } from '@/services/personal';
@@ -33,10 +38,18 @@ async function load() {
   catch { error.value = 'Could not load the English dictionary.'; }
 }
 const source = computed(() => docs.active?.content ?? '');
-const issues = computed(() => checker.value?.spelling(source.value,personal.value) ?? []);
-watch([source,personal,() => docs.activeId], () => { index.value = 0; });
+watch(mode,v => localStorage.setItem('melani.spelling',v));
+watch([checker,mode,source],async () => {
+  if (!checker.value || mode.value === 'English (US)' || greek.value || loading.value || !/\p{Script=Greek}/u.test(source.value)) return;
+  loading.value = true;
+  try { greek.value = await greekWords(); }
+  catch { error.value = 'Could not load the Greek dictionary.'; }
+  finally { loading.value = false; }
+});
+const issues = computed(() => checker.value?.spelling(source.value,personal.value,mode.value,greek.value) ?? []);
+watch([source,personal,mode,() => docs.activeId], () => { index.value = 0; });
 const issue = computed(() => issues.value[index.value]);
-const options = computed(() => issue.value ? checker.value!.suggestions(issue.value.word) : []);
+const options = computed(() => issue.value ? checker.value!.suggestions(issue.value.word,greek.value) : []);
 async function save(words:string[]) {
   try {
     await db.transaction('rw',db.words,async () => {

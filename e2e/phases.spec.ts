@@ -80,7 +80,7 @@ test('local math, diagram and dictionary', async ({page}) => {
   await expect(page.locator('.mm-rendered .katex')).toBeVisible();
   await expect(page.getByAltText('Mermaid diagram')).toBeVisible();
   await command(page,'Writing tools');
-  await page.getByText('Spelling · English (US)').click();
+  await page.getByText('Spelling · Automatic').click();
   await button(page,'Add to dictionary').click();
   await expect(page.getByText(/Spelling check finished/)).toBeVisible();
 });
@@ -152,4 +152,12 @@ test('large reviews expose later changes and return to the previous group', asyn
   await expect(page.getByRole('group',{name:'Change 101 of 101'})).toBeVisible();
   await button(page,'Accept').click();
   await expect(page.getByRole('group',{name:'Change 1 of 100'})).toBeVisible();
+});
+
+test('mixed language spelling uses local Greek suggestions',async ({page}) => {
+  await start(page,'Hello καλημερα');
+  await command(page,'Writing tools');
+  await page.getByText('Spelling · Automatic').click();
+  await button(page,'καλημέρα').click();
+  await expect(page.locator('.ProseMirror')).toContainText('Hello καλημέρα');
 });
