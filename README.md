@@ -9,7 +9,7 @@
 
 Melani is a local-first writing app for desktop, browser and Android. Keep a journal, organise research beside a draft, compile a book or present a slide deck. Markdown is the working format. No account is required.
 
-[Writing tools](#writing-tools) · [Workspace](#workspace) · [Books](#publication-projects) · [Review](#document-review) · [Presentations](#presentations) · [Install](#run)
+[Writing tools](#writing-tools) · [Workspace](#workspace) · [Books](#publication-projects) · [PDF and scans](#pdf-and-scan-reader) · [Extensions](#extensions) · [Review](#document-review) · [Presentations](#presentations) · [Install](#run)
 
 ![Melani showing an island journal in page layout with the document outline pinned](docs/screenshots/writing.png)
 
@@ -19,7 +19,7 @@ Melani is a local-first writing app for desktop, browser and Android. Keep a jou
 
 Open the **Command palette** with F1 or Ctrl/Command+Shift+P to find an action or customise shortcuts.
 
-See the [product roadmap](ROADMAP.md) for planned features and milestones.
+See the [roadmap](ROADMAP.md), [format compatibility guide](docs/compatibility.md) and [release checklist](REVIEW.md).
 
 ## License
 
@@ -60,7 +60,7 @@ Open the production site over HTTPS or localhost. In **Browser library**, choose
 Use your browser’s install or Add to Home Screen command where available.
 Installation and offline storage are separate choices.
 
-Melani downloads the editor, icons, fonts, license and matching source archive.
+Melani downloads the editor, reader and OCR data, icons, fonts, notices and matching source archive.
 Documents remain in IndexedDB. **Remove offline app** removes Melani’s cached
 files and leaves the library intact. Keep separate backups because clearing
 site data or browser storage eviction can remove local work.
@@ -613,13 +613,12 @@ Writing tools → Spelling checks English (US) locally. Choose a suggestion, ign
 
 ## Library backup and restore
 
-Library backups exclude review discussions, accepted baselines, named checkpoints, branches, shortcut settings and the personal dictionary. Export review packages separately and save important branches as Markdown. Keep the project’s `book.yaml` with the chapter files.
-
+Library backups exclude review discussions, accepted baselines, named checkpoints, branches, page notes, command packs, shortcut settings and the personal dictionary. Export review packages separately and save important branches as Markdown. Keep the project’s `book.yaml` with the chapter files.
 
 In the browser or Android library, choose **Back up library** after saving your
 edits. Store the unencrypted JSON file somewhere private. It includes all saved
 documents, related notes and quick notes with their pins. The default backup excludes history
-and annotations. Select **Include version history and annotations** to preserve
+and assistant annotations. Select **Include version history and annotations** to preserve
 them for saved files. These larger backups contain full copies of earlier
 revisions, including deleted text and private comments. Keep them private.
 The restore preview shows the number of revisions and annotations. They are
@@ -701,10 +700,10 @@ To port to another host (e.g. KlainMainLang with a WebKit SPA), implement `HostB
 ## Desktop files and assistants
 - **Files**: open a file or a folder (explorer on the left, filtering, new file), tabs with unsaved markers, ⌘P quick-open, recent folders, reload or warn when a file changes on disk.
 - **Views**: Document (WYSIWYG), Side by side (editable source on the left, read-only preview on the right, synced scroll), Source.
-- **History** (IndexedDB): a version is recorded when a file is opened, saved, changed on disk, edited by an assistant or restored. Versions are stored as diff-match-patch patches with a full copy every 20 versions. History → diff/restore. *File → Recover deleted files* rewrites a deleted file from its last version. Settings → History & storage shows usage and can prune by age, clear a project or clear everything.
+- **History** (IndexedDB): a version is recorded when a file is opened, saved, changed on disk, edited by an assistant or restored. Versions are stored as diff-match-patch patches with a full copy every 20 versions. History → diff/restore. *File → Recover deleted files* rewrites a deleted file from its last version. Settings → History & storage shows usage and can prune automatic file history by age, project or across all projects. Review data and page notes are separate.
 - **Notes for the assistant**: select text, then *Note for assistant* (⇧⌘M). Notes are stored outside the .md file and anchored by quoted text plus surrounding context, so they survive edits. They are highlighted in both editors. *Preview note request* prepares an editable message.
 - **First run**: a setup wizard covers the theme (System, Light, or Dark in true AMOLED black), the default view, and whether to enable AI. If AI is on, it asks which assistant types to support and has you add named assistants. Run it again from Settings → General.
-- **AI is off by default.** While it is off, the assistant sidebar, notes and MCP are hidden and nothing is sent anywhere.
+- **AI is off by default.** While it is off, the assistant sidebar, assistant annotations and MCP are disabled. Quick notes, related notes and review comments work independently.
 - **Assistants are named profiles.** You can add several per type, for example *Claude — Personal* and *Claude — Work* (each with its own `CLAUDE_CONFIG_DIR`), or one Ollama server per machine. Manage them in Settings → Assistants. Each one has *Test connection* and shows whether its data stays on this machine or leaves it.
   - **Claude Code**: runs the local `claude` CLI with stream-json input and output, keeps one process per conversation, and uses the editor's MCP server. Melani disables Claude’s built-in `Edit` and `Write` tools. Review the CLI’s own permissions separately.
   - **Ollama**: `/api/chat` with streaming and tool calling. Tools run in-process.

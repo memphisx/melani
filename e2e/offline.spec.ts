@@ -24,6 +24,13 @@ test('offline editor cold starts, saves changes and removes only its own cache',
   await context.setOffline(true);
   const offline = await context.newPage();
   await offline.goto('/');
+  const resources = await offline.evaluate(async () => {
+    const training = await (await fetch('/assets/eng.traineddata')).arrayBuffer();
+    const response = await fetch('/source.zip');
+    return { bytes: training.byteLength, source: response.ok };
+  });
+  expect(resources.bytes).toBeGreaterThan(1000000);
+  expect(resources.source).toBe(true);
   await button(offline, 'New file').last().click();
   await offline.locator('.ProseMirror').click();
   await offline.keyboard.insertText('Written offline');

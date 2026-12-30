@@ -2,11 +2,20 @@
 
 Use this checklist for each release candidate. Melani retains the original app ID and IndexedDB name for compatibility. This review covers code, packaging and functional tests. It does not certify every platform or assistant.
 
+## Automated checks
+
+The test suite includes a migration from a populated version 4 database,
+a 500-chapter manuscript with cross-references, review exchange, local
+command packs, page notes, PDF extraction and offline English OCR. The
+browser install test loads the training data and source archive after
+disconnecting. The LibreOffice checks use generated documents and slides.
+See [compatibility](docs/compatibility.md) for what each check establishes.
+
 ## Release checks
 
 1. **Verify distribution.** The project and all three Etesian packages use AGPL-3.0-only. Check third-party notices and corresponding source before publishing. Browser builds include a source download. Verify the deployed archive matches each release and check GHCR package visibility. Test a clean install with a new contributor account and a clean hosted CI run with the automatic token.
 2. **Protect saved work.** Staged desktop writes, content checks and local draft recovery are implemented. A separate writer can still race the final check and replacement. Exercise network filesystems, disk-full errors, extended metadata, hard-link support and native quit with multiple dirty documents. Test note and history continuity across rename and first save.
-3. **Review data retention.** API keys are session-only. Project indexing captures unopened text and Markdown files for history. Verify indexing exclusions before opening sensitive projects. Review discussions and branches live separately from automatic file history. Drafts and browser documents persist independently of version history. Recovery is best effort and depends on local storage availability.
+3. **Review data retention.** API keys are session-only. Project indexing captures unopened text and Markdown files for history. Verify indexing exclusions before opening sensitive projects. Review discussions, branches and reader page notes live separately from automatic file history. Test their retention and export before clearing application data. Drafts and browser documents persist independently of version history. Recovery is best effort and depends on local storage availability.
 4. **Exercise packaged apps.** Verify first launch, file dialogs, Unicode paths, folder watching, external edits, PDF export, dropped images, assistant opt-in and uninstall on each target. Cross-building an architecture does not run it. Add signing and macOS notarization before public downloads. Verify icons and check existing desktop profiles on each platform.
 5. **Expand integration coverage.** Playwright runs the production SPA and unpackaged Electron build. It exercises real editor transitions, split preview, undo, CRLF, tables, fenced code, recovery, downloads, competing browser edits and a real file save with an external conflict. Tests also cover book compilation, keyboard bindings, review exchange, branch merging, math, diagrams and spelling. Native file selection is stubbed. Firefox and WebKit now cover selected editor and conversion flows. Check Safari, raw HTML, front matter, streaming cancellation and undo after assistant edits.
 

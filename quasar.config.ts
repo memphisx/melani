@@ -1,3 +1,4 @@
+import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -16,8 +17,9 @@ export default defineConfig(() => ({
         name: 'melani-offline-english',
         apply: 'build',
         buildStart() {
-          this.emitFile({ type:'asset', fileName:'assets/eng.traineddata.gz',
-            source:readFileSync('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz') });
+          // A .gz URL can be decoded by HTTP servers before the offline integrity check.
+          this.emitFile({ type:'asset', fileName:'assets/eng.traineddata',
+            source:gunzipSync(readFileSync('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz')) });
         },
       });
     },

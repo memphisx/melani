@@ -10,9 +10,15 @@ function add(path) {
 }
 for (const name of readdirSync('public')) if (name.endsWith('-LICENSE.txt')) add('public/' + name);
 for (const file of [
-  'LICENSE', 'README.md', 'ROADMAP.md', 'REVIEW.md', 'scripts/screenshots.mjs', 'docs/compatibility.md', 'docs/extensions.md', 'scripts/format-samples.mjs', 'scripts/check-formats.sh', '.nvmrc', 'package.json', 'package-lock.json', 'index.html',
+  'LICENSE', 'README.md', 'ROADMAP.md', 'REVIEW.md', 'docs/compatibility.md', 'docs/extensions.md',
+  '.nvmrc', 'package.json', 'package-lock.json', 'index.html', '.github/workflows/desktop.yml',
+  'vitest.config.ts', 'playwright.config.ts', 'playwright.compat.config.ts',
+  'scripts/screenshots.mjs', 'scripts/format-samples.mjs', 'scripts/check-formats.sh',
+  'scripts/assemble-release.sh', 'scripts/assemble-release.test.sh', 'scripts/package-mac.sh',
+  'scripts/package-mac.test.sh', 'scripts/release.mjs', 'scripts/release.test.mjs',
+  'scripts/verify-mac.sh', 'scripts/verify-package.sh',
   'quasar.config.ts', 'tsconfig.json', 'scripts/web-distribution.mjs', 'scripts/icons.mjs',
-  'scripts/offline-worker.js', 'scripts/melani-192.png', 'public/docx-LICENSE.txt', 'public/pptxgenjs-LICENSE.txt',
+  'scripts/offline-worker.js', 'scripts/melani-192.png',
   'Dockerfile', 'docker/nginx.conf', '.dockerignore', 'scripts/check-image.sh',
   'scripts/android.sh', 'android/AndroidManifest.xml', 'android/MainActivity.java',
 ]) add(file);
@@ -24,8 +30,12 @@ function includeSources(dir) {
     if (entry.isFile() && /\.(ts|vue|scss|css|json|png|webp|ico|icns|svg)$/.test(path)) add(path);
   }
 }
-for (const dir of ['docs/screenshots', 'src', 'src-shared', 'src-electron', 'public']) if (existsSync(dir)) includeSources(dir);
+for (const dir of ['docs/screenshots', 'test', 'e2e', 'src', 'src-shared', 'src-electron', 'public']) if (existsSync(dir)) includeSources(dir);
 files['source/.npmrc'] = strToU8('@etesian-design:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}\n');
+// The README ships inside source.zip. Fail packaging if an illustration goes missing.
+for (const [,path] of readFileSync('README.md','utf8').matchAll(/!\[[^\]]*\]\((docs\/screenshots\/[^)]+)\)/g)) {
+  if (!files['source/'+path]?.length) throw new Error('Missing README screenshot '+path);
+}
 copyFileSync('LICENSE', 'dist/spa/LICENSE.txt');
 writeFileSync('dist/spa/source.zip', zipSync(files));
 

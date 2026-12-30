@@ -42,6 +42,7 @@ for file in manifest.webmanifest melani-sw.js melani-192.png melani-512.png; do
 done
 verify_file LICENSE.txt LICENSE
 verify_file source.zip dist/spa/source.zip
+verify_file assets/eng.traineddata dist/spa/assets/eng.traineddata
 asset=$(grep -Eo '/assets/[^"]+\.js' dist/spa/index.html | head -1)
 test -n "$asset"
 verify_file "${asset#/}" "dist/spa$asset"
