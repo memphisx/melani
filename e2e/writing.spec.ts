@@ -151,3 +151,55 @@ test('custom document typography keeps the page and leaves Markdown unchanged', 
   await expect(page.locator('.mm-wysiwyg__page')).not.toHaveClass(/is-full/);
   await expect(page.locator('.ProseMirror p')).toHaveText('A short paragraph.');
 });
+
+test('table tools edit rows, columns and Markdown alignment without moving the header', async ({ page }) => {
+  await start(page, '| Port | Miles |\n| --- | --- |\n| East | 12 |\n| West | 24 |');
+  const table = page.locator('.ProseMirror table');
+  async function tools(text: string) {
+    await table.getByText(text, { exact: true }).click();
+    await button(page, 'Table').click();
+    await expect(page.getByLabel('Table tools', { exact: true })).toBeVisible();
+  }
+  await tools('Port');
+  await expect(button(page, 'Move row down')).toBeDisabled();
+  await expect(button(page, 'Delete row')).toBeDisabled();
+  await button(page, 'Close table tools').click();
+  await tools('West');
+  await button(page, 'Move row up').click();
+  await expect(table.locator('td')).toHaveText(['West', '24', 'East', '12']);
+  await tools('12');
+  await button(page, 'Move column left').click();
+  await expect(table.locator('th')).toHaveText(['Miles', 'Port']);
+  await tools('24');
+  await button(page, 'Align column right').click();
+  await expect(table.locator('th').first()).toHaveCSS('text-align', 'right');
+  await tools('East');
+  await button(page, 'Insert row below').click();
+  await expect(table.locator('tr')).toHaveCount(4);
+  await tools('East');
+  await button(page, 'Insert column after').click();
+  await expect(table.locator('th')).toHaveCount(3);
+  await table.locator('td').last().click();
+  await button(page, 'Table').click();
+  await button(page, 'Delete column').click();
+  await expect(table.locator('th')).toHaveCount(2);
+  await table.locator('td').last().click();
+  await button(page, 'Table').click();
+  await button(page, 'Delete row').click();
+  await expect(table.locator('tr')).toHaveCount(3);
+  await page.getByRole('button', { name: /^View:/ }).click();
+  await page.getByText('Source', { exact: true }).last().click();
+  await expect(page.locator('.cm-content')).toContainText(/Miles.*Port.*-+:.*24.*West.*12.*East/s);
+});
+
+test('phone table tools work from the folded formatting menu', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page, '| Port | Miles |\n| --- | --- |\n| East | 12 |');
+  const table = page.locator('.ProseMirror table');
+  await table.getByText('East').click();
+  await button(page, 'More tools').click();
+  await page.locator('.mm-overlay-menu').getByText('Table', { exact: true }).click();
+  await expect(button(page, 'Delete row')).toBeDisabled();
+  await button(page, 'Insert row below').click();
+  await expect(table.locator('tr')).toHaveCount(3);
+});

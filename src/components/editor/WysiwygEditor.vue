@@ -1,5 +1,6 @@
 <template>
   <div class="mm-wysiwyg fit scroll" :class="{ 'mm-typewriter': settings.s.typewriter && !readonly }" ref="scroller" @scroll="onScroll">
+    <TableTools v-if="!readonly" ref="tableTools" />
     <div ref="host" class="mm-wysiwyg__page" :class="{ 'is-full': settings.s.pageLayout === 'full' }" :style="pageStyle" />
   </div>
 </template>
@@ -16,7 +17,8 @@ import {
   turnIntoTextCommand, wrapInBulletListCommand, wrapInOrderedListCommand, wrapInBlockquoteCommand,
   createCodeBlockCommand, insertHrCommand, toggleLinkCommand, insertImageCommand,
 } from '@milkdown/kit/preset/commonmark';
-import { gfm, toggleStrikethroughCommand, insertTableCommand } from '@milkdown/kit/preset/gfm';
+import TableTools from './TableTools.vue';
+import { gfm, toggleStrikethroughCommand, insertTableCommand, addRowBeforeCommand, addRowAfterCommand } from '@milkdown/kit/preset/gfm';
 import { history, undoCommand, redoCommand } from '@milkdown/kit/plugin/history';
 import { listener, listenerConfigCtx, listenerCtx } from '@milkdown/kit/plugin/listener';
 import { clipboard } from '@milkdown/kit/plugin/clipboard';
@@ -54,6 +56,7 @@ const pageStyle = computed(() => {
   const ratio = parseFloat(p.h) / parseFloat(p.w);
   return { ...typography, width: `${p.px}px`, minHeight: `${Math.round(p.px * ratio)}px` };
 });
+const tableTools = ref<InstanceType<typeof TableTools>>();
 const host = ref<HTMLElement>();
 const scroller = ref<HTMLElement>();
 let editor: Editor | null = null;
@@ -209,7 +212,12 @@ const handle: EditorHandle = {
       case 'quote': return run(wrapInBlockquoteCommand.key);
       case 'codeBlock': return run(createCodeBlockCommand.key);
       case 'hr': return run(insertHrCommand.key);
-      case 'table': return run(insertTableCommand.key);
+      case 'table': {
+        const opened = editor.action(ctx => tableTools.value?.show(ctx.get(editorViewCtx),
+          before => run(before ? addRowBeforeCommand.key : addRowAfterCommand.key)));
+        if (!opened) return run(insertTableCommand.key);
+        return;
+      }
       case 'link': return run(toggleLinkCommand.key, { href: arg ?? 'https://' });
       case 'image': return run(insertImageCommand.key, { src: arg ?? '' });
       case 'undo': return run(undoCommand.key);

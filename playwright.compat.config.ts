@@ -11,5 +11,5 @@ export default defineConfig({
     { name: 'webkit', use: { browserName: 'webkit' } },
   ],
   testMatch: /(?:editor|slides|office|writing)\.spec\.ts$/,
-  grep: /Office export embeds|rich edits survive|related notes save|review a reimport|restoring a selected|heading preview creates|rename previews|document picker focuses/,
+  grep: /Office export embeds|rich edits survive|related notes save|review a reimport|restoring a selected|heading preview creates|rename previews|document picker focuses|table tools|pinned outline|custom document typography/,
 });

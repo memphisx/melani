@@ -82,3 +82,16 @@ it('applies body typography, spacing and page margins to HTML, ODT and DOCX', as
   for (const field of ['Georgia', 'w:val="26"', 'w:line="432"', 'w:after="180"']) expect(styles).toContain(field);
   expect(strFromU8(word['word/document.xml']!)).toContain('w:left="1417"');
 });
+
+it('retains table alignment in web, print and Office documents', async () => {
+  const md = '| Port | Distance |\n| :---: | ---: |\n| East | 12 |';
+  const html = toHtml(md, 'Test', 'A4', false);
+  expect(html).toContain('<th style="text-align:center">Port</th>');
+  expect(html).toContain('<td style="text-align:right">12</td>');
+  const odt = strFromU8(unzipSync(await toOdt(md, 'A4'))['content.xml']!);
+  expect(odt).toContain('Table_20_Heading_center');
+  expect(odt).toContain('Table_20_Contents_right');
+  expect(odt).toContain('fo:text-align="right"');
+  const word = strFromU8(unzipSync(await toDocx(md, 'Test', 'A4'))['word/document.xml']!);
+  expect(word).toContain('w:jc w:val="right"');
+});

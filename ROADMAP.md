@@ -104,10 +104,12 @@ Optional typography, page margins, line spacing and paragraph spacing apply
 to the document view and exports. Writing insights show sentence length,
 estimated English reading grade, repeated words and recent revision activity.
 
+Table tools insert, remove, reorder and align Markdown table rows and columns.
+Explore fixed widths and merging only with a format that can preserve them.
+
 Remaining work includes the following features.
 
-- Edit tables visually, including resizing, reordering and merging where the
-  format permits. Manage image assets, sizes, alignment and captions.
+- Manage image assets, sizes, alignment and captions.
 - Add case-sensitive and regular-expression replacement with a project preview.
 - Manage footnotes, citations and bibliographies. Export EPUB with configurable
   covers and tables of contents.

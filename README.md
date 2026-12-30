@@ -235,6 +235,18 @@ PDF destination if your browser or operating system offers one. On Android the
 print preview works offline. Use embedded images and check paper size and
 orientation before saving.
 
+## Editing tables
+
+In Document view, choose **Table** to insert a Markdown table. With the
+caret in a cell, the same action opens **Table tools**. On phones, look
+under **More tools**. Add, remove or move rows and columns, or align a
+column left, centre or right. The header stays at the top and the last
+body row and last column are protected. Use the editor's Undo to revert
+an edit. Alignment carries through to HTML, PDF, DOCX and ODT exports.
+
+Markdown pipe tables do not encode fixed column widths or merged cells.
+Melani keeps tables portable and lets the renderer size columns.
+
 ## Writing tools
 
 Open **Writing tools** from the toolbar or **More** menu. Select a heading

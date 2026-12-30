@@ -38,7 +38,7 @@ function html(n: Nodes): string {
     case 'break': return '<br>';
     case 'link': return `<a href="${esc(n.url)}">${kids()}</a>`;
     case 'image': return `<img src="${esc(n.url)}" alt="${esc(n.alt ?? '')}">`;
-    case 'table': return `<table>${n.children.map((r, i) => `<tr>${r.children.map((c) => `<${i ? 'td' : 'th'}>${c.children.map((x) => html(x as Nodes)).join('')}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>`;
+    case 'table': return `<table>${n.children.map((r, i) => `<tr>${r.children.map((c, j) => `<${i ? 'td' : 'th'}${n.align?.[j] ? ` style="text-align:${n.align[j]}"` : ''}>${c.children.map((x) => html(x as Nodes)).join('')}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>`;
     case 'footnoteDefinition': return '';
     case 'html': return pageBreak.test(n.value) ? '<div style="break-before:page"></div>' : esc(n.value);
     default: return kids();
@@ -96,7 +96,7 @@ function odtBlock(n: Nodes, ctx: Ctx): string {
     case 'table': {
       const cols = Math.max(...n.children.map((r) => r.children.length));
       return `<table:table table:style-name="T"><table:table-column table:number-columns-repeated="${cols}"/>${n.children.map((r, i) =>
-        `<table:table-row>${r.children.map((c) => `<table:table-cell table:style-name="TC" office:value-type="string"><text:p text:style-name="${i ? 'Table_20_Contents' : 'Table_20_Heading'}">${c.children.map((x) => odtInline(x as Nodes, ctx)).join('')}</text:p></table:table-cell>`).join('')}</table:table-row>`).join('')}</table:table>`;
+        `<table:table-row>${r.children.map((c, j) => `<table:table-cell table:style-name="TC" office:value-type="string"><text:p text:style-name="${i ? 'Table_20_Contents' : 'Table_20_Heading'}${n.align?.[j] ? '_' + n.align[j] : ''}">${c.children.map((x) => odtInline(x as Nodes, ctx)).join('')}</text:p></table:table-cell>`).join('')}</table:table-row>`).join('')}</table:table>`;
     }
     case 'html': return pageBreak.test(n.value) ? '<text:p text:style-name="PageBreak"/>' : `<text:p text:style-name="Text_20_body">${esc(n.value)}</text:p>`;
     default: return '';
@@ -150,6 +150,8 @@ ${head(1, '20pt')}${head(2, '16pt')}${head(3, '13pt')}${head(4, '11pt')}${head(5
 <style:style style:name="I" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
 <style:style style:name="S" style:family="text"><style:text-properties style:text-line-through-style="solid"/></style:style>
 <style:style style:name="C" style:family="text"><style:text-properties fo:font-family="'Liberation Mono', Menlo, monospace" fo:background-color="#f3f3f3"/></style:style>
+${['Table_20_Contents', 'Table_20_Heading'].flatMap(base => ['left', 'center', 'right'].map(align =>
+  `<style:style style:name="${base}_${align}" style:family="paragraph" style:parent-style-name="${base}"><style:paragraph-properties fo:text-align="${align}"/></style:style>`)).join('')}
 <style:style style:name="T" style:family="table"><style:table-properties table:align="left"/></style:style>
 <style:style style:name="TC" style:family="table-cell"><style:table-cell-properties fo:border="0.03cm solid #bbbbbb" fo:padding="0.1cm"/></style:style>
 <text:list-style style:name="LU">${listLevels(false)}</text:list-style><text:list-style style:name="LO">${listLevels(true)}</text:list-style>
