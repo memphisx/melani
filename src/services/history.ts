@@ -202,3 +202,22 @@ export async function clearAll() {
     await db.files.clear();
   });
 }
+
+// Count only user revisions in the last seven local calendar days.
+export async function writingActivity(path: string, today = new Date()) {
+  const file = await db.files.where('path').equals(path).first();
+  const start = new Date(today);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - 6);
+  const days = new Set<string>();
+  let revisions = 0;
+  if (file?.id) {
+    await db.versions.where('[fileId+ts]').between([file.id, start.getTime()], [file.id, today.getTime()], true, true)
+      .each(v => {
+        if (v.source !== 'user') return;
+        revisions++;
+        days.add(new Date(v.ts).toDateString());
+      });
+  }
+  return { revisions, days: days.size };
+}

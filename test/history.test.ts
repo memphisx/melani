@@ -1,10 +1,23 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearAll, latestContent, listDeleted, listVersions, markDeleted, pruneOlderThan, reconstruct, renamePath, renamePaths, snapshot } from '@/services/history';
+import { writingActivity, clearAll, latestContent, listDeleted, listVersions, markDeleted, pruneOlderThan, reconstruct, renamePath, renamePaths, snapshot } from '@/services/history';
 import { db } from '@/services/db';
 
 describe('history', () => {
   beforeEach(() => clearAll());
+
+  it('counts user revisions across seven local dates without including imports or other files', async () => {
+    const today = new Date(2026, 3, 8, 15);
+    const path = '/p/week.md';
+    for (const [i, day] of [1, 2, 8, 8].entries()) {
+      const id = await snapshot(path, String(i), 'user');
+      await db.versions.update(id!, { ts: new Date(2026, 3, day).getTime() });
+    }
+    const other = await snapshot('/p/other.md', 'other', 'user');
+    const agent = await snapshot(path, 'assistant', 'agent');
+    for (const id of [other, agent]) await db.versions.update(id!, { ts: today.getTime() });
+    expect(await writingActivity(path, today)).toEqual({ days: 2, revisions: 3 });
+  });
 
   it('dedupes identical snapshots and stores patches', async () => {
     expect(await snapshot('/p/a.md', 'one', 'open', '/p')).not.toBeNull();

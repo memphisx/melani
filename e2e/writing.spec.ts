@@ -120,3 +120,34 @@ test('restoring a selected revision confirms the source and retains the unsaved 
   await button(page, 'Full text').click();
   await expect(page.locator('.q-dialog pre')).toHaveText('Pending');
 });
+
+test('pinned outline folds, moves and restores whole branches', async ({ page }) => {
+  await start(page, '# North\n\n## Harbour\n\nShips\n\n# South\n\nWind');
+  await action(page, 'Writing tools');
+  await button(page, 'Pin outline').click();
+  const panel = page.getByRole('navigation', { name: 'Document outline' });
+  await expect(button(page, 'Pin outline')).toBeHidden();
+  await panel.getByRole('button', { name: 'Toggle North', exact: true }).click();
+  await expect(panel.getByText('Harbour')).toBeHidden();
+  await expect(page.locator('.ProseMirror h2')).toHaveText('Harbour');
+  await panel.getByText('North', { exact: true }).dragTo(panel.getByText('South', { exact: true }));
+  await expect(page.locator('.ProseMirror h1')).toHaveText(['South', 'North']);
+  await expect(page.locator('.ProseMirror p')).toHaveText(['Wind', 'Ships']);
+  await button(page, 'Undo section move').click();
+  await expect(page.locator('.ProseMirror h1')).toHaveText(['North', 'South']);
+  await button(page, 'Unpin outline').click();
+  await expect(panel).toBeHidden();
+});
+
+test('custom document typography keeps the page and leaves Markdown unchanged', async ({ page }) => {
+  await start(page, '# Sample\n\nA short paragraph.');
+  await action(page, 'Settings');
+  await page.getByText('Editing', { exact: true }).first().click();
+  await page.getByText('Custom document style', { exact: true }).click();
+  await page.getByText('Arial', { exact: true }).click();
+  await page.getByRole('option', { name: 'Georgia' }).click();
+  await page.locator('.mm-settings').getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('.ProseMirror p')).toHaveCSS('font-family', /Georgia/);
+  await expect(page.locator('.mm-wysiwyg__page')).not.toHaveClass(/is-full/);
+  await expect(page.locator('.ProseMirror p')).toHaveText('A short paragraph.');
+});

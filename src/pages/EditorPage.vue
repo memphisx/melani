@@ -17,7 +17,12 @@
         </template>
       </q-banner>
 
-      <div class="col relative-position" @contextmenu="editorMenu">
+      <div class="col row no-wrap overflow-hidden">
+        <template v-if="doc && settings.s.outlinePinned && !ui.focusMode && $q.screen.width >= 900">
+          <DocumentOutline pinned style="width: min(240px, 28%)" @jump="jump" />
+          <q-separator vertical />
+        </template>
+        <div class="col relative-position" style="min-width:0" @contextmenu="editorMenu">
         <template v-if="!doc" />
         <template v-else-if="settings.s.viewMode === 'source'">
           <SourceEditor
@@ -68,6 +73,7 @@
           </template>
         </q-splitter>
         <DocPicker @close="closeDoc" />
+        </div>
       </div>
     </template>
 
@@ -108,6 +114,7 @@ import night from '@/assets/aegean-night.webp';
 import { browserMode } from '@/boot/host';
 import { computed, ref, watch, watchEffect } from 'vue';
 import { useQuasar } from 'quasar';
+import DocumentOutline from '@/components/editor/DocumentOutline.vue';
 import WritingTools from '@/components/editor/WritingTools.vue';
 import SourceEditor from '@/components/editor/SourceEditor.vue';
 import WysiwygEditor from '@/components/editor/WysiwygEditor.vue';

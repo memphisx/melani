@@ -63,11 +63,32 @@
             <q-list>
               <q-item>
                 <q-item-section>
-                  <q-item-label>Font size</q-item-label>
+                  <q-item-label>Editor font size</q-item-label>
                   <q-slider v-model="s.fontSize" :min="11" :max="24" :step="1" class="q-mt-sm" />
                 </q-item-section>
                 <q-item-section side class="mm-settings__value">{{ s.fontSize }} px</q-item-section>
               </q-item>
+              <q-item tag="label">
+                <q-item-section>
+                  <q-item-label>Custom document style</q-item-label>
+                  <q-item-label caption>Use these settings for all rich text views and document exports. Source view keeps the editor font size.</q-item-label>
+                </q-item-section>
+                <q-item-section side><q-toggle v-model="s.customStyle" aria-label="Custom document style" /></q-item-section>
+              </q-item>
+              <template v-if="s.customStyle">
+                <q-item>
+                  <q-item-section><q-select v-model="s.documentStyle.font" dense label="Body font" :options="fonts" /></q-item-section>
+                  <q-item-section side><q-btn dense label="Reset style" @click="s.documentStyle = defaultStyle()" /></q-item-section>
+                </q-item>
+                <q-item v-for="field in styleFields" :key="field.key">
+                  <q-item-section>
+                    <q-item-label>{{ field.label }}</q-item-label>
+                    <q-slider v-model="s.documentStyle[field.key]" :min="field.min" :max="field.max" :step="field.step"
+                      :aria-label="field.label" class="q-mt-sm" />
+                  </q-item-section>
+                  <q-item-section side class="mm-settings__value">{{ s.documentStyle[field.key] }} {{ field.unit }}</q-item-section>
+                </q-item>
+              </template>
               <q-item>
                 <q-item-section>
                   <q-item-label>Default view</q-item-label>
@@ -240,6 +261,7 @@ import { useWorkspaceStore } from '@/stores/workspace';
 import { useUiStore } from '@/stores/ui';
 import { useChatStore } from '@/stores/chat';
 import AgentTypesPicker from '@/components/agents/AgentTypesPicker.vue';
+import { fonts, defaultStyle } from '@/services/documentStyle';
 import AgentList from '@/components/agents/AgentList.vue';
 import ProjectConnections from '@/components/agents/ProjectConnections.vue';
 import { clearAll, clearProject, pruneOlderThan, storageUsage } from '@/services/history';
@@ -251,6 +273,12 @@ const settings = useSettingsStore();
 const ws = useWorkspaceStore();
 const s = settings.s;
 
+const styleFields = [
+  { key: 'size', label: 'Body size', min: 8, max: 20, step: 1, unit: 'pt' },
+  { key: 'margin', label: 'Page margins', min: 5, max: 35, step: 1, unit: 'mm' },
+  { key: 'line', label: 'Line spacing', min: 1, max: 2.5, step: 0.1, unit: '×' },
+  { key: 'gap', label: 'Paragraph spacing', min: 0, max: 24, step: 1, unit: 'pt' },
+] as const;
 const usage = ref({ usage: 0, quota: 0, files: 0, versions: 0 });
 const pct = computed(() => (usage.value.quota ? (usage.value.usage / usage.value.quota) * 100 : 0));
 const fmtBytes = format.humanStorageSize;

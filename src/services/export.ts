@@ -1,3 +1,4 @@
+import { documentStyle, type DocumentStyle } from './documentStyle';
 /**
  * Export a Markdown document as HTML (for PDF printing) or OpenDocument Text (.odt).
  * Both walk the same mdast tree (CommonMark + GFM), so they agree on what they support.
@@ -44,11 +45,13 @@ function html(n: Nodes): string {
   }
 }
 
-export function toHtml(md: string, title: string, paper: PaperSize, fullWidth: boolean): string {
+export function toHtml(md: string, title: string, paper: PaperSize, fullWidth: boolean, custom?: DocumentStyle): string {
+  const style = documentStyle(custom);
   const p = PAPER[paper];
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-@page { size: ${p.w} ${p.h}; margin: 2cm; }
+@page { size: ${p.w} ${p.h}; margin: ${style ? style.margin + 'mm' : '2cm'}; }
 body { font: 11pt/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #222; ${fullWidth ? '' : 'max-width: 100%;'} }
+${style ? `body { font: ${style.size}pt/${style.line} "${style.font}"; margin: 0; } p { margin: 0 0 ${style.gap}pt; }` : ''}
 h1 { font-size: 22pt; } h2 { font-size: 16pt; } h3 { font-size: 13pt; } h1, h2, h3 { page-break-after: avoid; }
 pre, code { font-family: Menlo, Consolas, monospace; font-size: 9.5pt; background: #f3f3f3; }
 pre { padding: 8px 10px; border-radius: 4px; white-space: pre-wrap; } code { padding: 1px 3px; } pre code { padding: 0; }
@@ -102,7 +105,9 @@ function odtBlock(n: Nodes, ctx: Ctx): string {
 
 const NS = 'xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.3"';
 
-export async function toOdt(md: string, paper: PaperSize): Promise<Uint8Array> {
+export async function toOdt(md: string, paper: PaperSize, custom?: DocumentStyle): Promise<Uint8Array> {
+  const style = documentStyle(custom);
+  const margin = (style?.margin ?? 20) / 10;
   const root = parse(md);
   const p = PAPER[paper];
   const frames = new Map<Nodes, string>();
@@ -111,7 +116,7 @@ export async function toOdt(md: string, paper: PaperSize): Promise<Uint8Array> {
   const pixels = 96 / 2.54;
   async function prepare(node: Nodes) {
     if (node.type === 'image') {
-      const image = await inlineImage(node.url, (parseFloat(p.w) - 4) * pixels, (parseFloat(p.h) - 4) * pixels);
+      const image = await inlineImage(node.url, (parseFloat(p.w) - 2 * margin) * pixels, (parseFloat(p.h) - 2 * margin) * pixels);
       if (!image) return;
       const path = 'Pictures/image-' + (frames.size + 1) + '.' + image.type;
       const { width, height } = image.transformation;
@@ -126,8 +131,8 @@ export async function toOdt(md: string, paper: PaperSize): Promise<Uint8Array> {
   await prepare(root);
   const head = (lvl: number, size: string) => `<style:style style:name="Heading_20_${lvl}" style:display-name="Heading ${lvl}" style:family="paragraph" style:default-outline-level="${lvl}"><style:paragraph-properties fo:margin-top="0.4cm" fo:margin-bottom="0.2cm" fo:keep-with-next="always"/><style:text-properties fo:font-size="${size}" fo:font-weight="bold"/></style:style>`;
   const styles = `<?xml version="1.0" encoding="UTF-8"?><office:document-styles ${NS}><office:styles>
-<style:default-style style:family="paragraph"><style:text-properties style:font-name="Liberation Sans" fo:font-family="'Liberation Sans', Arial, sans-serif" fo:font-size="11pt"/></style:default-style>
-<style:style style:name="Text_20_body" style:display-name="Text body" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0.25cm" fo:line-height="140%"/></style:style>
+<style:default-style style:family="paragraph"><style:text-properties style:font-name="${style?.font ?? 'Liberation Sans'}" fo:font-family="${style?.font ?? "'Liberation Sans', Arial, sans-serif"}" fo:font-size="${style?.size ?? 11}pt"/></style:default-style>
+<style:style style:name="Text_20_body" style:display-name="Text body" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="${style ? style.gap + 'pt' : '0.25cm'}" fo:line-height="${style ? Math.round(style.line * 100) : 140}%"/></style:style>
 ${head(1, '20pt')}${head(2, '16pt')}${head(3, '13pt')}${head(4, '11pt')}${head(5, '11pt')}${head(6, '11pt')}
 <style:style style:name="Code" style:family="paragraph"><style:paragraph-properties fo:background-color="#f3f3f3" fo:padding-left="0.2cm"/><style:text-properties fo:font-family="'Liberation Mono', Menlo, monospace" fo:font-size="9.5pt"/></style:style>
 <style:style style:name="Quote" style:family="paragraph"><style:paragraph-properties fo:margin-left="0.6cm" fo:margin-bottom="0.25cm" fo:border-left="0.06cm solid #cccccc" fo:padding-left="0.3cm"/><style:text-properties fo:color="#555555"/></style:style>
@@ -135,7 +140,7 @@ ${head(1, '20pt')}${head(2, '16pt')}${head(3, '13pt')}${head(4, '11pt')}${head(5
 <style:style style:name="HR" style:family="paragraph"><style:paragraph-properties fo:border-bottom="0.03cm solid #bbbbbb" fo:margin-bottom="0.3cm"/></style:style>
 <style:style style:name="Table_20_Contents" style:display-name="Table Contents" style:family="paragraph"/>
 <style:style style:name="Table_20_Heading" style:display-name="Table Heading" style:family="paragraph"><style:text-properties fo:font-weight="bold"/></style:style>
-</office:styles><office:automatic-styles><style:page-layout style:name="PL"><style:page-layout-properties fo:page-width="${p.w}" fo:page-height="${p.h}" fo:margin-top="2cm" fo:margin-bottom="2cm" fo:margin-left="2cm" fo:margin-right="2cm"/></style:page-layout></office:automatic-styles>
+</office:styles><office:automatic-styles><style:page-layout style:name="PL"><style:page-layout-properties fo:page-width="${p.w}" fo:page-height="${p.h}" fo:margin-top="${margin}cm" fo:margin-bottom="${margin}cm" fo:margin-left="${margin}cm" fo:margin-right="${margin}cm"/></style:page-layout></office:automatic-styles>
 <office:master-styles><style:master-page style:name="Standard" style:page-layout-name="PL"/></office:master-styles></office:document-styles>`;
   const listLevels = (ordered: boolean) => Array.from({ length: 6 }, (_, i) => ordered
     ? `<text:list-level-style-number text:level="${i + 1}" style:num-format="1" style:num-suffix="."><style:list-level-properties text:space-before="${i * 0.6}cm" text:min-label-width="0.6cm"/></text:list-level-style-number>`

@@ -239,6 +239,26 @@ orientation before saving.
 
 Open **Writing tools** from the toolbar or **More** menu. Select a heading
 in **Outline** to jump to it. In split view this moves the source caret.
+On wide screens, choose **Pin outline** to keep the navigator beside the
+editor. Collapse a heading to hide its children in the outline. Drag between
+sibling headings, use Alt with Up or Down, or open the heading menu to move a
+whole section. Its subheadings move with it. **Undo section move** restores
+the last move while the outline remains open and the text is unchanged.
+Headings inside lists and quotes remain navigation targets. Use the slide
+editor to reorder decks with speaker notes.
+
+**Writing insights** shows average sentence length and the six most frequent
+words of four or more characters appearing at least three times. The English
+reading grade is an Automated Readability Index estimate for Latin-script
+samples of at least 100 words. Treat it as an English-only estimate. Activity
+counts user revisions in local history over the last seven calendar days.
+
+In **Settings → Editing**, enable **Custom document style** for a shared body
+font, size, line spacing, paragraph spacing and page margins. These preferences
+apply across documents and HTML, PDF, DOCX and ODT exports. Narrow screens
+limit page padding to keep text readable. Font availability depends on the
+device. Source view, slides and Markdown files keep their own formatting.
+
 The word count includes headings and table text and excludes code blocks and
 link destinations. Reading time assumes 200 words a minute. Set a word goal
 to track progress against the same target in each document. Clear it to disable.

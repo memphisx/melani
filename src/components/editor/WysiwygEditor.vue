@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useSettingsStore } from '@/stores/settings';
+import { documentStyle } from '@/services/documentStyle';
 import { PAPER } from '@/services/export';
 import { Editor, rootCtx, defaultValueCtx, editorViewOptionsCtx, editorViewCtx } from '@milkdown/kit/core';
 import {
@@ -43,9 +44,15 @@ const settings = useSettingsStore();
 // Page view: a sheet the width of the chosen paper (at 96 dpi), at least one page tall. Full width: the window's width.
 const pageStyle = computed(() => {
   const p = PAPER[settings.s.paperSize];
-  if (settings.s.pageLayout === 'full') return { fontSize: props.fontSize + 'px' };
+  const style = documentStyle(settings.s.customStyle ? settings.s.documentStyle : undefined);
+  const typography = style ? {
+    fontSize: style.size + 'pt', fontFamily: style.font, lineHeight: style.line,
+    '--mm-paragraph-gap': style.gap + 'pt',
+    '--mm-page-margin': style.margin + 'mm',
+  } : { fontSize: props.fontSize + 'px' };
+  if (settings.s.pageLayout === 'full') return typography;
   const ratio = parseFloat(p.h) / parseFloat(p.w);
-  return { fontSize: props.fontSize + 'px', width: `${p.px}px`, minHeight: `${Math.round(p.px * ratio)}px` };
+  return { ...typography, width: `${p.px}px`, minHeight: `${Math.round(p.px * ratio)}px` };
 });
 const host = ref<HTMLElement>();
 const scroller = ref<HTMLElement>();
@@ -280,7 +287,7 @@ defineExpose({ ...handle, scrollToRatio, revealHeading });
     box-sizing: border-box;
     box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
     margin: 24px auto;
-    padding: 56px 72px;
+    padding: var(--mm-page-margin, 56px) min(var(--mm-page-margin, 72px), 15%);
     background: var(--hd-c-surface);
     color: var(--hd-c-fg);
     border-radius: $generic-border-radius;
@@ -299,7 +306,7 @@ defineExpose({ ...handle, scrollToRatio, revealHeading });
     h2 { font-size: 1.5em; font-weight: 600; line-height: 1.3; margin: 0.8em 0 0.5em; letter-spacing: normal; }
     h3 { font-size: 1.25em; font-weight: 600; line-height: 1.4; margin: 0.8em 0 0.4em; letter-spacing: normal; }
     h4, h5, h6 { font-size: 1em; font-weight: 600; margin: 0.8em 0 0.4em; letter-spacing: normal; }
-    p { margin: 0 0 0.8em; }
+    p { margin: 0 0 var(--mm-paragraph-gap, 0.8em); }
     a { color: var(--hd-c-link); }
     blockquote {
       margin: 0 0 0.8em;

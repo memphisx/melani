@@ -1,3 +1,4 @@
+import { documentStyle, type DocumentStyle } from './documentStyle';
 import {
   AlignmentType, BorderStyle, Document, ExternalHyperlink, HeadingLevel, ImageRun, LevelFormat, Packer,
   PageBreak, Paragraph, Tab, Table, TableCell, TableRow, TextRun, WidthType,
@@ -29,10 +30,11 @@ async function image(url: string, alt: string, width: number, height: number) {
   return new TextRun(/^data:/i.test(url) ? '[' + alt + ']' : '[' + alt + ': ' + url + ']');
 }
 
-export async function toDocx(markdown: string, title: string, paper: PaperSize) {
+export async function toDocx(markdown: string, title: string, paper: PaperSize, custom?: DocumentStyle) {
   const width = twips(parseFloat(PAPER[paper].w));
   const height = twips(parseFloat(PAPER[paper].h));
-  const margin = twips(2);
+  const style = documentStyle(custom);
+  const margin = twips((style?.margin ?? 20) / 10);
   const numbering: NumberingDefinition[] = [];
   const root = exportTree(markdown);
   const images = new Map<Nodes, ImageRun | TextRun>();
@@ -107,6 +109,10 @@ export async function toDocx(markdown: string, title: string, paper: PaperSize) 
   const children = blocks(root);
   const doc = new Document({
     title: xmlText(title), creator: 'Melani', numbering: { config: numbering },
+    ...(style ? { styles: { default: { document: {
+      run: { font: style.font, size: style.size * 2 },
+      paragraph: { spacing: { after: style.gap * 20, line: Math.round(style.line * 240) } },
+    } } } } : {}),
     sections: [{ properties: { page: { size: { width, height },
       margin: { top: margin, bottom: margin, left: margin, right: margin } } },
       children: children.length ? children : [new Paragraph('')] }],

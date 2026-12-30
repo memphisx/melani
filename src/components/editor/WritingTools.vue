@@ -10,6 +10,18 @@
       <div class="scroll q-pa-md">
         <div class="text-subtitle1">{{ stats.words }} words · {{ stats.minutes }} min read</div>
         <div class="text-caption mm-text-2">{{ stats.characters }} characters · {{ stats.paragraphs }} paragraphs</div>
+        <q-expansion-item v-model="expanded" dense label="Writing insights" header-class="q-px-none">
+          <div class="text-caption q-pb-sm">
+            <div>{{ insights.average }} words per sentence</div>
+            <div v-if="insights.grade">Estimated reading grade for English (ARI) · {{ insights.grade }}</div>
+            <div v-if="activity">{{ activity.revisions }} user revisions over {{ activity.days }} active days in the last week</div>
+            <div v-else-if="!docs.active?.path" class="mm-text-2">Save this document to start a revision history.</div>
+            <div v-if="insights.frequent.length" class="q-mt-xs text-weight-medium">Repeated words</div>
+            <div v-for="[word, count] in insights.frequent" :key="word" class="row no-wrap">
+              <span class="ellipsis col">{{ word }}</span><span>{{ count }}×</span>
+            </div>
+          </div>
+        </q-expansion-item>
         <q-input type="number" min="0" max="10000000" dense label="Word goal per document" :model-value="s.wordGoal || ''"
           hint="Applies to all documents. Clear to turn off." @update:model-value="goal" />
         <div v-if="s.wordGoal" class="q-my-md">
@@ -22,23 +34,18 @@
             @click="startFocus" />
         </div>
         <q-separator />
-        <div class="text-subtitle2 q-mt-md">Outline</div>
-        <p v-if="!stats.outline.length" class="text-caption mm-text-2">Add headings to navigate this document.</p>
-        <q-list>
-          <q-item v-for="(h, index) in stats.outline" :key="h.offset" clickable v-close-popup
-            :style="{ paddingLeft: (h.depth - 1) * 14 + 'px' }" @click="queueJump(h.offset, index)">
-            <q-item-section side class="mm-accent-text">H{{ h.depth }}</q-item-section>
-            <q-item-section>{{ h.label }}</q-item-section>
-          </q-item>
-        </q-list>
+        <DocumentOutline v-if="!s.outlinePinned || $q.screen.width < 900" @jump="queueJump" />
+        <q-toggle v-else v-model="s.outlinePinned" label="Pinned outline" />
       </div>
     </q-card>
   </EditorPopup>
 </template>
 
 <script setup lang="ts">
+import DocumentOutline from './DocumentOutline.vue';
 import EditorPopup from './EditorPopup.vue';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { writingActivity } from '@/services/history';
 import { useUiStore } from '@/stores/ui';
 import { useSettingsStore } from '@/stores/settings';
 import { useDocumentsStore } from '@/stores/documents';
@@ -48,6 +55,17 @@ const ui = useUiStore();
 const s = useSettingsStore().s;
 const docs = useDocumentsStore();
 const stats = computed(() => writingStats(ui.writingOpen ? docs.active?.content ?? '' : ''));
+const expanded = ref(false);
+const insights = computed(() => stats.value.insights());
+const activity = ref<Awaited<ReturnType<typeof writingActivity>>>();
+watch(() => expanded.value && ui.writingOpen && docs.active?.path, async (path, _, cleanup) => {
+  activity.value = undefined;
+  if (!path) return;
+  let current = true;
+  cleanup(() => { current = false; });
+  const result = await writingActivity(path).catch(() => undefined);
+  if (current) activity.value = result;
+});
 // Wait for Quasar to restore focus before moving the caret.
 let focusing = false;
 function startFocus() {

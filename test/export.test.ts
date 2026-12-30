@@ -68,3 +68,17 @@ it('keeps external image references readable and never embeds them as external r
   expect(xml).toContain('Cover: https://example.org/cover.png');
   expect(strFromU8(files['word/_rels/document.xml.rels']!)).not.toContain('cover.png');
 });
+
+it('applies body typography, spacing and page margins to HTML, ODT and DOCX', async () => {
+  const style = { font: 'Georgia', size: 13, line: 1.8, gap: 9, margin: 25 } as const;
+  const html = toHtml(MD, 'Report', 'A4', false, style);
+  expect(html).toContain('margin: 25mm');
+  expect(html).toContain('13pt/1.8 "Georgia"');
+  expect(html).toContain('margin: 0 0 9pt');
+  const odt = strFromU8(unzipSync(await toOdt(MD, 'A4', style))['styles.xml']!);
+  for (const field of ['Georgia', '13pt', '180%', '9pt', '2.5cm']) expect(odt).toContain(field);
+  const word = unzipSync(await toDocx(MD, 'Report', 'A4', style));
+  const styles = strFromU8(word['word/styles.xml']!);
+  for (const field of ['Georgia', 'w:val="26"', 'w:line="432"', 'w:after="180"']) expect(styles).toContain(field);
+  expect(strFromU8(word['word/document.xml']!)).toContain('w:left="1417"');
+});

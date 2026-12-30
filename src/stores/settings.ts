@@ -1,3 +1,4 @@
+import { defaultStyle, type DocumentStyle } from '@/services/documentStyle';
 import type { PaperSize } from '@/services/export';
 import { defineStore } from 'pinia';
 import { LocalStorage } from 'quasar';
@@ -27,6 +28,9 @@ export interface Settings {
   paperSize: PaperSize;
   dark: DarkMode;
   fontSize: number;
+  customStyle: boolean;
+  documentStyle: DocumentStyle;
+  outlinePinned: boolean;
   wordGoal: number;
   typewriter: boolean;
   /** master switch — AI is off until the user opts in */
@@ -58,6 +62,9 @@ const defaults = (): Settings => ({
   paperSize: 'A4',
   dark: 'auto',
   fontSize: 15,
+  customStyle: false,
+  documentStyle: defaultStyle(),
+  outlinePinned: false,
   wordGoal: 0,
   typewriter: false,
   aiEnabled: false,

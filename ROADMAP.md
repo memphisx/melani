@@ -99,14 +99,18 @@ Extend existing features where available.
 
 ### Writing and publishing
 
-- Extend the outline with persistent folding and drag-and-drop section ordering.
-- Add document typography, margins, line and paragraph spacing.
+The outline can be pinned beside the editor, folded and reordered by section.
+Optional typography, page margins, line spacing and paragraph spacing apply
+to the document view and exports. Writing insights show sentence length,
+estimated English reading grade, repeated words and recent revision activity.
+
+Remaining work includes the following features.
+
 - Edit tables visually, including resizing, reordering and merging where the
   format permits. Manage image assets, sizes, alignment and captions.
 - Add case-sensitive and regular-expression replacement with a project preview.
 - Manage footnotes, citations and bibliographies. Export EPUB with configurable
   covers and tables of contents.
-- Extend statistics with reading difficulty, word repetition and activity.
 
 ### Knowledge management
 
