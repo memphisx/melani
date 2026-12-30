@@ -2,6 +2,7 @@
 // Keep the archive scoped to build inputs. Never copy local npm credentials or .env files.
 import { existsSync, readFileSync, readdirSync, copyFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { posix } from 'node:path';
 import { zipSync, strToU8 } from 'fflate';
 
 const files = {};
@@ -10,10 +11,10 @@ function add(path) {
 }
 for (const name of readdirSync('public')) if (name.endsWith('-LICENSE.txt')) add('public/' + name);
 for (const file of [
-  'LICENSE', 'README.md', 'ROADMAP.md', 'REVIEW.md', 'docs/compatibility.md', 'docs/extensions.md',
+  'LICENSE', 'README.md', 'CONTRIBUTING.md', 'docs/guide.md', 'docs/assistants.md', 'docs/recovery.md', 'docs/shortcuts.md', 'ROADMAP.md', 'REVIEW.md', 'docs/compatibility.md', 'docs/extensions.md',
   '.nvmrc', 'package.json', 'package-lock.json', 'index.html', '.github/workflows/desktop.yml',
   'vitest.config.ts', 'playwright.config.ts', 'playwright.compat.config.ts',
-  'scripts/screenshots.mjs', 'scripts/format-samples.mjs', 'scripts/check-formats.sh',
+  'scripts/screenshots.mjs', 'scripts/smoke-package.mjs', 'scripts/format-samples.mjs', 'scripts/check-formats.sh',
   'scripts/assemble-release.sh', 'scripts/assemble-release.test.sh', 'scripts/package-mac.sh',
   'scripts/package-mac.test.sh', 'scripts/release.mjs', 'scripts/release.test.mjs',
   'scripts/verify-mac.sh', 'scripts/verify-package.sh',
@@ -32,9 +33,14 @@ function includeSources(dir) {
 }
 for (const dir of ['docs/screenshots', 'test', 'e2e', 'src', 'src-shared', 'src-electron', 'public']) if (existsSync(dir)) includeSources(dir);
 files['source/.npmrc'] = strToU8('@etesian-design:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}\n');
-// The README ships inside source.zip. Fail packaging if an illustration goes missing.
-for (const [,path] of readFileSync('README.md','utf8').matchAll(/!\[[^\]]*\]\((docs\/screenshots\/[^)]+)\)/g)) {
-  if (!files['source/'+path]?.length) throw new Error('Missing README screenshot '+path);
+// Readers should be able to follow relative documentation links offline.
+for (const [name,bytes] of Object.entries(files)) {
+  if (!name.endsWith('.md')) continue;
+  for (const [,link] of bytes.toString('utf8').matchAll(/\]\(([^)\s]+)\)/g)) {
+    if (/^(?:#|[a-z]+:)/i.test(link)) continue;
+    const path = posix.join(posix.dirname(name),link.split('#')[0]);
+    if (!files[path]?.length) throw new Error('Missing local link in '+name+' → '+link);
+  }
 }
 copyFileSync('LICENSE', 'dist/spa/LICENSE.txt');
 writeFileSync('dist/spa/source.zip', zipSync(files));

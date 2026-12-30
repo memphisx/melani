@@ -5,6 +5,8 @@
 
 # Melani
 
+[User guide](docs/guide.md) · [Shortcuts](docs/shortcuts.md) · [Assistants](docs/assistants.md) · [Recovery](docs/recovery.md) · [Contributing](CONTRIBUTING.md)
+
 **Write with clarity.**
 
 Melani is a local-first writing app for desktop, browser and Android. Keep a journal, organise research beside a draft, compile a book or present a slide deck. Markdown is the working format. No account is required.
@@ -72,13 +74,13 @@ The Android APK already bundles the editor and needs no offline setup.
 
 ## PDF and scan reader
 
-Press **F1 → PDF and scan reader**. Choose a PDF, PNG, JPEG or WebP up to 32 MiB. Use the page controls and zoom to read beside your draft. PDF.js extracts available page text. For scans, choose **Recognise English text** to run Tesseract locally on the current page. Recognition replaces the text box. Review the result for layout, columns and handwriting.
+Press **F1 → PDF and scan reader**. Choose a PDF, PNG, JPEG or WebP up to 32 MiB. Use the page controls and zoom to read beside your draft. PDF.js extracts available page text. For scans, select English or Greek and run local OCR on one or several pages. Recognition replaces the text box. Review the result for layout, columns and handwriting.
 
 Enter a page number and press Enter to jump. With the preview focused, use Page Up and Page Down to move between pages or Home and End to reach the first and last pages. Choose **Open text as new draft** for one page. For several pages, check **Include page in draft** on each one, then **Open selected pages**. Melani keeps your corrections when switching pages and combines selected text in page order with page breaks. Open a draft before closing the reader or changing files to keep your edits.
 
-**Page note** saves automatically on this device. Reopening the same bytes under a new filename retrieves the notes. Editing the PDF creates a different identity. Clear a note by deleting its text. **All notes as Markdown** creates a draft ordered by page. Save this draft for backup. Page notes are separate from library archives. Melani leaves the source file unchanged.
+**Page note** saves automatically on this device. Reopening the same bytes under a new filename retrieves the notes. Editing the PDF creates a different identity. Clear a note by deleting its text. **All notes as Markdown** creates a draft ordered by page. Save this draft for backup. Bookmark pages or select extracted text to comment on an excerpt. Detailed library backups include these annotations. Melani leaves the source file unchanged.
 
-The browser offline cache includes the reader, OCR engine and English data. Enable offline use while connected before taking the app offline.
+The browser offline cache includes the reader, OCR engine and English and Greek data. Enable offline use while connected before taking the app offline.
 
 ## Import Office files
 
@@ -555,6 +557,8 @@ private material.
 
 In an empty chat choose **Edit suggestions** to save one reusable prompt per line on this device. Suggestions and **Preview note request** append to the editable message. Review the text, model and destination before pressing Enter or Send. Suggestions persist in settings, so avoid putting confidential passages in them.
 
+See the [assistant guide](docs/assistants.md) for cancelling requests and undoing edits.
+
 **Read-only editor tools** applies to every assistant in this installation. Melani allows listing and reading permitted documents, selections, annotations and project filenames. It refuses document edits, annotation resolution and opening additional files through its HTTP model and MCP tool handlers. The setting does not sandbox external CLIs, limit their independent file access or prevent content from being sent to a selected provider.
 
 ### Sharing notes with an assistant
@@ -600,7 +604,7 @@ Choose **F1 → Manage extensions** to download an example, inspect templates an
 
 ## Document review
 
-Use F1 → Review to track net Markdown edits against a local accepted baseline. Saving writes the working text including pending edits. Accept updates the baseline and reject edits the working draft. Use **Previous changes** and **Next changes** to review edits in groups of 100. Select text for threaded comments, replies and resolution. Exchange opens a review JSON file as a separate draft. Packages contain both texts and discussions, including resolved comments. Save new drafts before closing.
+Use F1 → Review to track net Markdown edits against a local accepted baseline. Saving writes the working text including pending edits. Accept updates the baseline and reject edits the working draft. Use **Previous changes** and **Next changes** to review edits in groups of 100. Select text for threaded comments, replies and resolution. Exchange opens a review JSON file as a separate draft. Packages contain both texts, discussions including resolved comments, and recorded review decisions. Reviewer names are self-declared. Save new drafts before closing.
 
 ### Compare and merge
 
@@ -608,28 +612,19 @@ Workspace → Compare shows two Markdown texts and their differences. Create nam
 
 ## Local writing aids
 
-In the rich editor, use fenced `mermaid`, `latex` or `math` blocks, or single-line `$x^2$` and `$$x^2$$` expressions. Previews appear alongside editable Markdown. Use fences for complex TeX so Markdown formatting does not split the expression. Preview widgets are editor-only. Diagram configuration directives, HTML and external resources are restricted.
+In the rich editor, use fenced `mermaid`, `latex` or `math` blocks, or single-line `$x^2$` and `$$x^2$$` expressions. Previews appear alongside editable Markdown. Use fences for complex TeX so Markdown formatting does not split the expression. Document exports embed rendered diagrams and formulas as PNG images where rendering succeeds. Diagram configuration directives, HTML and external resources are restricted.
 
-Writing tools → Spelling checks English (US) locally. Choose a suggestion, ignore a word once or add it to your personal dictionary on this device. Checks skip front matter, links, code and dollar-delimited math. The bundled dictionary's notices are in public/dictionary-en-LICENSE.txt.
+Writing tools → Spelling checks US English and Greek locally with automatic or manual language selection. Choose a suggestion, ignore a word once or add it to your personal dictionary on this device. Checks skip front matter, links, code and dollar-delimited math. See the [English](public/dictionary-en-LICENSE.txt) and [Greek](public/dictionary-el-LICENSE.txt) dictionary notices.
 
 ## Library backup and restore
 
-Library backups exclude review discussions, accepted baselines, named checkpoints, branches, page notes, command packs, shortcut settings and the personal dictionary. Export review packages separately and save important branches as Markdown. Keep the project’s `book.yaml` with the chapter files.
+On Android and in the browser, save edits and choose **Back up library**. The default includes saved documents, related notes and quick notes. **Include version history and annotations** also preserves saved file history, assistant annotations, reviews, checkpoints, branches, reader annotations and personal words. Store the unencrypted JSON privately. It may contain deleted text.
 
-In the browser or Android library, choose **Back up library** after saving your
-edits. Store the unencrypted JSON file somewhere private. It includes all saved
-documents, related notes and quick notes with their pins. The default backup excludes history
-and assistant annotations. Select **Include version history and annotations** to preserve
-them for saved files. These larger backups contain full copies of earlier
-revisions, including deleted text and private comments. Keep them private.
-The restore preview shows the number of revisions and annotations. They are
-restored under new document IDs. Unsaved edits, drafts and settings stay on
-the device. Melani still reads both earlier backup formats.
+Use **Restore backup** to preview the archive and **Restore copies** to create separate documents. On desktop, copy project folders and export reviews separately. See [Backups and recovery](docs/recovery.md) for exclusions and troubleshooting.
 
-Choose **Restore backup** to preview filenames and excerpts, then **Restore copies**.
-Restoring adds a separate copy of every file, including names already present.
-It preserves related note groups and never replaces existing documents. On desktop,
-back up your Markdown folders directly.
+## Desktop updates
+
+In Settings → Setup & reset, use **Check now** or enable **Check on startup** to query GitHub for stable releases. Startup checks are off by default. Download and install updates manually.
 
 ## Android APK
 

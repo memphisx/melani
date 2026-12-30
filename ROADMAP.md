@@ -8,12 +8,12 @@ the main ideas without putting their research notes in the published files.
 ## Current capabilities
 
 The sections below describe the application by workflow. Release numbers
-are generated from commits. See the [user guide](README.md) for instructions
+are generated from commits. See the [user guide](docs/guide.md) for instructions
 and the [release checklist](REVIEW.md) for outstanding platform checks.
 
 ### Recovery and related notes
 
-Library backups support previews and restore. Related Markdown files open
+Library backups support previews and transactional restore. [Detailed backups](docs/recovery.md) preserve reviews, checkpoints, branches, history, reader annotations and personal words. Related Markdown files open
 beside the draft and have their own history. Selection annotations remain
 available for feedback about a passage.
 
@@ -145,7 +145,7 @@ notes are excluded by default.
 ### Editing and review
 
 Review tracks net changes against an accepted baseline. It supports
-threaded selection comments and portable review packages. Workspace →
+threaded selection comments, reviewer names, recorded decisions and portable review packages. Workspace →
 Compare offers named checkpoints, alternative text branches, document
 comparisons and three-way merges into a new draft. Desktop users can
 include local Git revisions.
@@ -162,11 +162,10 @@ against the [format matrix](docs/compatibility.md).
 ### Writing aids and extensions
 
 The command palette supports custom shortcuts. The rich editor previews
-Mermaid and LaTeX. Writing tools checks US English with a local personal
-dictionary.
+Mermaid and LaTeX. Document exports embed rendered previews as images. Spelling supports US English and Greek with automatic selection and a local personal dictionary.
 
-The PDF and scan reader provides local page notes, text extraction and
-English OCR. Local [command packs](docs/extensions.md) extend the palette
+The PDF and scan reader provides page notes, bookmarks, excerpt comments, text extraction and
+multi-page offline OCR in Greek and English. Local [command packs](docs/extensions.md) extend the palette
 with Markdown templates. Executable plugins and encrypted workspaces remain
 future options.
 

@@ -6,7 +6,8 @@ Use this checklist for each release candidate. Melani retains the original app I
 
 The test suite includes a migration from a populated version 4 database,
 a 500-chapter manuscript with cross-references, review exchange, local
-command packs, page notes, PDF extraction and offline English OCR. The
+command packs, backup rollback, reader annotations, PDF extraction and
+offline English and Greek OCR. The
 browser install test loads the training data and source archive after
 disconnecting. The LibreOffice checks use generated documents and slides.
 See [compatibility](docs/compatibility.md) for what each check establishes.
@@ -30,3 +31,7 @@ The explorer now skips symlinks and special entries. New assistant opens use the
 **Port the host first.** The local [KlainMainLang](https://github.com/memphisx/KlainMainLang) checkout at a56667ca describes embedding a built Quasar SPA via `klain:webview` and `embedDir`. Its README reports macOS and Windows verification and compile-only Linux coverage. First prove open, edit, save, reopen and persistence across restarts on all three engines. Verify a stable storage origin, clipboard, CodeMirror selection and Milkdown composition. Implement HostBridge request/response and event subscriptions against src-shared/host-api.ts, with a browser fallback for dropped files. Run shared contract tests against each adapter.
 
 Electron BrowserWindow, preload IPC, native dialogs, trash, custom image URLs and printToPDF require replacements. Prototype watching, subprocess streams and MCP transport separately before assuming Node library compatibility. Keep these optional. Embedding the Vue bundle preserves the existing UI as JavaScript. A full language rewrite would require separate work on the UI and editor dependencies. No cloud service or Klain runtime was added.
+
+## Native smoke tests
+
+Run the checks in [Contributing](CONTRIBUTING.md). Native package smoke tests use an isolated profile and exercise opening and saving a Unicode filename. Cross-built packages still require native testing. Rehearse [backup and recovery](docs/recovery.md) before upgrades.

@@ -49,3 +49,7 @@ samples in both applications for repair prompts, page breaks, image sizing
 and text clipping. Confirm that only presenter.pptx has the private cue in
 the first slide's notes. Verify signed APK upgrades with existing data on a
 physical device and test packaged desktop builds on their target systems.
+
+## Visual content and scans
+
+Rendered formulas and Mermaid diagrams export as PNG images. Keep the Markdown for editing. English and Greek OCR run locally. Bookmarks and excerpt comments are stored separately from the source PDF. See [recovery](recovery.md).
