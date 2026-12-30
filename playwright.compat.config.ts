@@ -10,6 +10,6 @@ export default defineConfig({
     { name: 'firefox', use: { browserName: 'firefox' } },
     { name: 'webkit', use: { browserName: 'webkit' } },
   ],
-  testMatch: /(?:editor|slides|office|writing)\.spec\.ts$/,
-  grep: /wiki embeds|task board|document properties|EPUB exports|Office export embeds|rich edits survive|related notes save|review a reimport|restoring a selected|heading preview creates|rename previews|document picker focuses|table tools|pinned outline|custom document typography|document images embed|workspace replacement|footnotes and citations/,
+  testMatch: /(?:editor|slides|office|phases|writing)\.spec\.ts$/,
+  grep: /phases\.spec\.ts|wiki embeds|task board|document properties|EPUB exports|Office export embeds|rich edits survive|related notes save|review a reimport|restoring a selected|heading preview creates|rename previews|document picker focuses|table tools|pinned outline|custom document typography|document images embed|workspace replacement|footnotes and citations/,
 });
