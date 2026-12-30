@@ -150,7 +150,7 @@ rule in a normal document. Notes run to the next separator or the end of the fil
 Choose **Present** and navigate with the arrows or Page Up and Page Down.
 **Show notes** reveals notes on the same screen everyone sees. The Markdown
 source always includes notes. Document exports, slide PDFs and standard PPTX
-exports omit them. Choose **PowerPoint with speaker notes** to include them.
+exports omit them. Select **Include speaker notes** before choosing **PowerPoint (.pptx)** to include them for that export.
 
 **Export slides** offers editable PowerPoint files on desktop, browser and
 Android. Desktop can save slide PDFs directly. Browsers and Android use the print dialog.

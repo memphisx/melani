@@ -3,37 +3,55 @@
     The document picker (Etesian browser-frame tab picker / the N9 "open applications" view): page previews of every
     open document on the home surface. Pick one to switch, × to close it, or start a new document. Escape closes.
   -->
-  <div v-if="ui.pickerOpen" class="mm-picker" role="dialog" aria-label="Open documents" tabindex="-1" @keydown.esc="ui.pickerOpen = false">
-    <div class="mm-picker__grid">
-      <div v-for="d in docs.docs" :key="d.id" class="mm-picker__card" :class="{ 'is-on': d.id === docs.activeId }">
-        <button type="button" class="mm-picker__shot" :aria-label="`Go to ${d.name}`" @click="choose(d.id)">
-          <div class="mm-picker__page">
-            <div v-for="(l, i) in preview(d.content)" :key="i" :class="l.cls">{{ l.text }}</div>
-          </div>
-        </button>
-        <div class="mm-picker__cap">
-          <q-icon name="description" size="14px" />
-          <span>{{ docs.isDirty(d) ? '• ' : '' }}{{ d.name }}</span>
-          <button type="button" class="mm-picker__x" :aria-label="`Close ${d.name}`" @click="emit('close', d.id)">
-            <q-icon name="close" size="12px" />
-          </button>
-        </div>
+  <EditorPopup v-model="ui.pickerOpen" target=".mm-doccount" label="Open documents" maximized @show="focusPreview">
+    <div ref="picker" class="mm-picker" :class="{ 'mm-picker--compact': compact }">
+      <div class="row items-center q-mb-sm">
+        <span class="text-subtitle1">Open documents</span>
+        <q-space />
+        <q-btn flat round icon="close" aria-label="Dismiss document picker" @click="ui.pickerOpen = false" />
       </div>
-      <button type="button" class="mm-picker__card mm-picker__new" @click="newDoc">
-        <q-icon name="add" size="32px" /><span>New document</span>
-      </button>
+      <div class="mm-picker__grid">
+        <div v-for="d in docs.docs" :key="d.id" class="mm-picker__card" :class="{ 'is-on': d.id === docs.activeId }">
+          <button type="button" class="mm-picker__shot" :data-autofocus="d.id === docs.activeId || undefined" :aria-label="`Go to ${d.name}`" @click="choose(d.id)">
+            <div class="mm-picker__page">
+              <div v-for="(l, i) in preview(d.content)" :key="i" :class="l.cls">{{ l.text }}</div>
+            </div>
+          </button>
+          <div class="mm-picker__cap">
+            <q-icon name="description" size="14px" />
+            <span>{{ docs.isDirty(d) ? '• ' : '' }}{{ d.name }}</span>
+            <button type="button" class="mm-picker__x" :aria-label="`Close ${d.name}`" @click="emit('close', d.id)">
+              <q-icon name="close" size="12px" />
+            </button>
+          </div>
+        </div>
+        <button type="button" class="mm-picker__card mm-picker__new" @click="newDoc">
+          <q-icon name="add" size="32px" /><span>New document</span>
+        </button>
+      </div>
     </div>
-  </div>
+  </EditorPopup>
 </template>
 
 <script setup lang="ts">
-import { watch } from 'vue';
+import EditorPopup from './EditorPopup.vue';
+import { computed, ref, watch } from 'vue';
+import { useQuasar } from 'quasar';
 import { useDocumentsStore } from '@/stores/documents';
 import { useUiStore } from '@/stores/ui';
 
 const emit = defineEmits<{ close: [string] }>();
 const docs = useDocumentsStore();
 const ui = useUiStore();
+const $q = useQuasar();
+const compact = computed(() => $q.screen.lt.sm);
+const picker = ref<HTMLElement>();
+function focusPreview() {
+  const shot = picker.value?.querySelector<HTMLElement>('.is-on .mm-picker__shot');
+  shot?.focus();
+  shot?.scrollIntoView({ block: 'nearest' });
+}
+
 
 /** A light text preview of the first lines: headings bold, the rest plain. */
 function preview(md: string) {
@@ -62,7 +80,10 @@ watch(() => docs.docs.length, (n) => n === 0 && (ui.pickerOpen = false));
 
 <style lang="scss">
 .mm-picker {
-  position: absolute; inset: 0; z-index: 5; overflow: auto; padding: 16px;
+  width: 380px; max-width: 100%; max-height: 65vh; overflow: auto; padding: 16px;
+  &--compact { width: 100%; max-height: 100%; }
+  &--compact &__x { width: 44px; height: 44px; }
+  button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
   background: var(--hd-surface-home, #000); color: #fff; outline: none;
   &__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
   &__card { display: flex; flex-direction: column; gap: 6px; min-width: 0; }

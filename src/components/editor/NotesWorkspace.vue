@@ -33,7 +33,7 @@
         </aside>
         <q-separator v-if="!small" vertical />
         <section v-show="!small || !listing" class="col column no-wrap q-px-md" style="min-width: 0">
-          <q-toolbar class="q-px-none">
+          <q-toolbar class="q-px-none mm-capture-actions">
             <span class="col text-caption mm-text-2">{{ error ? 'Unsaved' : pending ? 'Saving…' : current ? 'Saved locally' : 'Quick capture' }}</span>
             <q-btn flat dense round icon="playlist_add" aria-label="Add task" :disable="blocked" @click="addTask">
               <q-tooltip>Add task</q-tooltip>
@@ -189,3 +189,9 @@ function remove() {
     });
 }
 </script>
+
+<style scoped lang="scss">
+@media (max-width: 599px) {
+  .mm-capture-actions .q-btn { min-width: 44px; min-height: 44px; }
+}
+</style>

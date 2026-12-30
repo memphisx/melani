@@ -1,6 +1,14 @@
 # Melani visual audit · 30 December 2026
 
-[Current screens](current/)
+[Original audit screenshots](current/)
+
+## Corrections since the audit
+
+- On desktop, the document picker, Writing tools and Attach quick note open as anchored Etesian-themed menus. Below 600 px they use dialogs. The document picker focuses the active preview and returns focus to the document count on Escape.
+- PowerPoint export starts with speaker notes excluded each time. The checkbox and scope summary share a menu with the export action. PDF remains separate. Compact screens give the menu the available width and the filename its own row.
+- Compact formatting, note and presentation controls have larger touch areas. Workspace and Writing tools no longer constrain maximized phone dialogs to a fraction of the screen height.
+
+The findings and screenshots below describe the original build. Suggested changes are review notes, not a specification for replacing the existing layout.
 
 ## Evidence and scope
 

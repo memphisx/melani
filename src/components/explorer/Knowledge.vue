@@ -1,6 +1,6 @@
 <template>
   <q-dialog v-model="opened" :maximized="$q.screen.lt.sm" @before-show="load">
-    <q-card class="column no-wrap" style="width: 880px; max-width: 100vw; height: 82vh">
+    <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : { width: '880px', maxWidth: '100vw', height: '82vh' }">
       <q-toolbar>
         <q-toolbar-title>Workspace</q-toolbar-title>
         <q-btn flat dense round icon="close" aria-label="Close workspace" v-close-popup />

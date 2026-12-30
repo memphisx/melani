@@ -54,7 +54,7 @@
 
     <!-- Document count: opens the document picker (page previews), the only way to the documents in a narrow window. -->
     <button type="button" class="mm-doccount" :aria-label="`${count} documents: show them as pages`" @click="emit('picker')">
-      {{ count }}
+      <span>{{ count }}</span>
       <q-tooltip>Open documents</q-tooltip>
     </button>
   </div>
@@ -128,8 +128,9 @@ const groups = computed<ToolGroup[]>(() => [
 ]);
 
 // ── fold whole groups, lowest priority first, until the rest fit ──
-const TOOL = 38, TEXT = 76, SEP = 9, FIXED = 12 + 38 + 46; // padding, ⋯, document count
-const groupWidth = (g: ToolGroup) => (g.id === 'style' ? TEXT : g.tools.length * TOOL) + SEP;
+const toolWidth = computed(() => $q.screen.lt.sm ? 44 : 38);
+const TEXT = 76, SEP = 9;
+const groupWidth = (g: ToolGroup) => (g.id === 'style' ? TEXT : g.tools.length * toolWidth.value) + SEP;
 const row = ref<HTMLElement>();
 const width = ref(1000);
 const foldedIds = computed(() => {
@@ -137,7 +138,8 @@ const foldedIds = computed(() => {
   const byPriority = [...groups.value].sort((a, b) => a.priority - b.priority);
   let used = groups.value.reduce((n, g) => n + groupWidth(g), 0);
   for (const g of byPriority) {
-    if (used + FIXED <= width.value) break;
+    // Reserve More tools and the document count. ResizeObserver excludes padding.
+    if (used + toolWidth.value + 44 <= width.value) break;
     out.add(g.id);
     used -= groupWidth(g);
   }
@@ -180,10 +182,16 @@ onBeforeUnmount(() => ro?.disconnect());
 }
 // The document count: an outlined squircle-ish square with the number, as mobile browsers.
 .mm-doccount {
-  flex: none; width: 26px; height: 26px; margin: 0 7px 0 9px; padding: 0;
-  border: 2px solid currentColor; border-radius: 8px; background: none; color: inherit; cursor: pointer;
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px;
+  padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
+  span { display: grid; place-items: center; min-width: 26px; height: 26px; border: 2px solid currentColor; border-radius: 8px; }
   font: 700 12px/1 var(--hd-font-family-base, inherit);
   &:hover { background: rgba(255, 255, 255, .12); }
+}
+@media (max-width: 599px) {
+  .mm-toolrow { height: 45px; }
+  .mm-tool.q-btn { height: 44px; }
+  .mm-tool.q-btn:not(.mm-tool--text) { width: 44px; min-width: 44px; }
 }
 .mm-menu-header { padding: 10px 16px 4px !important; font-weight: 700; font-size: 12px; }
 </style>

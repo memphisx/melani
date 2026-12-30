@@ -1,6 +1,7 @@
 <template>
-  <q-dialog v-model="ui.writingOpen" @hide="finishJump" :maximized="$q.screen.lt.sm">
-    <q-card class="column no-wrap" style="width: 530px; max-height: 90vh">
+  <EditorPopup v-model="ui.writingOpen" label="Writing tools" maximized @hide="finishJump"
+    target=".mm-winbar__actions [data-action=writing], .mm-winbar__actions [aria-label=More]">
+    <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : { width: '430px', maxWidth: '100%', maxHeight: '80vh' }">
       <q-toolbar>
         <q-toolbar-title>Writing tools</q-toolbar-title>
         <q-btn flat dense round icon="close" aria-label="Close writing tools" v-close-popup />
@@ -32,10 +33,11 @@
         </q-list>
       </div>
     </q-card>
-  </q-dialog>
+  </EditorPopup>
 </template>
 
 <script setup lang="ts">
+import EditorPopup from './EditorPopup.vue';
 import { computed } from 'vue';
 import { useUiStore } from '@/stores/ui';
 import { useSettingsStore } from '@/stores/settings';
@@ -46,7 +48,7 @@ const ui = useUiStore();
 const s = useSettingsStore().s;
 const docs = useDocumentsStore();
 const stats = computed(() => writingStats(ui.writingOpen ? docs.active?.content ?? '' : ''));
-// Wait for Quasar to release the modal focus trap before moving the caret.
+// Wait for Quasar to restore focus before moving the caret.
 let focusing = false;
 function startFocus() {
   focusing = true;

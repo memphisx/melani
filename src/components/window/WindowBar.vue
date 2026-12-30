@@ -50,7 +50,7 @@
       </q-menu>
       </q-btn>
       <q-btn
-        v-for="a in shown" :key="a.id" flat round dense :icon="a.icon" :aria-label="a.label" :disable="a.disable"
+        v-for="a in shown" :key="a.id" :data-action="a.id" flat round dense :icon="a.icon" :aria-label="a.label" :disable="a.disable"
         :class="{ 'mm-on': a.active }" @click="(e: Event) => a.run(e as MouseEvent)"
       >
         <q-tooltip>{{ a.label }}<template v-if="a.shortcut"> · {{ a.shortcut }}</template></q-tooltip>

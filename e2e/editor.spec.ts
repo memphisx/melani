@@ -239,7 +239,7 @@ test('attaching a quick note makes a separate related file and rejects duplicate
     await page.getByLabel('Search quick notes').fill('Original');
     await page.getByText('Sources', { exact: true }).click();
     await page.getByLabel('Relationship').fill('research');
-    await expect(page.getByRole('dialog').locator('pre')).toHaveText('Sources\nOriginal');
+    await expect(page.locator('.q-menu[aria-label="Attach quick note"] pre')).toHaveText('Sources\nOriginal');
     await button(page, 'Attach copy').click();
   };
   await attach();
@@ -304,4 +304,27 @@ test('browser print uses only the rendered document and cleans up after printing
   await page.getByRole('menuitem', { name: 'Print / Save as PDF…' }).click();
   await expect(page.locator('body')).toHaveAttribute('data-printed', 'Print this draft');
   await expect(page.locator('iframe[title="Print document"]')).toHaveCount(0);
+});
+
+test('document picker focuses the active preview and restores the count on Escape', async ({ page }) => {
+  await button(page, 'New file').last().click();
+  for (const width of [1280, 360, 320]) {
+    await page.setViewportSize({ width, height: 740 });
+    const count = page.locator('.mm-doccount');
+    await expect(count).toBeInViewport({ ratio: 0.95 });
+    if (width < 600) {
+      const targets = page.locator('.mm-toolrow button:visible');
+      expect(await targets.evaluateAll(els => els.every(el => el.getBoundingClientRect().width >= 44 && el.getBoundingClientRect().height >= 44))).toBe(true);
+    }
+    await count.click();
+    const picker = page.locator('.mm-picker');
+    await expect(picker.locator('.is-on .mm-picker__shot')).toBeFocused();
+    if (width > 600) expect((await picker.boundingBox())!.width).toBeLessThan(width / 2);
+    await page.keyboard.press('Escape');
+    await expect(picker).toBeHidden();
+    await expect(count).toBeFocused();
+    await count.click();
+    await button(page, 'Dismiss document picker').click();
+    await expect(picker).toBeHidden();
+  }
 });

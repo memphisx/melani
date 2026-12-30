@@ -11,10 +11,14 @@ async function action(page: Page, name: string) {
     await page.locator('.mm-overlay-menu').getByText(name, { exact: true }).click();
   }
 }
-async function exportDeck(page: Page, label: string) {
+async function exportDeck(page: Page, includeNotes = false) {
   await button(page, 'Export slides').click();
+  const checkbox = page.getByRole('checkbox', { name: 'Include speaker notes' });
+  await expect(checkbox).not.toBeChecked();
+  if (includeNotes) await checkbox.click();
+  await expect(page.getByText(includeNotes ? 'Slides and speaker notes' : 'Slides only', { exact: true })).toBeVisible();
   const download = page.waitForEvent('download');
-  await page.locator('.mm-overlay-menu').getByText(label, { exact: true }).click();
+  await page.locator('.mm-overlay-menu').getByText('PowerPoint (.pptx)', { exact: true }).click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/\.pptx$/);
   return readFile(await file.path());
@@ -46,9 +50,9 @@ test('presentation mode navigates and round trips selected speaker notes and emb
   await expect(page.getByLabel('Slide preview')).toContainText('End');
   await expect(page.getByLabel('Slide preview').locator('img')).toBeVisible();
   await button(page, 'Edit').click();
-  const publicFiles = unzipSync(await exportDeck(page, 'PowerPoint (.pptx)'));
+  const publicFiles = unzipSync(await exportDeck(page));
   expect(strFromU8(publicFiles['ppt/notesSlides/notesSlide1.xml']!)).not.toContain('Private cue');
-  const deck = await exportDeck(page, 'PowerPoint with speaker notes');
+  const deck = await exportDeck(page, true);
   await button(page, 'Close presentation').click();
   const picker = page.waitForEvent('filechooser');
   await action(page, 'Import file…');
@@ -77,4 +81,20 @@ test('mobile slide controls add a slide and edit a note', async ({ page }) => {
   await page.keyboard.insertText('Rehearse');
   await button(page, 'Preview').click();
   await expect(page.getByRole('dialog').getByText('Rehearse', { exact: true })).toBeVisible();
+});
+
+test('slide export fits compact screens and never remembers a private export', async ({ page }) => {
+  await action(page, 'New presentation');
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    await button(page, 'Export slides').click();
+    const menu = page.locator('.mm-overlay-menu');
+    const notes = menu.getByRole('checkbox', { name: 'Include speaker notes' });
+    await expect(notes).not.toBeChecked();
+    await notes.click();
+    await expect(menu.getByText('Slides and speaker notes')).toBeVisible();
+    expect(await menu.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+  }
 });

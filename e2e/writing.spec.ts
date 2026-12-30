@@ -23,11 +23,11 @@ async function start(page: Page, markdown: string) {
 test('writing tools navigate headings, track progress and centre the caret in both editors', async ({ page }) => {
   await start(page, '# Start\n\n' + 'Paragraph\n\n'.repeat(50) + '## Last heading');
   await action(page, 'Writing tools');
-  await expect(page.locator('.q-dialog--modal')).toContainText('53 words');
+  await expect(page.locator('.q-menu[aria-label="Writing tools"]')).toContainText('53 words');
   await page.getByLabel('Word goal per document').fill('60');
-  await expect(page.locator('.q-dialog--modal')).toContainText('7 words to go');
+  await expect(page.locator('.q-menu[aria-label="Writing tools"]')).toContainText('7 words to go');
   await page.getByText('Typewriter mode', { exact: true }).click();
-  await page.locator('.q-dialog--modal').getByText('Last heading').click();
+  await page.locator('.q-menu[aria-label="Writing tools"]').getByText('Last heading').click();
   await expect(page.locator('.ProseMirror h2')).toBeInViewport();
   await expect.poll(() => page.evaluate(() => window.getSelection()?.anchorNode?.textContent)).toBe('Last heading');
   await action(page, 'Writing tools');
@@ -39,7 +39,7 @@ test('writing tools navigate headings, track progress and centre the caret in bo
   await page.getByRole('button', { name: /^View:/ }).click();
   await page.getByText('Source', { exact: true }).last().click();
   await action(page, 'Writing tools');
-  await page.locator('.q-dialog--modal').getByText('Last heading').click();
+  await page.locator('.q-menu[aria-label="Writing tools"]').getByText('Last heading').click();
   await expect(page.locator('.cm-activeLine')).toContainText('Last heading');
   await expect.poll(() => page.locator('.cm-activeLine').evaluate(el => {
     const pane = el.closest('.cm-scroller')!.getBoundingClientRect();

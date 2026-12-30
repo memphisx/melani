@@ -12,9 +12,9 @@
       <q-btn flat round icon="add" color="primary" aria-label="Add related note" type="submit"
         :disable="busy || !label.trim()" />
     </q-form>
-    <q-btn flat dense no-caps icon="attach_file" label="Attach quick note" :disable="busy" @click="pick" />
-    <q-dialog v-model="picking" :persistent="busy" @hide="available = []; chosen = null">
-      <q-card style="width: 500px; max-width: 95vw">
+    <q-btn flat dense no-caps class="mm-attach-quick" icon="attach_file" label="Attach quick note" :disable="busy" @click="pick" />
+    <EditorPopup v-model="picking" label="Attach quick note" target=".mm-attach-quick" :persistent="busy" @hide="available = []; chosen = null">
+      <q-card style="width: 380px; max-width: min(100%, 95vw); overflow-wrap: anywhere">
         <q-card-section>
           <div class="text-h6">Attach to {{ baseName(parent) }}</div>
           <div class="text-caption mm-text-2">The original stays in Notes. Later edits to either copy are independent.</div>
@@ -44,7 +44,7 @@
           <q-btn v-if="chosen" color="primary" label="Attach copy" :loading="busy" :disable="!destination" @click="create(relation, chosen.content)" />
         </q-card-actions>
       </q-card>
-    </q-dialog>
+    </EditorPopup>
     <div v-if="!notes.length" class="q-pa-md mm-text-2">
       <template v-if="browserMode">Add a note or attach a copy from Notes.</template>
       <template v-else>Add a note here or create {{ baseName(parent).slice(0, -3) }}.research.md alongside this document.</template>
@@ -72,6 +72,7 @@
 </template>
 
 <script setup lang="ts">
+import EditorPopup from './EditorPopup.vue';
 import { computed, ref, watch } from 'vue';
 import { Notify } from 'quasar';
 import { browserMode, host } from '@/boot/host';

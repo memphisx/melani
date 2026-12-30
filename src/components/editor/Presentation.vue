@@ -1,25 +1,35 @@
 <template>
   <q-dialog v-model="opened" maximized @before-show="reset">
     <q-card v-if="docs.active" class="column no-wrap">
-      <q-toolbar class="q-px-sm">
-        <q-toolbar-title class="text-subtitle1 ellipsis">{{ docs.active.name }}</q-toolbar-title>
+      <q-toolbar class="q-px-sm deck-toolbar deck-header">
+        <q-toolbar-title class="text-subtitle1 ellipsis" :title="docs.active.name">{{ docs.active.name }}</q-toolbar-title>
         <template v-if="!presenting">
           <q-btn flat dense round icon="save" aria-label="Save deck" @click="docs.save()"><q-tooltip>Save Markdown</q-tooltip></q-btn>
           <q-btn flat dense round icon="add" aria-label="Add slide" @click="add"><q-tooltip>Add slide</q-tooltip></q-btn>
           <input ref="picker" hidden type="file" accept="image/png,image/jpeg,image/gif" @change="insertImage" />
           <q-btn flat dense round icon="add_photo_alternate" aria-label="Insert slide image" @click="picker?.click()"><q-tooltip>Insert slide image</q-tooltip></q-btn>
           <q-btn flat dense round icon="ios_share" aria-label="Export slides">
-            <q-menu class="mm-overlay-menu">
-              <q-list style="min-width: 240px">
-                <q-item clickable v-close-popup @click="emit('export', 'pptx', false)"><q-item-section>PowerPoint (.pptx)</q-item-section></q-item>
-                <q-item clickable v-close-popup @click="emit('export', 'pptx', true)"><q-item-section>PowerPoint with speaker notes</q-item-section></q-item>
+            <q-menu class="mm-overlay-menu deck-export" anchor="bottom right" self="top right" @before-show="includeNotes = false">
+              <q-list style="width: min(310px, calc(100vw - 24px)); max-width: 100%">
+                <q-item>
+                  <q-item-section>
+                    <q-checkbox v-model="includeNotes" label="Include speaker notes" />
+                  </q-item-section>
+                </q-item>
+                <q-item clickable v-close-popup @click="emit('export', 'pptx', includeNotes)">
+                  <q-item-section>
+                    <q-item-label>PowerPoint (.pptx)</q-item-label>
+                    <q-item-label caption aria-live="polite">{{ includeNotes ? 'Slides and speaker notes' : 'Slides only' }}</q-item-label>
+                  </q-item-section>
+                </q-item>
+                <q-separator />
                 <q-item clickable v-close-popup @click="emit('export', 'slidesPdf', false)">
                   <q-item-section>{{ browserMode ? 'Print slides / Save as PDF…' : 'Slide PDF (.pdf)' }}</q-item-section>
                 </q-item>
               </q-list>
             </q-menu>
           </q-btn>
-          <q-btn flat no-caps dense icon="slideshow" label="Present" @click="presenting = true" />
+          <q-btn flat no-caps dense icon="slideshow" aria-label="Present" :label="small ? undefined : 'Present'" @click="presenting = true" />
         </template>
         <q-btn v-else flat dense no-caps icon="edit" label="Edit" @click="presenting = false; showNotes = false" />
         <q-btn flat dense round icon="close" aria-label="Close presentation" v-close-popup />
@@ -58,7 +68,7 @@
         </section>
       </div>
       <q-separator />
-      <q-toolbar class="justify-center q-gutter-x-sm">
+      <q-toolbar class="justify-center q-gutter-x-sm deck-toolbar">
         <q-btn v-if="small && !presenting" flat dense no-caps :label="editing ? 'Preview' : 'Edit'" @click="editing = !editing" />
         <q-btn flat round dense icon="chevron_left" aria-label="Previous slide" :disable="!index" @click="move(-1)" />
         <span aria-live="polite">{{ index + 1 }} / {{ slides.length }}</span>
@@ -82,6 +92,7 @@ const docs = useDocumentsStore();
 const $q = useQuasar();
 const small = computed(() => $q.screen.width < 700);
 const source = ref<QInput>();
+const includeNotes = ref(false);
 const presenting = ref(false);
 const editing = ref(false);
 const showNotes = ref(false);
@@ -182,4 +193,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', keys));
 .deck-body { flex: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.22; }
 .deck-art { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .deck-art img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+</style>
+
+<style lang="scss">
+@media (max-width: 599px) {
+  .deck-export.q-menu {
+    left: 8px !important;
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px) !important;
+  }
+  .deck-export .q-list { width: 100% !important; }
+  .deck-header { flex-wrap: wrap; }
+  .deck-header .q-toolbar__title { flex: 1 0 100%; padding: 4px 8px 0; }
+  .deck-header .q-btn { margin-inline: auto; }
+  .deck-toolbar .q-btn { min-width: 44px; min-height: 44px; }
+}
 </style>
