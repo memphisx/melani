@@ -1,39 +1,98 @@
-import { db, type LibraryEntry, type QuickNote } from './db';
+import { hash, reconstruct } from './history';
+import { db, type AnnotationRecord, type VersionRecord, type LibraryEntry, type QuickNote } from './db';
 import { baseName } from './drop';
 import { folderPrefix } from './related';
 import { noteTitle } from './notes';
 
 const format = 'melani-library';
+type Revision = Pick<VersionRecord, 'ts' | 'source' | 'label' | 'hash'> & { content: string };
+type Comment = Omit<AnnotationRecord, 'id' | 'path'>;
+type Details = { revisions: Revision[]; annotations: Comment[] };
 type Entry = { name: string; content: string } & (
-  { group: number; pinned?: never } | { pinned: boolean; group?: never; day?: string }
+  { group: number; pinned?: never; details?: Details } | { pinned: boolean; group?: never; day?: string }
 );
 
-// The local parent directory is a private library ID. Export only the grouping.
-export async function backupLibrary() {
-  const groups = new Map<string, number>();
-  const [files, notes] = await db.transaction('r', db.library, db.notes, () =>
-    Promise.all([db.library.toArray(), db.notes.toArray()]));
-  const entries: Entry[] = files.map(({ path, content }) => {
-    const folder = folderPrefix(path);
-    if (!groups.has(folder)) groups.set(folder, groups.size);
-    return { group: groups.get(folder)!, name: baseName(path), content };
+function timestamp(t: number) {
+  return Number.isSafeInteger(t) && t >= 0 && t <= 8640000000000000;
+}
+
+// Explicit fields keep local IDs, project paths and import locations out of the archive.
+function comment(a: Comment): Comment {
+  if (!a || ![a.exact, a.prefix, a.suffix, a.note].every(v => typeof v === 'string') ||
+      !Number.isSafeInteger(a.start) || !Number.isSafeInteger(a.end) || a.start < 0 || a.end < a.start ||
+      !['open', 'resolved'].includes(a.status) || !timestamp(a.createdAt) || !timestamp(a.updatedAt)) {
+    throw new Error('Invalid annotation in backup.');
+  }
+  const { exact, prefix, suffix, start, end, note, status, createdAt, updatedAt } = a;
+  return { exact, prefix, suffix, start, end, note, status, createdAt, updatedAt };
+}
+
+function parseDetails(details: Details): Details {
+  if (!Array.isArray(details?.revisions) || !Array.isArray(details.annotations)) throw new Error('Missing backup details.');
+  const revisions = details.revisions.map(v => {
+    if (!v || !timestamp(v.ts) || typeof v.content !== 'string' || typeof v.hash !== 'string' ||
+        !['user', 'agent', 'external', 'restore', 'open'].includes(v.source) ||
+        (v.label !== undefined && typeof v.label !== 'string')) throw new Error('Invalid revision in backup.');
+    return { ts: v.ts, content: v.content, hash: v.hash, source: v.source, ...(v.label ? { label: v.label } : {}) };
   });
+  return { revisions, annotations: details.annotations.map(comment) };
+}
+
+async function detailsFor(path: string): Promise<Details> {
+  const annotations = (await db.annotations.where('path').equals(path).toArray()).map(comment);
+  const revisions: Revision[] = [];
+  const file = await db.files.where('path').equals(path).first();
+  if (file) {
+    // Primary key order preserves the save sequence even for identical timestamps.
+    for (const v of await db.versions.where('fileId').equals(file.id!).toArray()) {
+      const content = v.content ?? await reconstruct(v.id!);
+      if (content === null) throw new Error('Missing revision data for ' + baseName(path));
+      revisions.push({ ts: v.ts, source: v.source, hash: v.hash, content, ...(v.label ? { label: v.label } : {}) });
+    }
+  }
+  return { revisions, annotations };
+}
+
+// Run Web Crypto outside IndexedDB transactions so a slow digest cannot auto-commit a write.
+async function checkHistory(entries: Entry[]) {
+  for (const entry of entries) {
+    if (entry.pinned !== undefined) continue;
+    for (const v of entry.details?.revisions ?? []) {
+      if (await hash(v.content) !== v.hash) throw new Error('Damaged revision for ' + entry.name);
+    }
+  }
+}
+
+const tables = [db.library, db.notes, db.files, db.versions, db.annotations];
+export async function backupLibrary(includeDetails = false) {
+  const groups = new Map<string, number>();
+  const entries: Entry[] = [];
+  const notes = await db.transaction('r', tables, async () => {
+    for (const { path, content } of await db.library.toArray()) {
+      const folder = folderPrefix(path);
+      if (!groups.has(folder)) groups.set(folder, groups.size);
+      entries.push({ group: groups.get(folder)!, name: baseName(path), content,
+        ...(includeDetails ? { details: await detailsFor(path) } : {}) });
+    }
+    return db.notes.toArray();
+  });
+  if (includeDetails) await checkHistory(entries);
   for (const { id, content, pinned } of notes) {
     const daily = id.startsWith('daily:') ? { day: id.slice(6) } : {};
     entries.push({ name: noteTitle(content), content, pinned, ...daily });
   }
   if (!entries.length) throw new Error('There are no saved files to back up.');
-  return JSON.stringify({ format, version: notes.length ? 2 : 1, entries });
+  return JSON.stringify({ format, version: includeDetails ? 3 : notes.length ? 2 : 1, entries });
 }
 
 export function parseBackup(text: string): Entry[] {
   const data = JSON.parse(text);
-  if (data?.format !== format || ![1, 2].includes(data.version) || !Array.isArray(data.entries) || !data.entries.length) {
+  if (data?.format !== format || ![1, 2, 3].includes(data.version) || !Array.isArray(data.entries) || !data.entries.length) {
     throw new Error('Choose a Melani library backup.');
   }
   const seen = new Set<string>();
   return data.entries.map((entry: Entry) => {
-    if (data.version === 2 && typeof entry?.pinned === 'boolean' && entry.group === undefined && typeof entry.content === 'string') {
+    if (data.version >= 2 && typeof entry?.pinned === 'boolean' && entry.group === undefined && typeof entry.content === 'string') {
       const note = { name: noteTitle(entry.content), content: entry.content, pinned: entry.pinned };
       if (entry.day === undefined) return note;
       if (typeof entry.day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entry.day) ||
@@ -50,11 +109,14 @@ export function parseBackup(text: string): Entry[] {
     const key = entry.group + '/' + entry.name;
     if (seen.has(key)) throw new Error('Duplicate file in backup. No files were restored.');
     seen.add(key);
-    return { group: entry.group, name: entry.name, content: entry.content };
+    return { group: entry.group, name: entry.name, content: entry.content,
+      ...(data.version === 3 ? { details: parseDetails(entry.details!) } : {}) };
   });
 }
 
 export async function restoreLibrary(entries: Entry[]) {
+  await checkHistory(entries);
+  const metadata = new Map<string, Details>();
   const groups = new Map<number, string>();
   const updatedAt = Date.now();
   const copies: LibraryEntry[] = [];
@@ -67,10 +129,12 @@ export async function restoreLibrary(entries: Entry[]) {
       continue;
     }
     if (!groups.has(group)) groups.set(group, crypto.randomUUID());
-    copies.push({ path: 'browser/' + groups.get(group) + '/' + name, content, updatedAt });
+    const path = 'browser/' + groups.get(group) + '/' + name;
+    copies.push({ path, content, updatedAt });
+    if (entry.details) metadata.set(path, entry.details);
   }
   // An explicit transaction rolls back even the successful inserts on a failed bulkAdd.
-  await db.transaction('rw', db.library, db.notes, async () => {
+  await db.transaction('rw', tables, async () => {
     // Preserve an existing daily note. Additional copies are ordinary quick notes.
     const days = new Set(await db.notes.where('id').startsWith('daily:').primaryKeys());
     for (const note of notes) {
@@ -80,5 +144,15 @@ export async function restoreLibrary(entries: Entry[]) {
     }
     await db.notes.bulkAdd(notes);
     await db.library.bulkAdd(copies);
+    for (const [path, { revisions, annotations }] of metadata) {
+      await db.annotations.bulkAdd(annotations.map(a => ({ ...a, id: crypto.randomUUID(), path })));
+      const last = revisions.at(-1);
+      if (!last) continue;
+      const fileId = await db.files.add({ path, project: null, lastHash: last.hash, updatedAt: last.ts, deletedAt: null });
+      const lastVersionId = await db.versions.bulkAdd(revisions.map(v => ({
+        ...v, fileId, size: v.content.length, patch: null, baseId: null,
+      })));
+      await db.files.update(fileId, { lastVersionId });
+    }
   });
 }

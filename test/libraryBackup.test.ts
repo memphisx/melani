@@ -1,10 +1,13 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { snapshot, reconstruct, listVersions } from '@/services/history';
 import { db } from '@/services/db';
 import { backupLibrary, parseBackup, restoreLibrary } from '@/services/libraryBackup';
 import { relatedNotes } from '@/services/related';
 
-beforeEach(async () => { await db.library.clear(); });
+beforeEach(async () => {
+  await Promise.all([db.library.clear(), db.versions.clear(), db.files.clear(), db.annotations.clear(), db.notes.clear()]);
+});
 
 it('preserves note groups and same-name documents without exporting IDs or overwriting edits', async () => {
   const files = ['private/a.md', 'private/a.note.md', 'second/a.md'];
@@ -37,4 +40,62 @@ it('rejects malformed, unsupported, duplicate and nested entries', () => {
   for (const entries of [[entry, entry], [{ ...entry, name: '../a.md' }], [{ ...entry, content: null }]]) {
     expect(() => parseBackup(JSON.stringify({ format: 'melani-library', version: 1, entries }))).toThrow();
   }
+});
+
+async function historyFixture() {
+  const path = 'browser/private-id/draft.md';
+  await db.library.add({ path, content: 'Final', updatedAt: 1 });
+  await snapshot(path, 'Deleted text', 'open', null);
+  await snapshot(path, 'Final', 'user', null, 'Approved');
+  await db.annotations.add({
+    id: 'private-comment-id', path, exact: 'Final', prefix: '', suffix: '', start: 0, end: 5,
+    note: 'Private feedback', status: 'resolved', createdAt: 2, updatedAt: 3,
+  });
+  await db.notes.add({ id: 'note-original', content: 'Research', pinned: true, updatedAt: 4 });
+  return path;
+}
+
+it('keeps history private by default and restores patches and comments with fresh identities on request', async () => {
+  const original = await historyFixture();
+  expect(await backupLibrary()).not.toMatch(/Deleted text|Private feedback/);
+  const backup = await backupLibrary(true);
+  expect(backup).not.toMatch(/private-id|private-comment-id|note-original/);
+  await restoreLibrary(parseBackup(backup));
+  const copy = (await db.library.toArray()).find(f => f.path !== original)!;
+  const versions = await listVersions(copy.path);
+  expect(versions).toHaveLength(2);
+  expect(versions[0]?.label).toBe('Approved');
+  expect(await reconstruct(versions[1]!.id!)).toBe('Deleted text');
+  expect(await snapshot(copy.path, 'Final', 'open', null)).toBeNull();
+  const next = await snapshot(copy.path, 'Edited', 'user', null);
+  expect(await reconstruct(next!)).toBe('Edited');
+  expect(await listVersions(original)).toHaveLength(2);
+  const comments = await db.annotations.where('path').equals(copy.path).toArray();
+  expect(comments[0]).toMatchObject({ note: 'Private feedback', status: 'resolved', start: 0, end: 5 });
+  expect(comments[0]?.id).not.toBe('private-comment-id');
+  expect(await db.notes.count()).toBe(2);
+});
+
+it('rejects malformed annotations and damaged revisions before writing any copies', async () => {
+  await historyFixture();
+  const data = JSON.parse(await backupLibrary(true));
+  const details = data.entries[0].details;
+  details.annotations[0].start = -1;
+  expect(() => parseBackup(JSON.stringify(data))).toThrow(/annotation/);
+  details.annotations[0].start = 0;
+  details.revisions[0].content = 'Corrupted';
+  await expect(restoreLibrary(parseBackup(JSON.stringify(data)))).rejects.toThrow(/Damaged revision/);
+  expect(await db.library.count()).toBe(1);
+  expect(await db.notes.count()).toBe(1);
+});
+
+it('rolls back notes, annotations, files and history together on a late write failure', async () => {
+  await historyFixture();
+  const entries = parseBackup(await backupLibrary(true));
+  const write = vi.spyOn(db.versions, 'bulkAdd').mockRejectedValueOnce(new Error('Storage full'));
+  try {
+    await expect(restoreLibrary(entries)).rejects.toThrow(/Storage full/);
+    expect(await Promise.all([db.library.count(), db.notes.count(), db.annotations.count(), db.files.count(), db.versions.count()]))
+      .toEqual([1, 1, 1, 1, 2]);
+  } finally { write.mockRestore(); }
 });

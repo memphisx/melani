@@ -153,12 +153,14 @@ test('library backup previews conflicts and restores independent copies', async 
   await expect(page.locator('.ProseMirror')).toContainText('Καλημέρα');
   await button(page, 'Browser library').click();
   const ready = page.waitForEvent('download');
+  await page.getByText('Include version history and annotations').click();
   await button(page, 'Back up library').click();
   const file = await ready;
   const chooser = page.waitForEvent('filechooser');
   await button(page, 'Restore backup').click();
   await (await chooser).setFiles(await file.path());
   await expect(page.getByText('Same name')).toBeVisible();
+  await expect(page.getByText('1 saved revisions · 0 annotations')).toBeVisible();
   await expect(button(page, 'Open')).toHaveCount(1);
   await button(page, 'Restore copies').click();
   await expect(button(page, 'Open')).toHaveCount(2);

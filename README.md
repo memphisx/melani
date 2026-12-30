@@ -234,8 +234,13 @@ attachments only. It does not restrict an agent’s existing file or tool access
 
 In the browser or Android library, choose **Back up library** after saving your
 edits. Store the unencrypted JSON file somewhere private. It includes all saved
-documents, related notes and quick notes with their pins. Backups containing quick notes require a Notes-enabled version of Melani. Earlier v0.3 backups remain readable. Unsaved edits, drafts, annotations, version history
-and settings stay on the device.
+documents, related notes and quick notes with their pins. The default backup excludes history
+and annotations. Select **Include version history and annotations** to preserve
+them for saved files. These larger backups contain full copies of earlier
+revisions, including deleted text and private comments. Keep them private.
+The restore preview shows the number of revisions and annotations. They are
+restored under new document IDs. Unsaved edits, drafts and settings stay on
+the device. Melani still reads both earlier backup formats.
 
 Choose **Restore backup** to preview filenames and excerpts, then **Restore copies**.
 Restoring adds a separate copy of every file, including names already present.
