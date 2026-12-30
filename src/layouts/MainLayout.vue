@@ -55,13 +55,15 @@
     <div v-if="dragging" class="mm-dropzone" aria-hidden="true">
       <div class="mm-dropzone__card">
         <q-icon name="file_download" size="28px" />
-        <span>{{ browserMode ? 'Import Markdown or text files' : 'Markdown opens in a tab · other files are linked where you drop them' }}</span>
+        <span>{{ browserMode ? 'Import Markdown, text, DOCX or ODT files' : 'Markdown opens in a tab · Word and ODT open a preview · other files are linked' }}</span>
       </div>
     </div>
   </q-layout>
 </template>
 
 <script setup lang="ts">
+import { pickOffice } from '@/composables/office';
+import { db } from '@/services/db';
 import { browserMode } from '@/boot/host';
 import RelatedNotes from '@/components/editor/RelatedNotes.vue';
 import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue';
@@ -145,6 +147,7 @@ const actions = computed<WinAction[]>(() => [
   ...(browserMode && docs.active ? [{ id: 'download', icon: 'download', label: 'Download Markdown', run: () => docs.active && download(docs.active.name, docs.active.content) }] : []),
   { id: 'new', icon: 'add', label: 'New file', ...(browserMode ? {} : { shortcut: '⌘N' }), run: () => docs.newUntitled() },
   { id: 'open', icon: 'description', label: browserMode ? 'Import file…' : 'Open file…', shortcut: '⌘O', run: openFile },
+  ...(browserMode ? [] : [{ id: 'office', icon: 'file_open', label: 'Import Word or ODT…', run: pickOffice }]),
   { id: 'library', icon: browserMode ? 'library_books' : 'restore', label: browserMode ? libraryLabel : 'Recover drafts', run: () => (ui.libraryOpen = true) },
   { id: 'notes', icon: 'sticky_note_2', label: 'Notes', run: () => (notesOpen.value = true) },
   ...(browserMode ? [] : [{ id: 'folder', icon: 'folder_open', label: 'Open folder…', shortcut: '⇧⌘O', run: () => ws.openFolder() }]),
@@ -197,6 +200,11 @@ async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html') {
     const out = await host.call('dialog:saveAs', { defaultPath: `${dir}${base}.${kind}`, filters: [{ name: NAMES[kind], extensions: [kind] }] });
     if (!out) return;
     if (out === d.path || docs.get(out)) throw new Error('Choose a separate file to keep the open document intact.');
+    if (!browserMode && d.path) {
+      const source = (await db.files.where('path').equals(d.path).first())?.importedFrom;
+      const normal = (p: string) => p.replace(/\\/g, '/').normalize().toLowerCase();
+      if (source && normal(source) === normal(out)) throw new Error('Choose a new filename to keep the imported original intact.');
+    }
     const baseDir = dir ? { baseDir: dir.replace(/[\\/]$/, '') } : {};
     if (kind === 'docx' || kind === 'odt') {
       const data = kind === 'docx'

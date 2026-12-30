@@ -79,6 +79,7 @@
         <div class="mm-text-2">{{ browserMode ? 'Import a copy or start writing. Saves stay in ' + storageLabel + '.' : 'Open a file or a folder to get started.' }}</div>
         <div class="row justify-center q-gutter-sm">
           <q-btn color="primary" icon="description" :label="browserMode ? 'Import file' : 'Open file'"  @click="openFile" />
+          <q-btn v-if="!browserMode" icon="file_open" label="Import Word or ODT" @click="pickOffice" />
           <q-btn v-if="!browserMode" icon="folder_open" label="Open folder" @click="ws.openFolder()" />
           <q-btn :icon="browserMode ? 'library_books' : 'restore'" :label="browserMode ? libraryLabel : 'Recover drafts'" @click="ui.libraryOpen = true" />
           <q-btn icon="add" label="New file" @click="docs.newUntitled()" />
@@ -99,6 +100,7 @@
 </template>
 
 <script setup lang="ts">
+import { pickOffice } from '@/composables/office';
 import { androidMode, download, libraryLabel, storageLabel } from '@/services/browser';
 import day from '@/assets/aegean-day.webp';
 import night from '@/assets/aegean-night.webp';

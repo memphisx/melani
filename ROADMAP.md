@@ -62,11 +62,9 @@ The browser uses the print dialog for PDF where available. Add Android PDF suppo
 headings, lists, tables, images, links, Unicode and page breaks with sample
 documents. Check exported files in Word and LibreOffice.
 
-Import local DOCX and ODT documents as new Markdown copies, including from
-a Windows folder synced by OneDrive. Record an initial snapshot and subsequent
-edits in Melani history. Show conversion losses before accepting the import.
-Never autosave to the source or allow export over it. Reimport as a separate
-revision after review. Verify the source remains byte-for-byte unchanged.
+Local DOCX and ODT import previews Markdown and creates an independent
+copy with its own history. Reimport creates another copy. A future review
+screen could compare that copy with an existing Markdown revision.
 
 Add optional Git history and diff views for Markdown projects. Keep local
 recovery available without Git.

@@ -1,6 +1,7 @@
 import { Dialog, Notify } from 'quasar';
 import type { HostBridge, Req } from 'src-shared/host-api';
 import { db } from './db';
+import { officeFile } from './officeImport';
 import { baseName } from './drop';
 
 const android = (globalThis as typeof globalThis & {
@@ -35,8 +36,12 @@ export function download(name: string, content: string | Uint8Array) {
 }
 
 export async function importFile(file: File) {
+  if (officeFile.test(file.name)) {
+    const { importOffice } = await import('@/composables/office');
+    return importOffice(file);
+  }
   if (!/\.(md|mdx|markdown|txt)$/i.test(file.name)) {
-    Notify.create({ type: 'warning', message: 'Choose a Markdown or text file.' });
+    Notify.create({ type: 'warning', message: 'Choose a Markdown, text, DOCX or ODT file.' });
     return null;
   }
   try {
@@ -53,7 +58,7 @@ function pickFile() {
   return new Promise<string | null>((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.md,.mdx,.markdown,.txt';
+    input.accept = '.md,.mdx,.markdown,.txt,.docx,.odt';
     input.onchange = () => resolve(input.files?.[0] ? importFile(input.files[0]) : null);
     input.oncancel = () => resolve(null);
     input.click();

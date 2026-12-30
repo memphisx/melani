@@ -8,6 +8,7 @@ export interface FileRecord {
   project: string | null;
   lastHash: string;
   lastVersionId?: number;
+  importedFrom?: string;
   deletedAt: number | null;
   updatedAt: number;
 }

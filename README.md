@@ -60,6 +60,27 @@ download checks file integrity, so disable HTML rewriting or script injection
 by proxies. Updates take effect after all Melani windows on that origin close.
 The Android APK already bundles the editor and needs no offline setup.
 
+## Import Word and OpenDocument files
+
+On desktop choose **Import Word or ODT**. In the browser or Android app use
+**Import file**. You can also drop a DOCX or ODT onto the editor. Files in a
+locally synced folder work like any other local file. No cloud account is needed.
+
+Review the Markdown preview and conversion warnings before choosing **Create
+Markdown copy**. Desktop asks for a new `.md` filename. Browser and Android
+save an independent library entry. Each copy starts its own version history.
+Cancel before saving to leave the library untouched. Importing again creates a
+separate copy. The original is never used as the Markdown save destination.
+Desktop records the source path with local history to prevent exporting the
+copy back over that path. Clearing history removes that record.
+
+The importer handles common headings, emphasis, web links, lists, checklists,
+simple tables and page breaks. It replaces images with labels and can lose
+complex formatting, comments, tracked changes and other elements. Check the
+preview before relying on a conversion. Choose unencrypted DOCX or ODT files
+up to 32 MiB with up to 12 MiB of selected document XML. Old binary `.doc`
+files are unsupported.
+
 ## Document export
 
 Choose **Export…** for a separate copy of the active document, including unsaved

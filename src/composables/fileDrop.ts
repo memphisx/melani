@@ -1,5 +1,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Notify } from 'quasar';
+import { importOffice } from './office';
+import { officeFile } from '@/services/officeImport';
 import { importFile } from '@/services/browser';
 import { browserMode, host } from '@/boot/host';
 import { useDocumentsStore } from '@/stores/documents';
@@ -54,7 +56,12 @@ export function useFileDrop() {
       }
       return;
     }
-    const paths = [...(e.dataTransfer?.files ?? [])].map((f) => host.pathForFile(f)).filter(Boolean);
+    const files = [...(e.dataTransfer?.files ?? [])];
+    const paths = files.filter(f => !officeFile.test(f.name)).map(f => host.pathForFile(f)).filter(Boolean);
+    for (const file of files.filter(f => officeFile.test(f.name))) {
+      const path = await importOffice(file);
+      if (path) await docs.open(path);
+    }
     if (!paths.length) return;
 
     const others: string[] = [];
