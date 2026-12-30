@@ -328,3 +328,30 @@ test('document picker focuses the active preview and restores the count on Escap
     await expect(picker).toBeHidden();
   }
 });
+
+test('rename previews quick note backlinks and updates them only with consent', async ({ page }) => {
+  await button(page, 'Notes').click();
+  const text = page.getByLabel('Note text', { exact: true });
+  await text.fill('# Chapter\nDraft');
+  await button(page, 'New note').click();
+  await text.fill('Sources\n[[Chapter]]');
+  await page.locator('.q-chip').getByText('Chapter').click();
+  await button(page, 'Rename note').click();
+  await expect(page.getByText('Sources · 1 link', { exact: true })).toBeVisible();
+  const update = page.getByRole('checkbox', { name: 'Update links in quick notes' });
+  await expect(update).not.toBeChecked();
+  await update.click();
+  await button(page, 'Cancel').click();
+  await expect(text).toHaveValue('# Chapter\nDraft');
+  await page.setViewportSize({ width: 320, height: 740 });
+  await button(page, 'Rename note').click();
+  await expect(update).not.toBeChecked();
+  await page.getByLabel('New title').fill('Sources');
+  await expect(button(page, 'Rename')).toBeDisabled();
+  await page.getByLabel('New title').fill('First chapter');
+  await update.click();
+  await button(page, 'Rename').click();
+  await expect(text).toHaveValue('# First chapter\nDraft');
+  await page.locator('.q-chip').getByText('Sources').click();
+  await expect(text).toHaveValue('Sources\n[[First chapter]]');
+});

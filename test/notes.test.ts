@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { previewRename, renameNote } from '@/services/renameNote';
 import { beforeEach, expect, it } from 'vitest';
 import { db } from '@/services/db';
 import { checklist, toggleTask } from '@/services/markdown';
@@ -68,4 +69,49 @@ it('toggles only real Markdown tasks while preserving line endings and code', ()
   expect(tasks.map(t => [t.label, t.checked])).toEqual([['Read', false], ['Nested', true], ['Last', true]]);
   expect(toggleTask(text, tasks[1]!)).toBe(text.replace('[X]', '[ ]'));
   expect(toggleTask(text, tasks[0]!)).toBe(text.replace('[ ] Read', '[x] Read'));
+});
+
+it('renames the first line and only eligible wiki links, preserving Markdown and daily identity', async () => {
+  const target = { ...a, id: 'daily:2026-12-30', content: '\r\n## Café  \r\n[[Café]]' };
+  const samples = '\n`[[Café]]` \\[[Café]] [[Cafés]]\n\n~~~\n[[Café]]\n~~~';
+  const source = { ...b, content: 'See [[Café]]\n[[ CAFE\u0301 ]] and [[café]]' + samples };
+  await db.notes.bulkAdd([target, source]);
+  const plan = previewRename([source, target], target);
+  expect(plan.links.map(l => [l.inTitle, l.ranges.length])).toEqual([[true, 2], [false, 1]]);
+  await renameNote(plan, 'Δοκιμή', true);
+  expect(await db.notes.get(target.id)).toMatchObject({ pinned: true, content: '\r\n## Δοκιμή  \r\n[[Δοκιμή]]' });
+  expect((await db.notes.get(b.id))?.content).toBe('See [[Café]]\n[[ Δοκιμή ]] and [[Δοκιμή]]' + samples);
+});
+
+it('rejects collisions and never redirects ambiguous references', async () => {
+  const copy = { ...a, id: 'copy' };
+  const notes = [a, b, copy];
+  await db.notes.bulkAdd(notes);
+  const plan = previewRename(notes, a);
+  expect(plan.ambiguous).toBe(true);
+  await expect(renameNote(plan, 'DRAFT', false)).rejects.toThrow('already');
+  await expect(renameNote(plan, 'New name', true)).rejects.toThrow('Several');
+  await renameNote(plan, 'New name', false);
+  expect(await db.notes.get(b.id)).toEqual(b);
+  expect(await db.notes.get(copy.id)).toEqual(copy);
+});
+
+it('aborts the entire rename if a backlink changes or appears after review', async () => {
+  await db.notes.bulkAdd([a, b]);
+  const plan = previewRename([a, b], a);
+  await db.notes.add({ ...b, id: 'third' });
+  await expect(renameNote(plan, 'Revised', true)).rejects.toThrow('another window');
+  await db.notes.delete('third');
+  await db.notes.update(b.id, { content: b.content + ' newer' });
+  await expect(renameNote(plan, 'Revised', true)).rejects.toThrow('another window');
+  expect(await db.notes.get(a.id)).toEqual(a);
+  expect((await db.notes.get(b.id))?.content).toBe(b.content + ' newer');
+});
+
+it('leaves incoming references alone unless updating them was requested', async () => {
+  await db.notes.bulkAdd([a, b]);
+  const plan = previewRename([a, b], a);
+  await renameNote(plan, 'New project', false);
+  expect((await db.notes.get(a.id))?.content).toBe('# New project\n[[Draft]] #Ιδέες #ideas');
+  expect(await db.notes.get(b.id)).toEqual(b);
 });

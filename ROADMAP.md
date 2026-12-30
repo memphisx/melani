@@ -50,8 +50,9 @@ item before sending. A filename match alone grants no assistant access.
 - Open a dedicated Notes view directly into quick capture. Save an untitled
   local draft immediately, derive its title from the first line and let the
   writer file it into a project or attach it to an existing document later.
-- Offer search, pinned notes, tags, checklists and daily notes. Add wiki links,
-  backlinks and a preview of incoming references before renaming a note.
+- Notes supports search, pins, tags, checklists, daily notes, wiki links and
+  backlinks. Rename previews matching quick-note references and can update
+  unambiguous links in the same local transaction.
 - Support installable offline browser use, storage warnings and direct local
   file access where available. Improve Android file opening and sharing.
 

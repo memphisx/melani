@@ -39,6 +39,9 @@
               <q-tooltip>Add task</q-tooltip>
             </q-btn>
             <template v-if="current">
+              <q-btn flat round icon="edit" class="mm-rename-note" aria-label="Rename note" :disable="blocked" @click="beginRename">
+                <q-tooltip>Rename note</q-tooltip>
+              </q-btn>
               <q-btn flat round icon="push_pin" :color="current.pinned ? 'primary' : undefined"
                 :aria-label="current.pinned ? 'Unpin note' : 'Pin note'" :disable="blocked" @click="edit(current.content, !current.pinned)" />
               <q-btn flat round icon="open_in_new" aria-label="Open copy in editor" :disable="pending > 0" @click="copy">
@@ -47,8 +50,37 @@
               <q-btn flat round icon="delete" aria-label="Delete note" :disable="blocked || pending > 0" @click="remove" />
             </template>
           </q-toolbar>
+          <EditorPopup v-model="renaming" target=".mm-rename-note" label="Rename note" :persistent="savingRename">
+            <q-card v-if="preview" style="width: 380px; max-width: 95vw; overflow-wrap: anywhere">
+              <q-form @submit="applyRename">
+                <q-card-section>
+                  <div class="text-h6">Rename note</div>
+                  <div class="text-caption q-mb-sm">{{ noteTitle(preview.target.content) }}</div>
+                  <q-input v-model="title" autofocus dense outlined label="New title" :disable="savingRename"
+                    :error="!!problem && title !== noteTitle(preview.target.content)" :error-message="problem" hide-bottom-space />
+                  <div class="text-subtitle2 q-mt-md">Quick note links</div>
+                  <div v-if="!preview.links.length" class="text-caption">No matching links in quick notes.</div>
+                  <div v-else class="scroll" style="max-height: 25vh">
+                    <div v-for="link in preview.links" :key="link.note.id" class="q-py-xs">
+                      {{ noteTitle(link.note.content) }} · {{ link.ranges.length }} {{ link.ranges.length === 1 ? 'link' : 'links' }}
+                      <div v-if="link.inTitle" class="text-caption">Links in titles stay unchanged.</div>
+                    </div>
+                  </div>
+                  <p v-if="preview.ambiguous" class="text-caption">Several notes share this title. Links will stay unchanged.</p>
+                  <q-checkbox v-else-if="preview.links.some(link => link.ranges.length)" v-model="updateLinks"
+                    :disable="savingRename" label="Update links in quick notes" />
+                  <div class="text-caption">Project files and attached copies stay unchanged.</div>
+                  <div v-if="renameError" role="alert" class="text-negative">{{ renameError }}</div>
+                </q-card-section>
+                <q-card-actions align="right">
+                  <q-btn flat label="Cancel" :disable="savingRename" @click="renaming = false" />
+                  <q-btn color="primary" type="submit" label="Rename" :disable="!!problem || !!renameError" :loading="savingRename" />
+                </q-card-actions>
+              </q-form>
+            </q-card>
+          </EditorPopup>
           <div :key="editorKey" class="col scroll">
-            <q-input ref="editor" borderless autogrow type="textarea" aria-label="Note text" :disable="loading"
+            <q-input ref="editor" borderless autogrow type="textarea" aria-label="Note text" :disable="loading || savingRename"
               :model-value="current?.content ?? ''" placeholder="Start typing. The first line becomes the title."
               @update:model-value="edit(String($event ?? ''))" />
           </div>
@@ -78,6 +110,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef } from 'vue';
 import { Dialog, useQuasar, type QInput } from 'quasar';
+import EditorPopup from './EditorPopup.vue';
+import { previewRename, renameNote, renameProblem } from '@/services/renameNote';
 import { db, type QuickNote } from '@/services/db';
 import { checklist, toggleTask } from '@/services/markdown';
 import { dailyNote, linkedNotes, matchingNotes, noteTags, noteTitle, writeNote } from '@/services/notes';
@@ -122,6 +156,35 @@ async function today() {
     select(note);
   } catch (e) { $q.notify({ type: 'negative', message: String(e) }); }
   finally { loading.value = false; }
+}
+const renaming = ref(false);
+const savingRename = ref(false);
+const preview = shallowRef<ReturnType<typeof previewRename>>();
+const title = ref('');
+const renameError = ref('');
+const updateLinks = ref(false);
+const problem = computed(() => preview.value ? renameProblem(notes.value, preview.value.target, title.value) : '');
+
+function beginRename() {
+  if (!current.value || blocked.value) return;
+  preview.value = previewRename(notes.value, current.value);
+  title.value = noteTitle(current.value.content);
+  renameError.value = '';
+  updateLinks.value = false;
+  renaming.value = true;
+}
+async function applyRename() {
+  if (!preview.value || problem.value || blocked.value || renameError.value) return;
+  const plan = preview.value;
+  savingRename.value = true;
+  pending.value++;
+  try {
+    notes.value = await renameNote(plan, title.value, updateLinks.value);
+    renaming.value = false;
+    search.value = '';
+    select(notes.value.find(note => note.id === plan.target.id)!);
+  } catch (e) { renameError.value = e instanceof Error ? e.message : String(e); }
+  finally { savingRename.value = false; pending.value--; }
 }
 function addTask() {
   Dialog.create({

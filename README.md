@@ -218,6 +218,11 @@ use the list icon to browse existing notes.
 - Type `[[Chapter one]]` to link to notes titled *Chapter one*. Open a matching
   note to see backlinks. Links match titles without regard to case. Renaming a
   title changes which references match. Duplicate titles show every match.
+- Choose **Rename note** to review matching links before changing the first line.
+  Select **Update links in quick notes** to change matching links in note bodies
+  in the same save. This option is off by default and unavailable for duplicate
+  source titles. Links in titles, code samples, project files and independent
+  copies stay unchanged. Typing directly in the first line never rewrites links.
 - **Open copy in editor** creates an independent Markdown draft. Save it as a
   file to include it in a project or desktop folder backup.
 
