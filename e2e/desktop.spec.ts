@@ -245,9 +245,12 @@ test('Electron previews a coordinated rename and remembers an explicit note pare
     await page.getByRole('menuitem', { name: 'Rename…' }).click();
     const input = page.getByLabel('File name', { exact: true });
     await input.fill('taken.md');
+    await expect(page.getByText('book.md → taken.md', { exact: true })).toBeVisible();
     const include = page.getByRole('checkbox', { name: 'Rename related notes (2)' });
     await expect(include).not.toBeChecked();
     await include.click();
+    await expect(include).toBeChecked();
+    await expect(page.getByText('taken.review.md already exists.', { exact: true })).toBeVisible();
     await expect(button('Rename')).toBeDisabled();
     await input.fill('guide.md');
     await expect(page.getByText('book.review.a.md → guide.review.a.md')).toBeVisible();
