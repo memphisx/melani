@@ -22,6 +22,8 @@ export const useUiStore = defineStore('ui', () => {
   const cursor = ref({ line: 1, col: 1 });
   /** the editor that currently accepts formatting commands */
   const activeEditor = shallowRef<EditorHandle | null>(null);
+  const writingOpen = ref(false);
+  const focusMode = ref(false);
   const historyOpen = ref(false);
   const libraryOpen = ref(false);
   const trashOpen = ref(false);
@@ -48,5 +50,5 @@ export const useUiStore = defineStore('ui', () => {
   }
   /** set by the editor page */
   const addNote = shallowRef<() => void>(() => undefined);
-  return { settingsPage, sidePane, addNote, pickerOpen, contextMenu, showContextMenu, leftOpen, rightOpen, cursor, activeEditor, historyOpen, libraryOpen, trashOpen, settingsOpen, quickOpen, wizardOpen };
+  return { writingOpen, focusMode, settingsPage, sidePane, addNote, pickerOpen, contextMenu, showContextMenu, leftOpen, rightOpen, cursor, activeEditor, historyOpen, libraryOpen, trashOpen, settingsOpen, quickOpen, wizardOpen };
 });

@@ -29,13 +29,13 @@ test('workspace searches across drafts and notes, follows backlinks and centres 
   await action(page, 'Workspace');
   await page.getByText('#ιδέες · 1').click();
   await expect(page.getByLabel('Search workspace')).toHaveValue('#ιδέες');
-  await expect(page.getByRole('dialog')).toContainText('1 results');
+  await expect(page.locator('.q-dialog--modal')).toContainText('1 results');
   await tab('Links');
-  await expect(page.getByRole('dialog')).toContainText('Backlinks · 1');
-  await expect(page.getByRole('dialog')).toContainText('Unlinked mentions · 1');
+  await expect(page.locator('.q-dialog--modal')).toContainText('Backlinks · 1');
+  await expect(page.locator('.q-dialog--modal')).toContainText('Unlinked mentions · 1');
   await tab('Graph');
   await button(page, 'Centre on Travel').click();
-  await expect(page.getByRole('dialog')).toContainText('Outgoing links · 1');
+  await expect(page.locator('.q-dialog--modal')).toContainText('Outgoing links · 1');
   await page.locator('.q-dialog .q-item.mm-active').click();
   await expect(editor).toHaveValue(/summary/);
 });

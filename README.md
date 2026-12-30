@@ -127,7 +127,7 @@ source always includes notes. Document exports, slide PDFs and standard PPTX
 exports omit them. Choose **PowerPoint with speaker notes** to include them.
 
 **Export slides** offers editable PowerPoint files on desktop, browser and
-Android. Desktop can save slide PDFs directly. Browsers use the print dialog.
+Android. Desktop can save slide PDFs directly. Browsers and Android use the print dialog.
 Check the preview and split crowded slides before exporting.
 
 PowerPoint import extracts titles, text, speaker notes and supported embedded
@@ -143,7 +143,7 @@ edits. Related notes stay separate. Conversion runs locally, including offline.
 | Format | Desktop | Browser | Android APK |
 |---|---|---|---|
 | Word (.docx), OpenDocument Text (.odt), HTML | Yes | Yes | Yes |
-| PDF | Direct export | Print dialog where supported | No |
+| PDF | Direct export | Print dialog where supported | System print dialog |
 
 Word export preserves editable headings, emphasis, lists, tables, checklists
 as symbols, code, quotations and web links. Inline base64 PNG, JPEG and GIF
@@ -154,8 +154,28 @@ Word export never fetches remote images.
 Use **Page layout** to choose paper size. Put `<!-- pagebreak -->` on its own
 line between paragraphs for a page break in printed and office documents.
 Markdown footnotes become numbered references with a Notes section at the end.
-In the browser, choose **Print / Save as PDF…** and select the PDF destination
-if your browser or operating system offers one.
+In the browser or Android app, choose **Print / Save as PDF…** and select the
+PDF destination if your browser or operating system offers one. On Android the
+print preview works offline. Use embedded images and check paper size and
+orientation before saving.
+
+## Writing tools
+
+Open **Writing tools** from the toolbar or **More** menu. Select a heading
+in **Outline** to jump to it. In split view this moves the source caret.
+The word count includes headings and table text and excludes code blocks and
+link destinations. Reading time assumes 200 words a minute. Set a word goal
+to track progress against the same target in each document. Clear it to disable.
+
+**Focus mode** hides panels, tabs and formatting tools. Choose **Exit focus
+mode** or press Escape to return. **Typewriter mode** keeps the active line
+near the middle of the editing area while typing. The goal and typewriter
+preference are stored locally.
+
+In **File history**, select a revision, then choose the current draft or
+another revision to compare against. Deletions are struck through and additions
+highlighted. **Restore selected** restores the revision selected in the list,
+regardless of the comparison target. Save to write the restored draft.
 
 ## Notes workspace
 

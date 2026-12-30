@@ -1,5 +1,5 @@
 <template>
-  <div class="mm-wysiwyg fit scroll" ref="scroller" @scroll="onScroll">
+  <div class="mm-wysiwyg fit scroll" :class="{ 'mm-typewriter': settings.s.typewriter && !readonly }" ref="scroller" @scroll="onScroll">
     <div ref="host" class="mm-wysiwyg__page" :class="{ 'is-full': settings.s.pageLayout === 'full' }" :style="pageStyle" />
   </div>
 </template>
@@ -22,7 +22,7 @@ import { clipboard } from '@milkdown/kit/plugin/clipboard';
 import { $prose, callCommand, insertPos, replaceAll } from '@milkdown/kit/utils';
 import { imageSchema } from '@milkdown/kit/preset/commonmark';
 import { resolveImageSrc } from '@/services/drop';
-import { Plugin, PluginKey } from '@milkdown/kit/prose/state';
+import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state';
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 import type { Node as PMNode } from '@milkdown/kit/prose/model';
 import type { EditorHandle, FormatCmd } from './format';
@@ -229,12 +229,51 @@ function scrollToRatio(ratio: number) {
   if (s) s.scrollTop = ratio * (s.scrollHeight - s.clientHeight);
 }
 
-defineExpose({ ...handle, scrollToRatio });
+function revealHeading(index: number) {
+  editor?.action(ctx => {
+    const view = ctx.get(editorViewCtx);
+    let count = 0;
+    view.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'heading' && count++ === index) {
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos + 1)).scrollIntoView());
+        view.focus();
+        (view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView({ block: 'center' });
+      }
+    });
+  });
+}
+
+let frame = 0;
+function centre() {
+  if (!settings.s.typewriter || props.readonly) return;
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+    const pane = scroller.value;
+    if (!pane || !settings.s.typewriter) return;
+    editor?.action(ctx => {
+      const view = ctx.get(editorViewCtx);
+      if (!view.hasFocus() || !view.state.selection.empty) return;
+      const caret = view.coordsAtPos(view.state.selection.head);
+      pane.scrollTop += (caret.top + caret.bottom - pane.clientHeight) / 2 - pane.getBoundingClientRect().top;
+    });
+  });
+}
+onMounted(() => {
+  document.addEventListener('selectionchange', centre);
+  host.value?.addEventListener('focusin', centre);
+});
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame);
+  document.removeEventListener('selectionchange', centre);
+  host.value?.removeEventListener('focusin', centre);
+});
+defineExpose({ ...handle, scrollToRatio, revealHeading });
 </script>
 
 <style lang="scss">
 .mm-wysiwyg {
   background: var(--hd-c-bg);
+  &.mm-typewriter .mm-wysiwyg__page { padding-block: 50vh; }
 
   &__page {
     max-width: calc(100% - 48px);

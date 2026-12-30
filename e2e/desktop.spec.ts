@@ -145,3 +145,42 @@ test('desktop prints one audience page per slide', async () => {
     await rm(dir, { recursive: true, force: true, maxRetries: 3 });
   }
 });
+
+test('workspace finds unopened project files and prefers pending edits over disk content', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'mm-search-'));
+  const path = join(dir, 'coast.md');
+  await writeFile(path, 'Estuary #shore');
+  const app = await _electron.launch({
+    args: ['--user-data-dir=' + join(dir, 'profile'), resolve('dist/electron/UnPackaged')],
+  });
+  try {
+    await app.evaluate(({ dialog }, folder) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
+      dialog.showMessageBoxSync = () => 1;
+    }, dir);
+    const page = await app.firstWindow();
+    await page.setViewportSize({ width: 1560, height: 960 });
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await button('Continue').click();
+    await button('Continue').click();
+    await button('Start writing').click();
+    await button('Open folder').click();
+    await expect(button('Close folder')).toBeVisible();
+    await button('Workspace').click();
+    const dialog = page.locator('.q-dialog--modal');
+    await page.getByLabel('Search workspace').fill('estuary #shore');
+    await dialog.getByText('coast.md', { exact: true }).click();
+    await page.locator('.ProseMirror').click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.insertText('Delta');
+    await button('Workspace').click();
+    await page.getByLabel('Search workspace').fill('Delta');
+    await expect(dialog.getByText('coast.md', { exact: true })).toBeVisible();
+    await page.getByLabel('Search workspace').fill('Estuary');
+    await expect(dialog).toContainText('0 results');
+    expect(await readFile(path, 'utf8')).toBe('Estuary #shore');
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+});

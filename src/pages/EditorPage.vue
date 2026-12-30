@@ -1,7 +1,8 @@
 <template>
   <q-page class="column no-wrap overflow-hidden" :style-fn="pageStyle">
     <template v-if="docs.docs.length">
-      <FormatToolbar
+      <WritingTools @jump="jump" />
+      <FormatToolbar v-if="!ui.focusMode"
         :disabled="!doc"
         :count="docs.docs.length"
         :extra-groups="aiGroups"
@@ -107,6 +108,7 @@ import night from '@/assets/aegean-night.webp';
 import { browserMode } from '@/boot/host';
 import { computed, ref, watch, watchEffect } from 'vue';
 import { useQuasar } from 'quasar';
+import WritingTools from '@/components/editor/WritingTools.vue';
 import SourceEditor from '@/components/editor/SourceEditor.vue';
 import WysiwygEditor from '@/components/editor/WysiwygEditor.vue';
 import FormatToolbar, { type ToolGroup } from '@/components/editor/FormatToolbar.vue';
@@ -209,6 +211,11 @@ function editorMenu(e: MouseEvent) {
     );
   }
   ui.showContextMenu(e, items);
+}
+
+function jump(offset: number, index: number) {
+  if (source.value) source.value.revealRange(offset, offset);
+  else wysiwyg.value?.revealHeading(index);
 }
 
 const doc = computed(() => docs.active);

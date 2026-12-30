@@ -5,7 +5,7 @@ import { officeFile } from './officeImport';
 import { baseName } from './drop';
 
 const android = (globalThis as typeof globalThis & {
-  MelaniAndroid?: { save(name: string, base64: string): void };
+  MelaniAndroid?: { print(name: string, html: string, slides: boolean): void; save(name: string, base64: string): void };
 }).MelaniAndroid;
 export const androidMode = !!android;
 export const libraryLabel = androidMode ? 'On-device library' : 'Browser library';
@@ -115,7 +115,11 @@ export const browserBridge: HostBridge = {
 };
 
 /** Print the rendered document without any of the application chrome or side panels. */
-export function printDocument(html: string) {
+export function printDocument(html: string, name = 'Melani', slides = false) {
+  if (android) {
+    android.print(name, html, slides);
+    return;
+  }
   const frame = document.createElement('iframe');
   frame.title = 'Print document';
   frame.setAttribute('aria-hidden', 'true');

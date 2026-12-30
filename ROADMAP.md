@@ -58,7 +58,7 @@ item before sending. A filename match alone grants no assistant access.
 ## v0.5 · Document exchange and project tools
 
 All editions export Word (.docx), ODT and HTML. Desktop also exports PDF.
-The browser uses the print dialog for PDF where available. Add Android PDF support. Test
+Browser and Android use the print dialog for PDF where available. Test
 headings, lists, tables, images, links, Unicode and page breaks with sample
 documents. Check exported files in Word and LibreOffice.
 
@@ -73,7 +73,7 @@ recovery available without Git.
 
 Markdown decks now support live preview, presenter mode, speaker notes and
 local PPTX import into independent copies. PowerPoint export includes notes
-only on request. Slide PDFs omit notes and use desktop export or browser print.
+only on request. Slide PDFs omit notes and use desktop export or browser and Android print.
 
 - Verify exported slides in PowerPoint and LibreOffice, including image
   placement, long titles and speaker notes.
@@ -87,8 +87,9 @@ start new documents or notes.
 
 ## v0.8 · Writing and productivity
 
-Add an outline, writing goals, focus and typewriter modes, comparison of
-saved revisions and Android PDF printing.
+Writing tools include a navigable outline, word targets, reading statistics,
+focus and typewriter modes. History compares saved revisions with each other
+or the current draft. Android supports document and slide PDF printing.
 
 ## v1.0 · Release readiness
 

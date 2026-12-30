@@ -6,19 +6,19 @@
         :actions="actions"
         :views="docs.docs.length ? views : undefined"
         :view="settings.s.viewMode"
-        :tab-count="tabsInTitle ? docs.docs.length : 0"
+        :tab-count="!ui.focusMode && tabsInTitle ? docs.docs.length : 0"
         @update:view="(v: string) => (settings.s.viewMode = v as ViewMode)"
       >
         <template #tabs><DocTabs /></template>
       </WindowBar>
     </q-header>
 
-    <q-drawer v-if="hasContent" v-model="ui.leftOpen" side="left" bordered :width="260" :breakpoint="drawerBreakpoint" class="mm-side">
+    <q-drawer v-if="hasContent && !ui.focusMode" v-model="ui.leftOpen" side="left" bordered :width="260" :breakpoint="drawerBreakpoint" class="mm-side">
       <FileTree v-if="ws.root" />
       <OpenEditors v-else />
     </q-drawer>
 
-    <q-drawer v-if="aiOn || related" v-model="drawerOpen" side="right" bordered :width="Math.min(380, $q.screen.width)" :breakpoint="900" class="mm-side">
+    <q-drawer v-if="!ui.focusMode && (aiOn || related)" v-model="drawerOpen" side="right" bordered :width="Math.min(380, $q.screen.width)" :breakpoint="900" class="mm-side">
       <RelatedNotes v-if="related && parent" :key="parent" :parent="parent" @close="related = false" />
       <div v-if="aiOn" v-show="!related" class="fit"><slot name="chat"><ChatPanel /></slot></div>
     </q-drawer>
@@ -27,13 +27,13 @@
     <q-footer v-if="narrow" class="hd-dark">
       <WindowBottomBar :actions="actions" />
     </q-footer>
-    <q-footer v-else-if="hasContent" bordered class="mm-status">
+    <q-footer v-else-if="hasContent && !ui.focusMode" bordered class="mm-status">
       <q-toolbar style="min-height: 24px" class="text-caption q-px-sm q-gutter-x-md">
         <span v-if="ws.root" class="ellipsis"><q-icon name="folder" size="14px" /> {{ ws.root }}</span>
         <q-space />
         <template v-if="docs.active">
           <span>Ln {{ ui.cursor.line }}, Col {{ ui.cursor.col }}</span>
-          <span>{{ words }} words</span>
+          <span>{{ words }}{{ settings.s.wordGoal ? ' / ' + settings.s.wordGoal : '' }} words</span>
           <span>Markdown</span>
         </template>
       </q-toolbar>
@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import { writingStats } from '@/services/writing';
 import { pickOffice } from '@/composables/office';
 import { db } from '@/services/db';
 import { browserMode } from '@/boot/host';
@@ -156,7 +157,11 @@ function toggleRelated() {
 }
 
 // Every app action, once, most important first. The window bar shows as many as fit; the rest fold into ⋯.
-const actions = computed<WinAction[]>(() => [
+watch(() => docs.active, d => { if (!d) ui.focusMode = ui.writingOpen = false; });
+const actions = computed<WinAction[]>(() => ui.focusMode ? [
+  { id: 'exit-focus', icon: 'close_fullscreen', label: 'Exit focus mode', run: () => (ui.focusMode = false) },
+  { id: 'save', icon: 'save', label: 'Save', run: () => docs.save() },
+] : [
   ...(hasContent.value ? [{ id: 'files', icon: 'menu', label: ui.leftOpen ? 'Hide files' : 'Show files', active: ui.leftOpen, run: () => (ui.leftOpen = !ui.leftOpen) }] : []),
   ...(aiOn.value ? [{ id: 'assistant', icon: 'auto_awesome', label: 'Assistant', active: ui.rightOpen, run: () => (ui.rightOpen = !ui.rightOpen) }] : []),
   ...(docs.active ? [{ id: 'save', icon: 'save', label: browserMode && !androidMode ? 'Save in browser' : 'Save', shortcut: '⌘S', run: () => docs.save() }] : []),
@@ -173,6 +178,7 @@ const actions = computed<WinAction[]>(() => [
   ] : []),
   ...(parent.value ? [{ id: 'related', icon: 'note_alt', label: 'Related notes', active: related.value, run: toggleRelated }] : []),
   ...(docs.active?.path ? [{ id: 'history', icon: 'history', label: 'File history', run: () => (ui.historyOpen = true) }] : []),
+  ...(docs.active ? [{ id: 'writing', icon: 'edit_note', label: 'Writing tools', run: () => (ui.writingOpen = true) }] : []),
   { id: 'workspace', icon: 'hub', label: 'Workspace', run: () => (knowledgeOpen.value = true) },
   { id: 'presentation', icon: 'slideshow', label: docs.active ? 'Presentation' : 'New presentation', run: present },
   ...(browserMode ? [] : [{ id: 'trash', icon: 'restore_from_trash', label: 'Recover deleted files', run: () => (ui.trashOpen = true) }]),
@@ -195,8 +201,8 @@ function pageMenu(): MenuItem[] {
 }
 function exportMenu(): MenuItem[] {
   return [
-    ...(androidMode ? [] : [{ id: 'pdf', label: browserMode ? 'Print / Save as PDF…' : 'PDF document (.pdf)',
-      icon: 'picture_as_pdf', run: () => exportDoc('pdf') }]),
+    { id: 'pdf', label: browserMode ? 'Print / Save as PDF…' : 'PDF document (.pdf)',
+      icon: 'picture_as_pdf', run: () => exportDoc('pdf') },
     { id: 'docx', label: 'Word document (.docx)', icon: 'description', run: () => exportDoc('docx') },
     { id: 'odt', label: 'OpenDocument Text (.odt)', icon: 'article', run: () => exportDoc('odt') },
     { id: 'pptx', label: 'PowerPoint (.pptx)', icon: 'slideshow', run: () => exportDoc('pptx') },
@@ -216,7 +222,7 @@ async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slide
     const render = () => kind === 'slidesPdf' ? slidePages(slidesFromMarkdown(content))
       : toHtml(content, base, paperSize, pageLayout === 'full');
     if (browserMode && ext === 'pdf') {
-      printDocument(render());
+      printDocument(render(), base, kind === 'slidesPdf');
       return;
     }
     const out = await host.call('dialog:saveAs', { defaultPath: `${dir}${base}${kind === 'slidesPdf' ? '-slides' : ''}.${ext}`, filters: [{ name: NAMES[ext], extensions: [ext] }] });
@@ -251,7 +257,11 @@ function toggleDark() {
   settings.s.dark = !$q.dark.isActive;
 }
 
-const words = computed(() => (docs.active?.content.match(/\S+/g) ?? []).length);
+const words = ref(0);
+watch(() => docs.active?.content, (content, _, cleanup) => {
+  const timer = setTimeout(() => { words.value = writingStats(content ?? '').words; }, 350);
+  cleanup(() => clearTimeout(timer));
+}, { immediate: true });
 
 async function openFile() {
   const p = await host.call('dialog:openFile');
@@ -259,6 +269,7 @@ async function openFile() {
 }
 
 function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && ui.focusMode && !document.querySelector('.q-dialog--modal, .q-menu')) ui.focusMode = false;
   const mod = isMac ? e.metaKey : e.ctrlKey;
   if (!mod) return;
   const k = e.key.toLowerCase();

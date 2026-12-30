@@ -27,6 +27,8 @@ export interface Settings {
   paperSize: PaperSize;
   dark: DarkMode;
   fontSize: number;
+  wordGoal: number;
+  typewriter: boolean;
   /** master switch — AI is off until the user opts in */
   aiEnabled: boolean;
   enabledTypes: AgentType[];
@@ -55,6 +57,8 @@ const defaults = (): Settings => ({
   paperSize: 'A4',
   dark: 'auto',
   fontSize: 15,
+  wordGoal: 0,
+  typewriter: false,
   aiEnabled: false,
   enabledTypes: [],
   agents: [],

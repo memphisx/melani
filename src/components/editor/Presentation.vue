@@ -13,7 +13,7 @@
               <q-list style="min-width: 240px">
                 <q-item clickable v-close-popup @click="emit('export', 'pptx', false)"><q-item-section>PowerPoint (.pptx)</q-item-section></q-item>
                 <q-item clickable v-close-popup @click="emit('export', 'pptx', true)"><q-item-section>PowerPoint with speaker notes</q-item-section></q-item>
-                <q-item v-if="!androidMode" clickable v-close-popup @click="emit('export', 'slidesPdf', false)">
+                <q-item clickable v-close-popup @click="emit('export', 'slidesPdf', false)">
                   <q-item-section>{{ browserMode ? 'Print slides / Save as PDF…' : 'Slide PDF (.pdf)' }}</q-item-section>
                 </q-item>
               </q-list>
@@ -73,7 +73,6 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { type QInput, useQuasar } from 'quasar';
 import { browserMode } from '@/boot/host';
-import { androidMode } from '@/services/browser';
 import { notesMarker, slideFont, slideSeparator, slidesFromMarkdown } from '@/services/slides';
 import { useDocumentsStore } from '@/stores/documents';
 

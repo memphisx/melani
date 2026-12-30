@@ -1,9 +1,10 @@
 <template>
-  <div ref="host" class="mm-source fit" />
+  <div ref="host" class="mm-source fit" :class="{ 'mm-typewriter': settings.s.typewriter }" />
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useSettingsStore } from '@/stores/settings';
 import { useQuasar } from 'quasar';
 import { Decoration, type DecorationSet, EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, rectangularSelection, crosshairCursor, highlightActiveLineGutter } from '@codemirror/view';
 import { Compartment, EditorSelection as CMSel, EditorState, StateEffect, StateField } from '@codemirror/state';
@@ -22,6 +23,7 @@ const emit = defineEmits<{
   scroll: [number];
 }>();
 
+const settings = useSettingsStore();
 const $q = useQuasar();
 const host = ref<HTMLElement>();
 let view: EditorView | null = null;
@@ -111,11 +113,13 @@ onMounted(() => {
           }
           if (u.selectionSet || u.docChanged) {
             const pos = u.state.selection.main.head;
+            if (settings.s.typewriter && u.view.hasFocus) centre();
             const line = u.state.doc.lineAt(pos);
             emit('cursor', { line: line.number, col: pos - line.from + 1 });
           }
         }),
         EditorView.domEventHandlers({
+          focus: () => { if (settings.s.typewriter) centre(); },
           scroll: (_e, v) => {
             const s = v.scrollDOM;
             emit('scroll', s.scrollTop / Math.max(1, s.scrollHeight - s.clientHeight));
@@ -128,7 +132,17 @@ onMounted(() => {
 });
 watch(() => props.marks, pushMarks, { deep: true });
 
-onBeforeUnmount(() => view?.destroy());
+let frame = 0;
+function centre() {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+    if (view && settings.s.typewriter) {
+      view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: 'center' }) });
+    }
+  });
+}
+watch(() => settings.s.typewriter, on => { if (on) centre(); });
+onBeforeUnmount(() => { cancelAnimationFrame(frame); view?.destroy(); });
 
 // Content replaced from outside (reload / agent / restore / other editor)
 watch(
@@ -229,6 +243,7 @@ function scrollToRatio(ratio: number) {
 function revealRange(start: number, end: number) {
   view?.dispatch({ selection: { anchor: start, head: end }, scrollIntoView: true });
   view?.focus();
+  if (settings.s.typewriter) centre();
 }
 
 defineExpose({ ...handle, scrollToRatio, revealRange, getView: () => view });
@@ -243,6 +258,7 @@ defineExpose({ ...handle, scrollToRatio, revealRange, getView: () => view });
 }
 .mm-source {
   overflow: hidden;
+  &.mm-typewriter .cm-editor .cm-content { padding-block: 50vh; }
   .cm-editor { height: 100%; }
   .cm-editor.cm-focused { outline: none; }
 }

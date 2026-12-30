@@ -4,6 +4,12 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
+import android.print.PrintDocumentAdapter;
+import android.print.PageRange;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
 import android.os.Bundle;
 import android.util.Base64;
 import android.view.WindowInsets;
@@ -94,7 +100,60 @@ public final class MainActivity extends Activity {
         updateTheme();
     }
 
+    // Print only rendered audience HTML. This detached view has no scripts, bridge or file access.
+    private WebView preview;
+    private void printHtml(String name, String html, boolean slides) {
+        if (isDestroyed() || isFinishing()) return;
+        if (preview != null) {
+            notifyUser("Finish the current print job first.");
+            return;
+        }
+        WebView page = new WebView(this);
+        preview = page;
+        page.getSettings().setAllowFileAccess(false);
+        page.getSettings().setAllowContentAccess(false);
+        page.getSettings().setBlockNetworkLoads(true);
+        page.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView w, String url) {
+                if (preview != w || isDestroyed()) return;
+                w.setWebViewClient(new WebViewClient());
+                PrintManager manager = (PrintManager) getSystemService(PRINT_SERVICE);
+                PrintAttributes.Builder options = new PrintAttributes.Builder();
+                if (slides) options.setMediaSize(new PrintAttributes.MediaSize("DECK", "16:9", 13333, 7500))
+                    .setMinMargins(PrintAttributes.Margins.NO_MARGINS);
+                try {
+                    if (manager == null) throw new IllegalStateException();
+                    PrintDocumentAdapter adapter = w.createPrintDocumentAdapter(name);
+                    manager.print(name, new PrintDocumentAdapter() {
+                        @Override public void onStart() { adapter.onStart(); }
+                        @Override public void onLayout(PrintAttributes old, PrintAttributes next, CancellationSignal signal,
+                                LayoutResultCallback callback, Bundle extras) {
+                            adapter.onLayout(old, next, signal, callback, extras);
+                        }
+                        @Override public void onWrite(PageRange[] ranges, ParcelFileDescriptor destination,
+                                CancellationSignal signal, WriteResultCallback callback) {
+                            adapter.onWrite(ranges, destination, signal, callback);
+                        }
+                        @Override public void onFinish() {
+                            adapter.onFinish();
+                            if (preview == w) { preview = null; w.destroy(); }
+                        }
+                    }, options.build());
+                } catch (RuntimeException e) {
+                    preview = null;
+                    w.destroy();
+                    notifyUser("Printing is unavailable on this device.");
+                }
+            }
+        });
+        page.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+    }
+
     public final class Exporter {
+        @JavascriptInterface public void print(String name, String html, boolean slides) {
+            runOnUiThread(() -> printHtml(name, html, slides));
+        }
+
         @JavascriptInterface public void save(String name, String data) {
             String lower = name.toLowerCase(Locale.ROOT);
             String type = lower.endsWith(".pptx") ? "application/vnd.openxmlformats-officedocument.presentationml.presentation"
@@ -144,6 +203,7 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (chooser != null) chooser.onReceiveValue(null);
         writes.shutdown();
+        if (preview != null) { preview.destroy(); preview = null; }
         view.destroy();
         super.onDestroy();
     }
