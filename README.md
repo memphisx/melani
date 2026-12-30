@@ -97,6 +97,12 @@ occurrences outside wiki links. Use the graph icon beside a result to explore
 it. In **Graph**, select a neighbour to centre its connections. Select a title
 in the list to open it. **Templates** starts a separate document or quick note.
 
+Save a file such as `Interview.template.md` in the project or library to add
+a reusable template. Reopen **Workspace → Templates** to create a document
+or quick note from its current Markdown, including open edits. The original
+file remains editable. Template checklists count toward progress only in
+the resulting copies.
+
 **Tasks** gathers Markdown checklists from the same workspace. It shows the
 overall completion count and hides finished tasks by default. Filter by task
 or source name, then select a task to open its source. Edit the checklist

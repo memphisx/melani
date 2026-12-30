@@ -12,10 +12,13 @@
       <q-linear-progress v-if="busy" indeterminate />
       <div v-if="error" class="q-pa-sm text-negative">{{ error }}</div>
       <div v-if="tab === 'Templates'" class="col scroll q-pa-md">
-        <div class="text-caption mm-text-2">Start a new Markdown draft or a quick note. Your current file stays open.</div>
+        <div class="text-caption mm-text-2">Start a new Markdown draft or a quick note. Your current file stays open. Save a Markdown file as <code>name.template.md</code> to add your own.</div>
         <q-list separator>
-          <q-item v-for="t in templates" :key="t.name" class="q-px-none">
-            <q-item-section>{{ t.name }}</q-item-section>
+          <q-item v-for="t in availableTemplates" :key="t.key" class="q-px-none">
+            <q-item-section style="overflow-wrap: anywhere">
+              <q-item-label>{{ t.name }}</q-item-label>
+              <q-item-label v-if="t.origin" caption>{{ t.origin }}</q-item-label>
+            </q-item-section>
             <q-item-section side class="row">
               <div>
                 <q-btn flat dense no-caps label="Document" :aria-label="'New document from ' + t.name" @click="create(t.text, false)" />
@@ -141,6 +144,12 @@ const docs = useDocumentsStore();
 const ws = useWorkspaceStore();
 const tab = ref('Search');
 const pages = shallowRef<Page[]>([]);
+const availableTemplates = computed(() => [
+  ...pages.value.filter(p => p.template).map(p => ({
+    key: p.id, name: p.name.slice(0, -'.template.md'.length), text: p.content, origin: location(p),
+  })),
+  ...templates.map(t => ({ ...t, key: 'builtin:' + t.name, origin: '' })),
+]);
 const selected = ref('');
 const current = computed(() => pages.value.find(p => p.id === selected.value));
 const query = ref('');

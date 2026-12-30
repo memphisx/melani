@@ -22,7 +22,8 @@ export function indexEntry(entry: Entry) {
   const prose = chunks.join('\n');
   const names = [...new Set([entry.note ? entry.name : stem(entry.name), heading].filter(Boolean).map(fold))];
   const references = new Map(noteLinks(prose).map(label => [fold(label), label]));
-  return { ...entry, names, tasks: checklist(entry.content, tree), tags: noteTags(prose), references, links: [...references.keys()],
+  const template = !entry.note && /^.+\.template\.md$/i.test(entry.name);
+  return { ...entry, names, template, tasks: template ? [] : checklist(entry.content, tree), tags: noteTags(prose), references, links: [...references.keys()],
     plain: fold(prose.replace(/\[\[[^\[\]\n]+\]\]/g, ' ')), search: fold(entry.name + '\n' + entry.content) };
 }
 export type Page = ReturnType<typeof indexEntry>;

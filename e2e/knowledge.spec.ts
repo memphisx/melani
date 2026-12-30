@@ -52,3 +52,28 @@ test('workspace searches across drafts and notes, follows backlinks and centres 
   await page.locator('.q-dialog .q-item.mm-active').click();
   await expect(editor).toHaveValue(/summary/);
 });
+
+test('a reusable Markdown template creates independent quick notes without counting placeholder tasks', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Continue').click();
+  await button(page, 'Start writing').click();
+  const picker = page.waitForEvent('filechooser');
+  await button(page, 'Import file').click();
+  const content = '# Interview\n\n- [ ] Confirm time';
+  await (await picker).setFiles({ name: 'Interview.template.md', mimeType: 'text/markdown', buffer: Buffer.from(content) });
+  await expect(page.locator('.ProseMirror')).toContainText('Confirm time');
+  await action(page, 'Workspace');
+  await page.getByRole('tab', { name: 'Templates' }).click();
+  await button(page, 'New note from Interview').click();
+  const editor = page.getByLabel('Note text');
+  await expect(editor).toHaveValue(content);
+  await editor.fill('# Interview with Alex\n\n- [x] Confirm time');
+  await button(page, 'Close notes').click();
+  await action(page, 'Workspace');
+  await page.getByRole('tab', { name: 'Tasks' }).click();
+  await expect(page.getByText('1 of 1 complete')).toBeVisible();
+  await page.getByRole('tab', { name: 'Templates' }).click();
+  await button(page, 'New document from Interview').click();
+  await expect(page.locator('.ProseMirror')).toContainText('Confirm time');
+  await expect(page.locator('.ProseMirror')).not.toContainText('Alex');
+});
