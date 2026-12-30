@@ -706,3 +706,7 @@ shortcuts may take priority.
 ### Document review
 
 Use F1 → Review to track net Markdown edits against a local accepted baseline. Saving writes the working text including pending edits. Accept updates the baseline and reject edits the working draft. Select text for threaded comments, replies and resolution. Exchange opens a review JSON file as a separate draft. Packages contain both texts and discussions, including resolved comments. Save new drafts before closing.
+
+### Compare and merge
+
+Workspace → Compare shows two Markdown texts and their differences. Create named checkpoints or editable branches on the left document. Save branch edits before switching views. On desktop, load Git revisions from the current branch for a tracked file. Pick a common ancestor to merge lines, or select a branch to use its starting text. Resolve conflicts individually. Opening a version or merge creates a new unsaved draft. Versions and review state are local to this installation.

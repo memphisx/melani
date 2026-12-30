@@ -6,12 +6,14 @@
         <q-btn flat dense round icon="close" aria-label="Close workspace" :disable="working" v-close-popup />
       </q-toolbar>
       <q-tabs v-model="tab" dense no-caps align="left" active-class="mm-active">
-        <q-tab v-for="name in ['Search', 'Replace', 'Collections', 'Links', 'Graph', 'Tasks', 'Templates', 'Book']" :key="name" :disable="working" :name="name" :label="name" />
+        <q-tab v-for="name in ['Search', 'Replace', 'Collections', 'Links', 'Graph', 'Tasks', 'Templates', 'Book', 'Compare']" :key="name" :disable="working" :name="name" :label="name" />
       </q-tabs>
       <q-separator />
       <q-linear-progress v-if="busy" indeterminate />
       <div v-if="error" class="q-pa-sm text-negative">{{ error }}</div>
-      <PublicationPanel v-if="tab === 'Book' && !busy" :pages="pages" :root="browserMode ? '' : ws.root || ''"
+      <ComparePanel v-if="tab === 'Compare' && !busy" :pages="pages" @close="opened = false" />
+      <div v-else-if="tab === 'Compare'" />
+      <PublicationPanel v-else-if="tab === 'Book' && !busy" :pages="pages" :root="browserMode ? '' : ws.root || ''"
         v-model:working="working" @publish="value => emit('publish', value)" />
       <div v-else-if="tab === 'Book'" />
       <Collections v-else-if="tab === 'Collections'" :pages="pages" :location="location" :busy="busy"
@@ -178,6 +180,7 @@
 <script setup lang="ts">
 import { useBookmarks } from '@/composables/bookmarks';
 import TaskPlanner from './TaskPlanner.vue';
+import ComparePanel from './ComparePanel.vue';
 import PublicationPanel from './Publication.vue';
 import type { Publication } from '@/services/publication';
 import Collections from './Collections.vue';

@@ -61,3 +61,16 @@ test('review accepts a baseline and rejects an edit', async ({ page }) => {
   await expect(page.locator('.ProseMirror')).not.toContainText('extra');
   await page.keyboard.press('End');
 });
+
+test('create a branch and merge it into a new document', async ({page}) => {
+  await start(page);
+  await command(page,'Workspace');
+  await page.getByRole('tab',{name:'Compare',exact:true}).click();
+  await page.getByLabel('Version name').fill('Ending');
+  await button(page,'Branch').click();
+  await page.getByLabel('Branch text').fill('Alternative ending');
+  await button(page,'Save branch').click();
+  await expect(button(page,'Save branch')).toBeDisabled();
+  await button(page,'Open merged draft').click();
+  await expect(page.locator('.ProseMirror:visible')).toContainText('Alternative ending');
+});
