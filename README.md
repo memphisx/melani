@@ -97,6 +97,11 @@ occurrences outside wiki links. Use the graph icon beside a result to explore
 it. In **Graph**, select a neighbour to centre its connections. Select a title
 in the list to open it. **Templates** starts a separate document or quick note.
 
+**Tasks** gathers Markdown checklists from the same workspace. It shows the
+overall completion count and hides finished tasks by default. Filter by task
+or source name, then select a task to open its source. Edit the checklist
+there and reopen the workspace to refresh progress.
+
 ### Desktop indexing exclusions
 
 Opening a folder can save local history even for unopened files. Before opening

@@ -6,7 +6,7 @@
         <q-btn flat dense round icon="close" aria-label="Close workspace" v-close-popup />
       </q-toolbar>
       <q-tabs v-model="tab" dense no-caps align="left" active-class="mm-active">
-        <q-tab v-for="name in ['Search', 'Links', 'Graph', 'Templates']" :key="name" :name="name" :label="name" />
+        <q-tab v-for="name in ['Search', 'Links', 'Graph', 'Tasks', 'Templates']" :key="name" :name="name" :label="name" />
       </q-tabs>
       <q-separator />
       <q-linear-progress v-if="busy" indeterminate />
@@ -25,6 +25,36 @@
           </q-item>
         </q-list>
       </div>
+      <template v-else-if="tab === 'Tasks'">
+        <div class="q-px-md q-pt-md">
+          <div class="row items-center justify-between">
+            <div class="text-subtitle2">{{ done }} of {{ tasks.length }} complete</div>
+            <q-toggle v-model="showDone" label="Show completed" dense />
+          </div>
+          <q-linear-progress rounded class="q-mt-sm" size="5px" :value="tasks.length ? done / tasks.length : 0" />
+          <q-input v-model="taskQuery" dense aria-label="Filter tasks" placeholder="Filter by task or source" />
+        </div>
+        <div class="col scroll q-pa-md">
+          <p v-if="!busy && !tasks.length" class="mm-text-2">Start a checklist in a document or note with <code>- [ ] Write a draft</code>.</p>
+          <p v-else-if="!busy && !visibleTasks.length" class="mm-text-2">No tasks match these filters.</p>
+          <div v-else class="text-caption mm-text-2">Select a task to open its source and update the checklist.</div>
+          <q-list separator>
+            <q-item v-for="{ page, task } in visibleTasks.slice(0, taskLimit)" :key="page.id + ':' + task.offset"
+              clickable @click="open(page)">
+              <q-item-section avatar>
+                <q-icon :name="task.checked ? 'check_circle' : 'radio_button_unchecked'" :class="task.checked ? 'mm-accent-text' : 'mm-text-2'"
+                  :aria-label="task.checked ? 'Completed' : 'Open task'" />
+              </q-item-section>
+              <q-item-section>
+                <q-item-label :class="{ 'text-strike': task.checked }">{{ task.label || 'Untitled task' }}</q-item-label>
+                <q-item-label caption class="ellipsis">{{ page.name }} · {{ location(page) }}</q-item-label>
+              </q-item-section>
+              <q-item-section side><q-icon name="chevron_right" /></q-item-section>
+            </q-item>
+          </q-list>
+          <q-btn v-if="visibleTasks.length > taskLimit" flat no-caps label="Show more tasks" @click="taskLimit += 60" />
+        </div>
+      </template>
       <template v-else-if="tab === 'Search'">
         <q-input v-model="query" dense class="q-mx-md" placeholder="Search files, notes or #tags" aria-label="Search workspace" />
         <div class="col scroll q-pa-md">
@@ -116,6 +146,17 @@ const current = computed(() => pages.value.find(p => p.id === selected.value));
 const query = ref('');
 const limit = ref(60);
 const issueLimit = ref(50);
+const showDone = ref(false);
+const taskQuery = ref('');
+const taskLimit = ref(60);
+const tasks = computed(() => pages.value.flatMap(page => page.tasks.map(task => ({ page, task }))));
+const done = computed(() => tasks.value.filter(item => item.task.checked).length);
+const visibleTasks = computed(() => {
+  const needle = taskQuery.value.trim().normalize().toLowerCase();
+  return tasks.value.filter(({ task, page }) => (showDone.value || !task.checked) &&
+    (task.label + ' ' + page.name).normalize().toLowerCase().includes(needle));
+});
+watch([taskQuery, showDone], () => { taskLimit.value = 60; });
 const issues = computed(() => linkIssues(pages.value));
 const busy = ref(false);
 const error = ref('');
@@ -155,6 +196,8 @@ async function load() {
   error.value = query.value = '';
   tab.value = 'Search';
   issueLimit.value = 50;
+  taskQuery.value = '';
+  showDone.value = false;
   const index = new Map<string, Page>();
   try {
     for (const d of docs.docs) index.set(d.id, indexEntry(d));

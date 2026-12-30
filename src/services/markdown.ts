@@ -7,7 +7,7 @@ export const parseMarkdown = (md: string): Root => fromMarkdown(md, { extensions
 
 export interface Task { offset: number; checked: boolean; label: string }
 
-export function checklist(text: string) {
+export function checklist(text: string, tree?: Root) {
   const tasks: Task[] = [];
   if (!/\[[ xX]\]/.test(text)) return tasks;
   // Only GFM task items count. Code samples and escaped markers stay untouched.
@@ -23,7 +23,7 @@ export function checklist(text: string) {
     }
     if ('children' in node) node.children.forEach(visit);
   }
-  visit(parseMarkdown(text));
+  visit(tree ?? parseMarkdown(text));
   return tasks;
 }
 

@@ -1,4 +1,4 @@
-import { parseMarkdown } from './markdown';
+import { checklist, parseMarkdown } from './markdown';
 import { noteLinks, noteTags } from './notes';
 import type { Nodes } from 'mdast';
 
@@ -17,11 +17,12 @@ export function indexEntry(entry: Entry) {
       if (node.type === 'heading' && !heading) heading = chunks.slice(start).join('').trim();
     }
   }
-  visit(parseMarkdown(entry.content));
+  const tree = parseMarkdown(entry.content);
+  visit(tree);
   const prose = chunks.join('\n');
   const names = [...new Set([entry.note ? entry.name : stem(entry.name), heading].filter(Boolean).map(fold))];
   const references = new Map(noteLinks(prose).map(label => [fold(label), label]));
-  return { ...entry, names, tags: noteTags(prose), references, links: [...references.keys()],
+  return { ...entry, names, tasks: checklist(entry.content, tree), tags: noteTags(prose), references, links: [...references.keys()],
     plain: fold(prose.replace(/\[\[[^\[\]\n]+\]\]/g, ' ')), search: fold(entry.name + '\n' + entry.content) };
 }
 export type Page = ReturnType<typeof indexEntry>;
