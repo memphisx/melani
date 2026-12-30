@@ -410,6 +410,14 @@ function onKey(e: KeyboardEvent) {
   if (!browserMode && k === 'w') return handled(() => docs.activeId && closeDoc(docs.activeId));
 }
 
+onMounted(async () => {
+  if (browserMode || !settings.s.checkUpdates) return;
+  try {
+    const {stableRelease, version} = await import('@/services/releases');
+    const tag = await stableRelease(version);
+    if (tag && settings.s.checkUpdates) $q.notify({message:'Melani '+tag+' is available. See Settings → Setup & reset.',timeout:9000});
+  } catch { /* A failed background check must not interrupt offline writing. */ }
+});
 onMounted(() => window.addEventListener('keydown', onKey, true));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
 </script>

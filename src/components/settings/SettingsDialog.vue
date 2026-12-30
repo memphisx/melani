@@ -230,6 +230,7 @@
           <!-- Setup & reset -->
           <template v-else-if="page === 'reset'">
             <q-list>
+              <ReleaseCheck v-if="!browserMode" />
               <q-item>
                 <q-item-section>
                   <q-item-label>Setup wizard</q-item-label>
@@ -253,6 +254,7 @@
 </template>
 
 <script setup lang="ts">
+import ReleaseCheck from './ReleaseCheck.vue';
 import { browserMode } from '@/boot/host';
 import { computed, ref, watch } from 'vue';
 import { format, Notify, useQuasar } from 'quasar';
