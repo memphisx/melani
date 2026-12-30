@@ -122,3 +122,21 @@ it('aborts the entire preview when one document changes or disappears', async ()
   await expect(docs.stageReplacements(batch.slice(0, 1))).rejects.toThrow(/workspace changed/);
   expect(docs.active?.content).toBe('typing');
 });
+
+it('rejects stale assistant edits and only undoes the exact applied revision',async () => {
+  const docs = useDocumentsStore();
+  call.mockResolvedValueOnce('old');
+  await docs.open('/a.md');
+  const pending = docs.replaceContent('/a.md','suggestion','agent');
+  docs.update('/a.md','mine');
+  await expect(pending).rejects.toThrow('changed');
+  expect(docs.active?.content).toBe('mine');
+  await docs.replaceContent('/a.md','suggestion','agent');
+  expect(docs.canUndoAssistant).toBe(true);
+  docs.undoAssistant();
+  expect(docs.active?.content).toBe('mine');
+  await docs.replaceContent('/a.md','second','agent');
+  docs.update('/a.md','later');
+  docs.undoAssistant();
+  expect(docs.active?.content).toBe('later');
+});

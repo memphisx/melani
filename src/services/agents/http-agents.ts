@@ -25,7 +25,8 @@ abstract class ToolLoopProvider implements AgentProvider {
   protected abstract toolMessage(call: ToolCall, output: string): Msg;
 
   async send(message: string, ctx: AgentContext, onEvent: (e: ChatEvent) => void) {
-    this.abort = new AbortController();
+    const controller = this.abort = new AbortController();
+    const signal = controller.signal;
     const messages: Msg[] = [
       { role: 'system', content: ctx.systemPrompt },
       ...ctx.history.map((t) => ({ role: t.role, content: t.text }) as Msg),
@@ -33,22 +34,26 @@ abstract class ToolLoopProvider implements AgentProvider {
     ];
     try {
       for (let i = 0; i < MAX_TOOL_ROUNDS; i++) {
-        const { text, calls, rawCalls } = await this.round(messages, this.abort.signal, (t) =>
-          onEvent({ type: 'text', text: t }),
+        const { text, calls, rawCalls } = await this.round(messages, signal, (t) => {
+          if (!signal.aborted) onEvent({ type: 'text', text: t });
+        },
         );
+        signal.throwIfAborted();
         messages.push({ role: 'assistant', content: text, ...(rawCalls.length ? { tool_calls: rawCalls } : {}) });
         if (!calls.length) break;
         for (const c of calls) {
+          signal.throwIfAborted();
           onEvent({ type: 'tool_use', id: c.id, name: c.name, input: c.args });
           let output: string;
           let isError = false;
           try {
-            const r = await runTool(c.name, c.args, this.profile().id);
+            const r = await runTool(c.name, c.args, this.profile().id,signal);
             output = typeof r === 'string' ? r : JSON.stringify(r);
           } catch (e) {
             output = (e as Error).message;
             isError = true;
           }
+          signal.throwIfAborted();
           onEvent({ type: 'tool_result', id: c.id, output, isError });
           messages.push(this.toolMessage(c, output));
         }
@@ -58,7 +63,7 @@ abstract class ToolLoopProvider implements AgentProvider {
       if ((e as Error).name === 'AbortError') onEvent({ type: 'done' });
       else onEvent({ type: 'error', message: (e as Error).message });
     } finally {
-      this.abort = null;
+      if (this.abort === controller) this.abort = null;
     }
   }
 

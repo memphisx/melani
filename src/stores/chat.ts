@@ -5,6 +5,7 @@ import { typeInfo } from '@/services/agents/types';
 import { createProvider } from '@/services/agents/registry';
 import { askConnect, confirmSwitch } from '@/services/agents/guard';
 import { withNoteContext, type NoteExcerpt } from '@/services/related';
+import { cancelToolCalls } from '@/services/mcp-tools';
 import { SYSTEM_PROMPT, REVIEW_PROMPT } from '@/services/agents/prompts';
 import { useWorkspaceStore } from './workspace';
 import { useDocumentsStore } from './documents';
@@ -30,6 +31,7 @@ export const useChatStore = defineStore('chat', () => {
   const agentId = ref<string | null>(null);
   const messages = ref<ChatMessage[]>([]);
   const busy = ref(false);
+  let running: {id:string;reply:ChatMessage} | undefined;
   const draft = ref('');
   function preview(prompt:string) {
     draft.value = [draft.value.trim(),prompt].filter(Boolean).join('\n\n');
@@ -118,9 +120,11 @@ export const useChatStore = defineStore('chat', () => {
     messages.value.push({ id: crypto.randomUUID(), role: 'user', blocks: [{ kind: 'text', text }], ...base });
     const reply = reactive<ChatMessage>({ id: crypto.randomUUID(), role: 'assistant', blocks: [], ...base });
     messages.value.push(reply);
+    const turn = running = {id,reply};
     busy.value = true;
 
     const onEvent = (e: ChatEvent) => {
+      if (running !== turn) return;
       switch (e.type) {
         case 'text': {
           const last = reply.blocks[reply.blocks.length - 1];
@@ -148,17 +152,24 @@ export const useChatStore = defineStore('chat', () => {
       // Keep attachments out of replayed conversation history.
       await p.send(withNoteContext(text, notes), { cwd: project.value, history, systemPrompt: (settings.s.readOnlyTools ? REVIEW_PROMPT : SYSTEM_PROMPT) + contextNote() }, onEvent);
     } catch (e) {
-      reply.error = (e as Error).message;
+      if (running === turn) reply.error = (e as Error).message;
     } finally {
-      busy.value = false;
+      if (running === turn) { busy.value = false; running = undefined; }
     }
   }
 
   function stop() {
-    if (agentId.value) instances.get(agentId.value)?.stop();
+    if (!running) return;
+    const {id,reply} = running;
+    running = undefined;
+    busy.value = false;
+    reply.error = 'Stopped. Review any edits already applied.';
+    cancelToolCalls(id);
+    invalidate(id);
   }
 
   function newChat() {
+    stop();
     for (const p of instances.values()) p.reset();
     messages.value = [];
   }

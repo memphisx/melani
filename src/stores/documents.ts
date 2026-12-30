@@ -114,11 +114,28 @@ export const useDocumentsStore = defineStore('documents', () => {
     if (d) d.content = content;
   }
 
+  const assistantUndo = ref(new Map<string,{before:string;after:string}>());
+  const canUndoAssistant = computed(() => !!active.value && assistantUndo.value.get(active.value.id)?.after === active.value.content);
+  function undoAssistant() {
+    const d = active.value;
+    if (!d) return;
+    const edit = assistantUndo.value.get(d.id);
+    if (!edit || d.content !== edit.after) return;
+    d.content = edit.before;
+    d.externalRev++;
+    assistantUndo.value.delete(d.id);
+  }
+
   /** Replace content from outside the editor (agent / restore), snapshotting before and after. */
-  async function replaceContent(id: string, content: string, source: VersionSource, label?: string) {
+  async function replaceContent(id: string, content: string, source: VersionSource, label?: string, beforeApply?:()=>void) {
     const d = get(id);
     if (!d) return;
-    if (d.path) await snapshot(d.path, d.content, 'user', project(), `before ${source}`);
+    const before = d.content;
+    if (d.path) await snapshot(d.path, before, 'user', project(), `before ${source}`);
+    beforeApply?.();
+    if (get(id) !== d || d.content !== before) throw new Error('The document changed. Refresh it before applying the edit.');
+    if (source === 'agent') assistantUndo.value.set(id,{before,after:content});
+    else assistantUndo.value.delete(id);
     d.content = content;
     d.externalRev++;
     if (d.path) await snapshot(d.path, content, source, project(), label);
@@ -158,6 +175,8 @@ export const useDocumentsStore = defineStore('documents', () => {
         } catch {
           Notify.create({ type: 'warning', message: 'File saved, but review data or annotations could not be moved to the new file.' });
         }
+        const undo = assistantUndo.value.get(id);
+        if (undo) { assistantUndo.value.delete(id); assistantUndo.value.set(path,undo); }
         d.path = d.id = path;
         d.name = basename(path);
         if (activeId.value === id) activeId.value = path;
@@ -197,6 +216,7 @@ export const useDocumentsStore = defineStore('documents', () => {
   }
 
   function close(id: string) {
+    assistantUndo.value.delete(id);
     const i = docs.value.findIndex((d) => d.id === id);
     if (i < 0) return;
     docs.value.splice(i, 1);
@@ -260,7 +280,7 @@ export const useDocumentsStore = defineStore('documents', () => {
 
   return {
     docs, activeId, active, isDirty, get, renamed,
-    open, newUntitled, update, stageReplacements, replaceContent, save, saveCopy, close,
+    undoAssistant, canUndoAssistant, open, newUntitled, update, stageReplacements, replaceContent, save, saveCopy, close,
     onExternalChange, onExternalDelete,
   };
 });

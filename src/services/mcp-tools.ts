@@ -97,7 +97,9 @@ async function findAnnotation(annotationId: string) {
   const docs = useDocumentsStore();
   const annos = useAnnotationsStore();
   for (const d of docs.docs.filter(visible)) {
-    const a = (await annos.listForPath(d.id, d.content)).find((x) => x.id === annotationId);
+    const before = d.content;
+    const a = (await annos.listForPath(d.id, before)).find((x) => x.id === annotationId);
+    if (a && (d.content !== before || !visible(d))) throw new Error('Document changed while locating the annotation.');
     if (a) return { doc: d, a };
   }
   throw new Error(`Annotation ${annotationId} not found in any open document.`);
@@ -137,12 +139,25 @@ function checkTool(name:string, agentId:string) {
   if (!permitted(name)) throw new Error('Melani editor tools are read-only. Suggest changes in chat.');
 }
 
-export async function runTool(name: string, args: Args, agentId: string): Promise<unknown> {
+const generations = new Map<string,number>();
+export function cancelToolCalls(agentId:string) {
+  generations.set(agentId,(generations.get(agentId) ?? 0)+1);
+  revokeMcpCredential(agentId);
+}
+export async function runTool(name: string, args: Args, agentId: string, signal?:AbortSignal): Promise<unknown> {
   checkTool(name, agentId);
-  return runAuthorized(name, args, agentId);
+  const generation = generations.get(agentId);
+  const root = useWorkspaceStore().root;
+  function check() {
+    signal?.throwIfAborted();
+    if (generation !== generations.get(agentId) || useWorkspaceStore().root !== root) throw new Error('Request cancelled.');
+    checkTool(name,agentId);
+  }
+  check();
+  return runAuthorized(name, args, agentId, check);
 }
 
-async function runAuthorized(name: string, args: Args, agentId: string): Promise<unknown> {
+async function runAuthorized(name: string, args: Args, agentId: string, check:()=>void): Promise<unknown> {
   const docs = useDocumentsStore();
   const annos = useAnnotationsStore();
   switch (name) {
@@ -202,21 +217,21 @@ async function runAuthorized(name: string, args: Args, agentId: string): Promise
         }
       }
       const next = d.content.slice(0, range.start) + replace + d.content.slice(range.end);
-      checkTool(name, agentId);
-      await docs.replaceContent(d.id, next, 'agent', 'Assistant edit');
+      check();
+      await docs.replaceContent(d.id, next, 'agent', 'Assistant edit',check);
       return `Edited ${d.name} (${range.end - range.start} chars → ${replace.length} chars). Unsaved; the user will review.`;
     }
 
     case 'replace_document': {
       const d = targetDoc(args);
-      checkTool(name, agentId);
-      await docs.replaceContent(d.id, String(args.content ?? ''), 'agent', 'Assistant rewrite');
+      check();
+      await docs.replaceContent(d.id, String(args.content ?? ''), 'agent', 'Assistant rewrite',check);
       return `Replaced ${d.name}.`;
     }
 
     case 'resolve_annotation': {
       const { a } = await findAnnotation(String(args.annotationId));
-      checkTool(name, agentId);
+      check();
       await annos.patch(a.id, { status: 'resolved' });
       return 'Resolved.';
     }
@@ -236,7 +251,7 @@ async function runAuthorized(name: string, args: Args, agentId: string): Promise
         throw new Error('Choose a document from list_project_files or list_documents.');
       }
       if (ws.root !== root) throw new Error('Project changed.');
-      checkTool(name, agentId);
+      check();
       const d = await docs.open(p);
       return { id: d.id, name: d.name };
     }

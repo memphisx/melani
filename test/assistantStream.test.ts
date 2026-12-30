@@ -30,3 +30,16 @@ it('reports provider errors instead of silently completing the reply', async () 
     { type: 'error', message: 'Quota reached' },
   ]);
 });
+
+it('ignores a late response containing a tool request after cancellation',async () => {
+  const { runTool } = await import('../src/services/mcp-tools');
+  const profile = newProfile('ollama');
+  const provider = new OllamaProvider(() => profile);
+  const events: ChatEvent[] = [];
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response(JSON.stringify({message:{content:'Late',tool_calls:[{function:{name:'apply_edit',arguments:{}}}]}}))));
+  const pending = provider.send('Hello',{cwd:null,history:[],systemPrompt:''},e=>events.push(e));
+  provider.stop();
+  await pending;
+  expect(runTool).not.toHaveBeenCalled();
+  expect(events).toEqual([{type:'done'}]);
+});

@@ -102,6 +102,7 @@
           <div v-if="chat.current" class="text-caption mm-text-2 ellipsis">{{ destination(chat.current) }}{{ chat.current.model ? ' · ' + chat.current.model : '' }}</div>
           <q-toggle dense v-model="settings.s.readOnlyTools" label="Read-only editor tools" :disable="chat.busy" class="q-my-sm" />
           <div v-if="settings.s.readOnlyTools" class="text-caption mm-text-2">Applies to all Melani assistants. External CLI permissions are separate.</div>
+          <q-btn v-if="docs.canUndoAssistant" flat dense no-caps icon="undo" label="Undo last assistant edit" :disable="chat.busy" @click="docs.undoAssistant" />
           <NoteContext :message="draft" @send="notes => send(draft, notes)" />
           <q-input
             v-model="draft" outlined dense autogrow type="textarea" placeholder="Ask the assistant…  (Enter to send)"
@@ -109,7 +110,7 @@
             @keydown.enter.exact.prevent="send(draft)"
           >
             <template #after>
-              <q-btn v-if="chat.busy" round dense flat color="negative" icon="stop_circle" @click="chat.stop()" />
+              <q-btn v-if="chat.busy" round dense flat color="negative" icon="stop_circle" aria-label="Stop assistant" @click="chat.stop()" />
               <q-btn v-else round dense flat color="primary" icon="send" aria-label="Send message" :disable="!draft.trim()" @click="send(draft)" />
             </template>
           </q-input>
@@ -137,6 +138,8 @@ import AgentMenuItem from '@/components/agents/AgentMenuItem.vue';
 import { useAnnotationsStore } from '@/stores/annotations';
 import AnnotationsPanel from '@/components/annotations/AnnotationsPanel.vue';
 
+import { useDocumentsStore } from '@/stores/documents';
+const docs = useDocumentsStore();
 const chat = useChatStore();
 const settings = useSettingsStore();
 const ui = useUiStore();

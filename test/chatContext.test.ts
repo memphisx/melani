@@ -4,6 +4,7 @@ import { useChatStore } from '@/stores/chat';
 import { withNoteContext } from '@/services/related';
 
 const send = vi.hoisted(() => vi.fn());
+vi.mock('@/services/mcp-tools', () => ({ cancelToolCalls: vi.fn() }));
 vi.mock('@/services/agents/registry', () => ({ createProvider: () => ({ send }) }));
 vi.mock('@/services/agents/guard', () => ({}));
 vi.mock('@/stores/workspace', () => ({ useWorkspaceStore: () => ({ root: '/book' }) }));
