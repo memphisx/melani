@@ -38,14 +38,19 @@ test('book preview, portable chapter selection and compilation', async ({ page }
 test('palette records and runs a custom shortcut', async ({ page }) => {
   await start(page);
   await page.keyboard.press('F1');
+  // Linux WebKit can advertise a Mac user agent. Use the modifier the palette shows.
+  const save = page.getByRole('option', { name: /^Save in browser/ });
+  await expect(save).toContainText(/⌘S|Ctrl\+S/);
+  const shortcut = (await save.innerText()).includes('⌘') ? 'Meta+Shift+J' : 'Control+Shift+J';
   await button(page,'Customise shortcuts').click();
   await page.getByLabel('Find a command').fill('Workspace');
   await page.getByLabel('Find a command').press('Enter');
-  await page.keyboard.press('ControlOrMeta+Shift+J');
+  await expect(page.getByText('Press a shortcut now')).toBeVisible();
+  await page.keyboard.press(shortcut);
   await expect(page.getByText('Shortcut saved')).toBeVisible();
   await button(page,'Close commands').click();
   await expect(page.getByLabel('Find a command')).toHaveCount(0);
-  await page.keyboard.press('ControlOrMeta+Shift+J');
+  await page.keyboard.press(shortcut);
   await expect(page.getByLabel('Search workspace')).toBeVisible();
 });
 

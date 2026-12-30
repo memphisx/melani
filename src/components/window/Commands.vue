@@ -1,5 +1,5 @@
 <template>
-  <EditorPopup v-model="open" label="Command palette" target=".mm-winbar__actions" @hide="finish" @show="reset">
+  <EditorPopup v-model="open" label="Command palette" target=".mm-winbar__actions" @hide="finish" @show="input?.focus()">
     <q-card class="column no-wrap" style="width:440px;max-width:95vw;max-height:75vh">
       <q-toolbar>
         <q-toolbar-title>Commands</q-toolbar-title>
@@ -39,12 +39,13 @@ const input = ref<QInput>(), results = ref<QList>();
 const list = computed(() => props.actions.filter(a => !a.disable && a.id !== 'commands' && a.label.toLowerCase().includes(query.value.toLowerCase())));
 const display = (k?: string) => props.mac ? k : k?.replace('⇧','Shift+').replace('⌘','Ctrl+');
 watch(query, () => { index.value = 0; recording.value = message.value = ''; });
-function reset() {
+// The menu accepts input before its opening transition finishes.
+watch(open, visible => {
+  if (!visible) return;
   edit.value = false;
   query.value = recording.value = message.value = '';
   index.value = 0;
-  input.value?.focus();
-}
+});
 function move(by: number) {
   if (!list.value.length) return;
   index.value = (index.value + by + list.value.length) % list.value.length;
