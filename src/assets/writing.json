@@ -1,0 +1,9 @@
+{
+  "format": "melani-commands-1",
+  "id": "writing",
+  "name": "Writing",
+  "commands": [
+    { "id": "brief", "label": "Revision brief", "template": "# Revision brief for {{name}}\n\n{{date}} · {{words}} words\n\n## Structure\n\n{{outline}}\n\n## Open tasks\n\n{{tasks}}" },
+    { "id": "excerpt", "label": "Excerpt card", "template": "# Excerpt from {{name}}\n\n{{selection}}\n\n## Commentary\n" }
+  ]
+}

@@ -159,14 +159,16 @@ window is open. Bar charts and process diagrams retain their source during
 direct PowerPoint round trips. Verify edits in third-party applications
 against the [format matrix](docs/compatibility.md).
 
-### Additional opportunities
+### Writing aids and extensions
 
 The command palette supports custom shortcuts. The rich editor previews
 Mermaid and LaTeX. Writing tools checks US English with a local personal
 dictionary.
 
 The PDF and scan reader provides local page notes, text extraction and
-English OCR. Encrypted local workspaces remain a future option.
+English OCR. Local [command packs](docs/extensions.md) extend the palette
+with Markdown templates. Executable plugins and encrypted workspaces remain
+future options.
 
 ## Desktop writing assistants
 

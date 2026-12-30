@@ -102,3 +102,24 @@ test('opening a review retains the original tab and imported discussion', async 
   await page.getByText('Chapter.md',{exact:true}).first().click();
   await expect(page.locator('.ProseMirror:visible')).toContainText('First paragraph');
 });
+
+test('local extension commands create a separate draft and can be disabled',async ({page}) => {
+  await start(page,'# Introduction\n\n- [ ] Visit the harbour');
+  await command(page,'Manage extensions');
+  await page.locator('input[type=file][accept=".json"]').setInputFiles('src/assets/writing.json');
+  await button(page,'Install commands').click();
+  await expect(page.getByLabel('Enable Writing')).toBeVisible();
+  await button(page,'Close extensions').click();
+  await expect(button(page,'Close extensions')).toBeHidden();
+  await command(page,'Revision brief');
+  await expect(page.locator('.ProseMirror:visible')).toContainText('Revision brief for Chapter.md');
+  await page.getByText('Chapter.md',{exact:true}).first().click();
+  await expect(page.locator('.ProseMirror:visible')).not.toContainText('Revision brief');
+  await command(page,'Manage extensions');
+  await page.getByLabel('Enable Writing').click();
+  await button(page,'Close extensions').click();
+  await expect(button(page,'Close extensions')).toBeHidden();
+  await page.keyboard.press('F1');
+  await page.getByLabel('Find a command').fill('Revision brief');
+  await expect(page.getByText('No matching commands')).toBeVisible();
+});

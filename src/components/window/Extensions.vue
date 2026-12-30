@@ -1,0 +1,78 @@
+<template>
+  <EditorPopup v-model="open" label="Extensions" target=".mm-winbar__actions" maximized @hide="reset">
+    <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : {width:'460px',maxWidth:'95vw',maxHeight:'80vh'}">
+      <q-toolbar>
+        <q-toolbar-title>Extensions</q-toolbar-title>
+        <q-btn flat round dense icon="close" aria-label="Close extensions" v-close-popup />
+      </q-toolbar>
+      <q-separator />
+      <div class="scroll q-pa-md">
+        <div class="text-caption mm-text-2">Command packs create new Markdown drafts. Inspect the templates below before installing. Only install packs from sources you trust.</div>
+        <q-file v-model="file" accept=".json" clearable dense label="Import command pack" />
+        <div v-if="error" class="text-negative text-caption" role="alert">{{ error }}</div>
+        <div v-if="pending" class="q-my-md">
+          <div class="text-subtitle1">{{ pending.name }}</div>
+          <div v-for="cmd in pending.commands" :key="cmd.id">
+            <strong>{{ cmd.label }}</strong>
+            <pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ cmd.template }}</pre>
+          </div>
+          <q-btn dense flat no-caps class="mm-accent-text" label="Install commands" @click="install" />
+        </div>
+        <q-list separator class="q-mt-md">
+          <q-item v-for="item in packs" :key="item.pack.id" class="q-px-none">
+            <q-item-section>
+              <q-item-label>{{ item.pack.name }}</q-item-label>
+              <q-item-label caption>{{ item.pack.commands.map(c => c.label).join(' · ') }}</q-item-label>
+            </q-item-section>
+            <q-item-section side>
+              <q-toggle dense :aria-label="'Enable '+item.pack.name" :model-value="item.enabled"
+                @update:model-value="enabled => update(packs.map(p => p === item ? {...p,enabled} : p))" />
+            </q-item-section>
+            <q-item-section side>
+              <q-btn flat round dense icon="delete_outline" :aria-label="'Remove '+item.pack.name" @click="remove(item)" />
+            </q-item-section>
+          </q-item>
+        </q-list>
+        <q-btn flat dense no-caps label="Download example" icon="download" @click="download('writing.json', JSON.stringify(example,null,2))" />
+      </div>
+    </q-card>
+  </EditorPopup>
+</template>
+<script setup lang="ts">
+import { ref, shallowRef, watch } from 'vue';
+import { LocalStorage } from 'quasar';
+import EditorPopup from '@/components/editor/EditorPopup.vue';
+import { download } from '@/services/browser';
+import { parsePack, packKey, type InstalledPack, type CommandPack } from '@/services/extensions';
+import example from '@/assets/writing.json';
+const open = defineModel<boolean>({required:true});
+const packs = defineModel<InstalledPack[]>('packs',{required:true});
+const emit = defineEmits<{removed:[pack:CommandPack]}>();
+const file = ref<File|null>(null), pending = shallowRef<CommandPack>(), error = ref('');
+function reset() { file.value = null; pending.value = undefined; error.value = ''; }
+watch(file,async input => {
+  pending.value = undefined; error.value = '';
+  if (!input) return;
+  try {
+    if (input.size > 65536) throw new Error('Choose a JSON file up to 64 KiB.');
+    const data = parsePack(await input.text());
+    if (input === file.value) pending.value = data;
+  } catch(e) { if (input === file.value) error.value = String(e); }
+});
+function update(next:InstalledPack[]) {
+  try {
+    LocalStorage.set(packKey,next);
+    packs.value = next;
+    error.value = '';
+    return true;
+  } catch { error.value = 'Unable to store command packs.'; return false; }
+}
+function install() {
+  if (!pending.value) return;
+  if (packs.value.some(p => p.pack.id === pending.value!.id)) { error.value = 'Remove the existing pack with this ID first.'; return; }
+  if (update([...packs.value,{pack:pending.value,enabled:true}])) reset();
+}
+function remove(item:InstalledPack) {
+  if (update(packs.value.filter(p => p !== item))) emit('removed',item.pack);
+}
+</script>

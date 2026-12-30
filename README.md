@@ -593,6 +593,10 @@ Command with a letter, number or comma, optionally adding Shift. Reset a
 binding with its reset icon. Assignments stay local. System and browser
 shortcuts may take priority.
 
+### Extensions
+
+Choose **F1 → Manage extensions** to download an example, inspect templates and install a local command pack. The example creates revision briefs and excerpt cards as new Markdown drafts. Packs can be disabled or removed. See the [command pack guide](docs/extensions.md) for the file format and placeholders.
+
 ## Document review
 
 Use F1 → Review to track net Markdown edits against a local accepted baseline. Saving writes the working text including pending edits. Accept updates the baseline and reject edits the working draft. Select text for threaded comments, replies and resolution. Exchange opens a review JSON file as a separate draft. Packages contain both texts and discussions, including resolved comments. Save new drafts before closing.

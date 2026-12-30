@@ -1,0 +1,66 @@
+import { checklist } from './markdown';
+import { writingStats } from './writing';
+
+export interface DraftCommand { id:string; label:string; template:string }
+export interface CommandPack { format:'melani-commands-1'; id:string; name:string; commands:DraftCommand[] }
+export interface InstalledPack { pack:CommandPack; enabled:boolean }
+export const packKey = 'melani.commands.v1';
+export const commandId = (pack:CommandPack, command:DraftCommand) => ['extension',pack.id,command.id].join(':');
+const tokens = ['date','name','selection','document','outline','tasks','words'];
+function fields(value:unknown,keys:string[]) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !keys.includes(key))) {
+    throw new Error('Unexpected command pack fields.');
+  }
+}
+function title(v:unknown) {
+  return typeof v === 'string' && !!v.trim() && v.length <= 64 && !/[\x00-\x1f]/.test(v);
+}
+function id(v:unknown) { return typeof v === 'string' && /^[a-z][a-z0-9-]{0,47}$/.test(v); }
+export function parsePack(source:string): CommandPack {
+  if (source.length > 65536) throw new Error('Command pack too large.');
+  const pack = JSON.parse(source) as CommandPack;
+  fields(pack,['format','id','name','commands']);
+  if (pack.format !== 'melani-commands-1' || !id(pack.id) || !title(pack.name) ||
+    !Array.isArray(pack.commands) || !pack.commands.length || pack.commands.length > 20) throw new Error('Invalid command pack.');
+  const seen = new Set<string>();
+  for (const cmd of pack.commands) {
+    fields(cmd,['id','label','template']);
+    if (!id(cmd.id) || seen.has(cmd.id) || !title(cmd.label) || typeof cmd.template !== 'string' || !cmd.template.trim()) {
+      throw new Error('Invalid or duplicate command.');
+    }
+    seen.add(cmd.id);
+    for (const match of cmd.template.matchAll(/{{(.*?)}}/g)) {
+      if (!tokens.includes(match[1]!)) throw new Error('Unknown placeholder '+match[0]);
+    }
+  }
+  return pack;
+}
+
+export function createDraft(cmd:DraftCommand,doc:{name:string;content:string}|undefined, selection:string, now=new Date()) {
+  const values = new Map<string,string>();
+  const text = doc?.content ?? '';
+  let stats:ReturnType<typeof writingStats>|undefined;
+  let size = cmd.template.length;
+  return cmd.template.replace(/{{(.*?)}}/g,(_,token:string) => {
+    if (!doc && token !== 'date') throw new Error('Open a document first.');
+    if (token === 'selection' && !selection.trim()) throw new Error('Select text in the editor first.');
+    if (!values.has(token)) {
+      let value:string;
+      switch (token) {
+        case 'date': value = [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-'); break;
+        case 'name': value = doc!.name; break;
+        case 'document': value = text; break;
+        case 'selection': value = selection; break;
+        case 'tasks': value = checklist(text).filter(t => !t.checked).map(t => '- [ ] '+t.label).join('\n'); break;
+        case 'words': value = String((stats ??= writingStats(text)).words); break;
+        case 'outline': value = (stats ??= writingStats(text)).outline.map(h => '  '.repeat(h.depth-1)+'- '+h.label).join('\n'); break;
+        default: throw new Error('Unknown placeholder.');
+      }
+      values.set(token,value);
+    }
+    const value = values.get(token)!;
+    size += value.length;
+    if (size > 2000000) throw new Error('Generated draft is too large.');
+    return value;
+  });
+}

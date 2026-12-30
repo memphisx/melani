@@ -10,7 +10,7 @@ function add(path) {
 }
 for (const name of readdirSync('public')) if (name.endsWith('-LICENSE.txt')) add('public/' + name);
 for (const file of [
-  'LICENSE', 'README.md', 'ROADMAP.md', 'REVIEW.md', 'scripts/screenshots.mjs', 'docs/compatibility.md', 'scripts/format-samples.mjs', 'scripts/check-formats.sh', '.nvmrc', 'package.json', 'package-lock.json', 'index.html',
+  'LICENSE', 'README.md', 'ROADMAP.md', 'REVIEW.md', 'scripts/screenshots.mjs', 'docs/compatibility.md', 'docs/extensions.md', 'scripts/format-samples.mjs', 'scripts/check-formats.sh', '.nvmrc', 'package.json', 'package-lock.json', 'index.html',
   'quasar.config.ts', 'tsconfig.json', 'scripts/web-distribution.mjs', 'scripts/icons.mjs',
   'scripts/offline-worker.js', 'scripts/melani-192.png', 'public/docx-LICENSE.txt', 'public/pptxgenjs-LICENSE.txt',
   'Dockerfile', 'docker/nginx.conf', '.dockerignore', 'scripts/check-image.sh',

@@ -45,6 +45,7 @@
       <router-view />
     </q-page-container>
 
+    <Extensions v-model="extensionsOpen" v-model:packs="packs" @removed="clearBindings" />
     <Commands ref="commands" v-model="palette" v-model:custom="custom" :actions="commandsList" :defaults="defaults" :mac="isMac" />
     <BookExport v-model="bookOpen" :name="docs.active?.name ?? ''" @export="options => exportDoc('epub', false, options)" />
     <Presentation v-model="slidesOpen" @export="exportDoc" />
@@ -72,6 +73,8 @@ import { writingStats } from '@/services/writing';
 import { pickOffice } from '@/composables/office';
 import { db } from '@/services/db';
 import { browserMode } from '@/boot/host';
+import Extensions from '@/components/window/Extensions.vue';
+import { createDraft, commandId, packKey, type InstalledPack, type CommandPack, type DraftCommand } from '@/services/extensions';
 import ReaderPanel from '@/components/editor/ReaderPanel.vue';
 import ReviewPanel from '@/components/editor/ReviewPanel.vue';
 import RelatedNotes from '@/components/editor/RelatedNotes.vue';
@@ -220,8 +223,27 @@ const custom = ref(LocalStorage.getItem<Record<string,string>>('melani.shortcuts
 const defaults: Record<string,string> = { save: '⌘S', open: '⌘O', export: '⇧⌘E', settings: '⌘,', bold: '⌘B', italic: '⌘I', annotation: '⇧⌘M' };
 if (!browserMode) Object.assign(defaults, { folder: '⇧⌘O', new: '⌘N', close: '⌘W', quick: '⌘P' });
 const actions = computed(() => rawActions.value.map(a => custom.value[a.id] ? { ...a, shortcut: custom.value[a.id]! } : a));
+const extensionsOpen = ref(false);
+const packs = ref<InstalledPack[]>(LocalStorage.getItem<InstalledPack[]>(packKey) ?? []);
+function clearBindings(pack:CommandPack) {
+  const next = {...custom.value};
+  for (const command of pack.commands) delete next[commandId(pack, command)];
+  LocalStorage.set('melani.shortcuts',next);
+  custom.value = next;
+}
+function runExtension(command:DraftCommand) {
+  try {
+    const content = createDraft(command,docs.active ?? undefined,ui.activeEditor?.getSelection()?.text ?? '');
+    docs.newUntitled();
+    docs.update(docs.activeId!,content);
+  } catch(e) { $q.notify({type:'warning',message:String(e)}); }
+}
 const commandsList = computed<WinAction[]>(() => [
   ...actions.value,
+  { id:'extensions', label:'Manage extensions', icon:'extension', run:() => extensionsOpen.value = true },
+  ...packs.value.filter(p => p.enabled).flatMap(({pack}) => pack.commands.map(command => ({
+    id:commandId(pack,command),label:pack.name+' · '+command.label,icon:'extension',run:() => runExtension(command),
+  }))),
   ...(!browserMode ? [{ id: 'quick', label: 'Go to file', icon: 'find_in_page', run: () => ui.quickOpen = true }] : []),
   ...(docs.active ? [
     { id: 'close', label: 'Close document', icon: 'close', run: () => docs.activeId && closeDoc(docs.activeId) },
