@@ -124,9 +124,11 @@ test('heading preview creates an independent deck and keeps private headings out
   expect(Object.values(files).some(bytes => strFromU8(bytes).includes('Private cue'))).toBe(false);
   await button(page, 'Close presentation').click();
   await page.setViewportSize({ width: 1440, height: 950 });
-  const tabs = page.getByRole('banner').getByRole('tab');
+  const tabs = page.getByRole('banner').getByRole('group', { name: 'Open documents' }).locator('button[aria-pressed]');
   await expect(tabs).toHaveCount(2);
+  await expect(tabs.last()).toHaveAttribute('aria-pressed', 'true');
   await tabs.first().click();
+  await expect(tabs.first()).toHaveAttribute('aria-pressed', 'true');
   await action(page, 'Presentation');
   await expect(editor).toHaveValue(md);
 });
