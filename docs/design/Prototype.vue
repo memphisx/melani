@@ -3,6 +3,7 @@ import DOMPurify from 'dompurify'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import {
   HdButton,
+  HdIcon,
   HdToolIcon,
   HdToolBar,
   HdListItem,
@@ -45,7 +46,7 @@ const visible = computed(() =>
       11,
       Math.max(
         1,
-        Math.floor((width.value - 470 - (width.value >= 1140 ? 180 : 0)) / 44),
+        Math.floor((width.value - 502 - (width.value >= 1140 ? 212 : 0)) / 44),
       ),
     ),
   ),
@@ -259,22 +260,25 @@ function format(icon, arg) {
             @click="dismiss"
           />
           <img v-else :src="logo" width="30" alt="Melani" />
-          <HdButton
-            variant="dark"
-            class="tab"
-            size="bar"
-            icon="chevron-down"
-            @click="run('tabs', $event)"
-            ><span>{{ docs[tab] }}</span></HdButton
-          >
-          <HdButton
+          <h2 class="window-title">
+            <button
+              type="button"
+              :title="docs[tab]"
+              :aria-expanded="menu === 'tabs'"
+              @click="run('tabs', $event)"
+            >
+              <span>{{ docs[tab] }}</span>
+              <HdIcon name="chevron-down" :size="16" aria-hidden="true" />
+            </button>
+          </h2>
+          <button
             v-if="width >= 1140 && !focus"
-            variant="dark"
-            size="bar"
-            class="tab"
+            type="button"
+            class="window-title secondary-title"
             @click="select(tab === 0 ? 1 : 0)"
-            >{{ docs[tab === 0 ? 1 : 0] }}</HdButton
           >
+            <span>{{ docs[tab === 0 ? 1 : 0] }}</span>
+          </button>
           <template v-if="!phone && !focus">
             <HdToolIcon
               icon="add"
@@ -886,26 +890,50 @@ p {
   padding: 16px;
   overflow-wrap: anywhere;
 }
-.chrome .tab {
-  width: 176px;
+.window-title {
+  margin: 0;
   min-width: 0;
-  margin-right: 4px;
+  max-width: 212px;
+  font: 300 21px/1.2 var(--hd-font-family-light);
+  color: white;
 }
-.tab span {
+.window-title button,
+button.secondary-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 8px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.window-title button {
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+}
+button.secondary-title {
+  color: #ccc;
+  padding-left: 16px;
+}
+.window-title button:focus-visible,
+button.secondary-title:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.window-title span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.chrome .hd-button:not(.tab) {
+.chrome .hd-button {
   width: 96px;
 }
 .phone .hd-button,
 .phone .hd-list-item,
 .phone .hd-checkbox {
   min-height: 44px;
-}
-.phone .chrome .tab {
-  height: 44px;
 }
 .frame:not(.phone) .popup {
   max-height: min(440px, 45%);
