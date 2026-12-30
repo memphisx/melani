@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Melani · Design review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8e9e9;color:#282828;font:16px/1.45 "Nokia Pure Text","Open Sans","Segoe UI",Helvetica,Arial,sans-serif;font-weight:300}
+button,input,textarea,select{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 12px;min-height:44px;line-height:1.2}
+button:hover{background-color:#85858526}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible,[contenteditable]:focus-visible{outline:2px solid #3985d8;outline-offset:-3px}.note p,.prose,.page{overflow-wrap:anywhere}button:disabled{opacity:.45;cursor:default}svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header,.controls,.frame,footer{width:min(1280px,96%);margin:auto}
+header,.controls,footer,.bar,.line,.row,.name,.sidehead,.switch{display:flex;align-items:center}
+header{padding:16px 0 10px;gap:12px;flex-wrap:wrap}header strong{font-size:21px;font-weight:500}header small{letter-spacing:.12em;font-size:11px;font-weight:700}header a,footer a{color:#35475b;font-size:14px}
+.controls{gap:8px;margin-bottom:12px;flex-wrap:wrap}select,.switch{border:1px solid #bcbfc1;background:#f8f8f8;border-radius:12px;min-height:44px}select{padding:0 12px;max-width:100%;font-weight:500}.switch{padding:2px}.switch button{border-radius:10px;min-height:40px;font-size:14px}.switch [aria-pressed=true]{background:#292b2c;color:white}
+.grow{flex:1;min-width:0}.frame{display:flex;align-items:center;justify-content:center;gap:20px;min-height:560px}
+#app{--page:#e0e1e2;--paper:white;--panel:#f2f2f3;--line:#c3c5c7;--muted:#505050;--ink:#282828;--mark:#913b00;--wash:#f9e4d5;--orange:#ea650a;--bar:linear-gradient(#393939,#090909);background:var(--page);color:var(--ink);width:100%;height:clamp(570px,76vh,860px);overflow:hidden;border-radius:8px;display:flex;flex-direction:column;position:relative;box-shadow:0 5px 23px #1112;isolation:isolate}
+#app.black{--page:#000;--paper:#0b0b0b;--panel:#161616;--line:#414141;--muted:#ccc;--ink:white;--mark:#ffae78;--wash:#432513;--bar:linear-gradient(#222,#070707)}
+#app.compact{width:min(100%,390px);height:min(810px,calc(100dvh - 174px));min-height:500px}
+.bar{flex:none;color:#fff;background:var(--bar);height:48px;gap:2px;padding:0 8px;border-bottom:1px solid #000}
+.bar img{width:30px;margin:0 8px 0 4px}.bar button,.icon{min-width:44px;min-height:44px;padding:0 10px}.bar button:hover{background-color:#ffffff20}.bar .title{font-size:19px;font-weight:300;display:block;overflow:hidden;text-align:left;white-space:nowrap;text-overflow:ellipsis}.bar .chosen{color:#ffae78}
+.back svg{color:white;fill:none;background:linear-gradient(#707070,#2b2b2b);padding:6px;box-sizing:content-box;clip-path:path('M16.5 0C30 0 33 3 33 16.5S30 33 16.5 33 0 30 0 16.5 3 0 16.5 0Z')}
+.bar.bottom{border-top:1px solid #555;justify-content:space-between;padding:0 4px}.name{font-size:21px;min-height:54px;padding:8px 14px;gap:10px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}.name span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.main{display:flex;min-height:0;flex:1}.pane{width:265px;flex:none;background:var(--page);overflow:auto;border-right:1px solid var(--line)}
+.sidehead{background:var(--orange);color:#18120c;min-height:70px;padding:10px 16px;justify-content:space-between;font-size:22px}
+.sidehead small{font-size:14px;color:#221b13;display:block}.sidehead b{font-weight:500}.sidehead svg{height:28px;width:28px}
+.section{display:flex;align-items:center;font-size:13px;gap:8px;color:var(--muted);font-weight:600;padding:18px 14px 6px}.section:before{content:"";height:1px;background:var(--line);flex:1}
+.row{padding:10px 14px;min-height:54px;width:100%;justify-content:flex-start;gap:11px;text-align:left;border-bottom:1px solid var(--line);overflow-wrap:anywhere;line-height:1.35}
+.row svg{color:var(--muted)}.row.active{background:var(--wash);box-shadow:inset 4px 0 var(--orange)}.row.active svg{color:var(--mark)}
+.row small,small.detail{display:block;font-size:14px;color:var(--muted);margin-top:3px}
+.row strong{font-weight:500}.row .count{font-size:14px;color:var(--muted)}
+.read{flex:1;overflow:auto;min-width:0;background:var(--paper)}.prose{max-width:720px;margin:auto;padding:clamp(24px,5vw,66px) clamp(22px,4vw,64px);font:18px/1.68 Georgia,serif}
+.prose h1,.prose h2{font-family:"Nokia Pure Text","Open Sans",Arial,sans-serif;letter-spacing:-.025em;line-height:1.15;font-weight:500}
+.prose h1{font-size:clamp(32px,3vw,46px);margin:10px 0 24px}.prose h2{font-size:26px;margin:32px 0 10px}.prose p{margin:0 0 16px}
+.kicker{color:var(--mark);font:600 12px/1.3 Arial;letter-spacing:.14em;text-transform:uppercase}
+.prose a{color:var(--mark);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}.rail{width:300px;flex:none;border-left:1px solid var(--line);background:var(--panel);overflow:auto}
+.rail h2,.page h2{font-size:23px;font-weight:300;padding:12px 15px 6px;margin:0}.pad{padding:14px 16px}.page{flex:1;min-width:0;overflow:auto}.page>.content{max-width:740px;margin:auto;padding-bottom:20px}.page p{margin:0 0 12px}
+.note{padding:12px 16px;border-bottom:1px solid var(--line);line-height:1.5}.note p{margin:8px 0}.note b{font-weight:500}.foot{min-height:30px;display:flex;align-items:center;padding:0 14px;font-size:13px;gap:18px;background:var(--panel);color:var(--muted);border-top:1px solid var(--line)}
+.pill{border-radius:8px;background:linear-gradient(#fff,#dedede);border:1px solid #aaa;color:#222;font-weight:600;font-size:15px}
+.pill.primary{color:white;border-color:#813600;background:linear-gradient(#a64706,#823100)}
+button.link{color:var(--mark);font-weight:600;font-size:15px}.line{justify-content:space-between;gap:8px;flex-wrap:wrap}
+input[type=search],textarea{background:var(--paper);border:1px solid var(--line);border-radius:8px;width:100%;min-height:44px;padding:10px 14px}textarea{resize:vertical;min-height:150px;line-height:1.6}
+input[type=checkbox]{width:21px;height:21px;accent-color:#974000;margin:0;flex:none}
+label.row{cursor:pointer}.compact .main{flex-direction:column}.compact .pane,.compact .rail{width:100%;flex:1}.compact .prose{font-size:17px;padding:26px 18px}.compact .prose h1{font-size:32px}.compact .page h2{font-size:21px}
+.stage{background:var(--page);padding:14px;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:14px;overflow:auto}.slide{container-type:inline-size;width:min(100%,790px);aspect-ratio:16/9;background:white;color:#282828;margin:0 auto;outline:1px solid var(--line)}.slide div{margin:7% 8%;border-top:0.7cqw solid #ea650a;font-size:3.5cqw;line-height:1.6}.slide h2{padding:0;margin:3cqw 0;font-size:5cqw;font-weight:500}
+.speaker{max-width:790px;width:100%;margin:0 auto}.speaker small{color:var(--muted)}.speaker p{margin:4px 0}
+dialog{background:linear-gradient(#292929,#151515);color:#fff;border:1px solid #555;border-radius:15px;width:min(410px,94%);padding:0;box-shadow:0 8px 23px #0005;max-height:85dvh}
+dialog::backdrop{background:#0008}dialog .row{border-color:#555}dialog .row svg,dialog small.detail,dialog .row small{color:#ddd}dialog h2{font-size:22px;font-weight:300;margin:0}dialog .pill.primary{background:linear-gradient(#ffb47e,#f07928);border-color:#ea650a;color:#201309}dialog .pill:not(.primary){color:white;background:linear-gradient(#535353,#262626);border-color:#666}
+dialog .sheetButtons{display:flex;padding:12px;gap:10px}dialog .sheetButtons button{flex:1}
+dialog.phone{position:fixed;max-width:100%;margin:0;inset:auto auto 0 0;border-radius:16px 16px 0 0;overflow:auto}
+footer{gap:10px;justify-content:space-between;margin:14px auto;color:#45484a;font-size:14px}footer span{max-width:790px}
+#before{display:none;margin:auto;max-width:100%;max-height:76vh;box-shadow:0 4px 22px #0002}.compare #before{display:block}.compare #app{display:none}
+#gallery{width:min(1240px,94%);margin:auto;padding:20px 0}#gallery[hidden]{display:none}#shots{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}#shots a{color:#282828;text-decoration:none;display:grid;gap:6px;font-size:14px}#shots img{width:100%;height:235px;background:#dadcdc;object-fit:contain}
+@media(max-width:940px){.pane{width:218px}.rail{width:240px}.prose{padding:30px 22px}}
+@media(max-width:749px){header{padding:6px 0}header small,#sizes{display:none}header strong{font-size:17px}.frame{min-height:0}.controls{gap:4px;margin-bottom:6px}.controls select{width:100%}#app.compact{height:calc(100dvh - 148px);min-height:370px}.controls .switch button{font-size:13px;padding:0 9px}.frame,header,.controls,footer{width:100%}header,footer,.controls{padding-inline:8px}footer{align-items:flex-start}#app{border-radius:0}footer button{flex:none}}
+</style>
+<header><strong>Melani</strong><small>Design review &nbsp; / &nbsp; 01</small><span class="grow"></span><a href="#gallery" id="evidence">Screen gallery</a><a href="review.pdf">Audit</a></header>
+<section class="controls" aria-label="Prototype controls">
+<select id="scenario" aria-label="Choose a user flow"></select>
+<div class="switch" id="sizes"><button data-size="wide">Desktop</button><button data-size="phone">Phone</button></div>
+<div class="switch"><button id="hybrid">Hybrid</button><button id="black">Dark</button></div>
+<span class="grow"></span><div class="switch"><button id="current">Current</button><button id="proposal">Proposal</button></div>
+</section>
+<div class="frame"><img id="before" alt="Current Melani screenshot"><main id="app" aria-label="Interactive design proposal"></main></div>
+<footer><span id="hint"></span><button id="restart">Reset flow ↻</button></footer>
+<section id="gallery" hidden><h2>Current screens</h2><p>Captured with sample content. Open a screen at its original size. <a href="#app">Return to prototype</a></p><div id="shots"></div></section>
+<dialog id="sheet" aria-label="Options"></dialog>
+<script>
+const $=s=>document.querySelector(s),app=$('#app'),sheet=$('#sheet');
+const paths={
+ back:'M20 12H4m7-7-7 7 7 7',next:'m9 5 7 7-7 7',plus:'M12 4v16M4 12h16',
+ more:'M5 11v2m7-2v2m7-2v2',file:'M5 3h9l5 5v13H5zM14 3v6h5M9 13h6m-6 4h5',
+ note:'M4 3h16v12l-6 6H4zM14 21v-6h6M8 8h8M8 12h4',
+ edit:'M4 16 16 4q2-2 4 0t0 4L8 20l-5 1zM14 6l4 4',
+ folder:'M3 5h7l2 3h9v12H3zM3 10h18',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
+ check:'m3 12 6 6L21 5',tasks:'m2 6 2 2 4-5m4 3h10M2 12l2 2 4-5m4 3h10M2 18l2 2 4-5m4 3h10',
+ history:'M3 11a9 9 0 1 1 1 5M3 5v6h6m3-4v6l4 2',save:'M4 3h13l4 4v14H3V3zM7 3v6h9V3M7 21v-8h10v8',
+ share:'M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3',down:'m6 9 6 6 6-6',
+ deck:'M3 4h18v13H3zM12 17v4m-5 0h10M9 8l6 3-6 3z',close:'M5 5l14 14M19 5 5 19',
+ focus:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',link:'M9 15l6-6M7 11l-3 3a4 4 0 0 0 6 6l3-3M11 7l3-3a4 4 0 0 1 6 6l-3 3',
+ list:'M4 5h16M4 12h16M4 19h16',gear:'M3 6h18M3 18h18M8 3v6M16 15v6'
+};
+const icon=i=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[i]+'"/></svg>';
+const flows={
+ write:['Write with context','wide-research','touch-editor','Read the draft, follow Harbour log or open Related notes. Focus hides both side panes.'],
+ workspace:['Find a document','wide-workspace','touch-workspace','Search for “harbour” or select Tasks. Opening a result returns you to its source.'],
+ tasks:['Review tasks','wide-tasks','phone-tasks','Tick a sample task to see progress change. Select its source to edit the document.'],
+ notes:['Capture a quick note','wide-capture','phone-capture','Write a note, then choose Attach copy. The draft and original note remain independent.'],
+ history:['Compare revisions','wide-history','touch-history','Pick a revision and review the difference before restoring a draft.'],
+ slides:['Share a presentation','other-deck','touch-deck','Choose Export. Speaker notes are excluded unless you opt in for this copy.'],
+ library:['Recover or back up','wide-library','touch-library','Open Back up library to see the scope and history warning before confirming.'],
+ settings:['Adjust appearance','wide-settings','phone-storage','Switch colour mode and check how selection, text and chrome change together.']
+};
+const choices=Object.keys(flows),scenario=$('#scenario');
+scenario.innerHTML=choices.map((k,i)=>'<option value="'+k+'">0'+(i+1)+'   '+flows[k][0]+'</option>').join('');
+const titles={write:'Cape Sounion.md',workspace:'Workspace',tasks:'Tasks',notes:'Harbour log',history:'File history',slides:'Coastal briefing.md',library:'Library',settings:'Settings',related:'Related notes',focus:'Cape Sounion.md',present:'Cape Sounion'};
+const mobile=matchMedia('(max-width:749px)');
+let size='wide',dark=false,phone=false,state='write',origin='write',trail=[],done=[true,false,false],rev=0,slide=0;
+let draft='',note='',attached='',restored=false,searchTerm='';
+const initial='Compare the harbour log with the July readings. Ask Eleni about the afternoon swell.';
+const taskNames=['Check station readings','Call the harbour master','Mark the western route'];
+const esc=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const action=(id,label,i,cls='')=>'<button class="'+cls+'" data-act="'+id+'" title="'+label+'" aria-label="'+label+'">'+icon(i)+'</button>';
+const button=(id,text,cls='link')=>'<button data-act="'+id+'" class="'+cls+'">'+text+'</button>';
+const row=(id,title,desc='',i='file',active=false)=>'<button data-act="'+id+'" class="row '+(active?'active':'')+'">'+icon(i)+'<span class="grow"><strong>'+title+'</strong><small>'+desc+'</small></span>'+icon('next')+'</button>';
+const section=t=>'<div class="section">'+t+'</div>';
+const pages=[['write','Document','file'],['workspace','Workspace','search'],['tasks','Tasks','tasks'],['notes','Quick notes','note'],['history','File history','history'],['slides','Presentation','deck'],['library','Library','folder'],['settings','Settings','gear']];
+const nav=()=>pages.filter(x=>x[0]!==state).map(([k,t,i])=>row(k,t,'',i)).join('');
+const more=action('menu','More','more');
+function header(){
+ const items={write:[['workspace','Search workspace','search'],['related','Related notes','note'],['focus','Focus','focus'],['slides','Presentation','deck']],notes:[['attach','Attach copy','link']],slides:[['present','Present','deck'],['export','Export','share']],present:[['prev','Previous slide','back'],['next','Next slide','next']],focus:[['back','Exit focus','focus']],related:[['notes','Quick notes','note']],history:[['restore','Restore draft','history']],library:[['backup','Back up library','save']],workspace:[['tasks','Tasks','tasks']],tasks:[['workspace','Search','search']],settings:[]};
+ const buttons=items[state].map(a=>action(...a));
+ const title=state==='write'?'<button data-act="views" aria-label="Document views">'+titles[state]+icon('down')+'</button><span class="grow"></span>':'<span class="grow title">'+titles[state]+'</span>';
+ if(phone)return '<div class="name">'+(state==='write'?'<img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+CiAgPHRpdGxlPk1lbGFuaTwvdGl0bGU+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI2ZmYWM0NiIvPjxzdG9wIG9mZnNldD0iLjYiIHN0b3AtY29sb3I9IiNlYTY1MGEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNkYzQyMDUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNlYSIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iIzExNTRjOSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzA1MjY2MCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxjbGlwUGF0aCBpZD0idGlsZSI+CiAgICAgIDxwYXRoIGQ9Ik02NCAyQzExMyAyIDEyNiAxNSAxMjYgNjRTMTEzIDEyNiA2NCAxMjYgMiAxMTMgMiA2NCAxNSAyIDY0IDJaIi8+CiAgICA8L2NsaXBQYXRoPgogIDwvZGVmcz4KICA8ZyBjbGlwLXBhdGg9InVybCgjdGlsZSkiPgogICAgPHBhdGggZmlsbD0idXJsKCNza3kpIiBkPSJNMCAwSDEyOFYxMjhIMFoiLz4KICAgIDxjaXJjbGUgY3g9Ijk0IiBjeT0iMzQiIHI9IjExIiBmaWxsPSIjZmZkZjkxIi8+CiAgICA8cGF0aCBmaWxsPSIjNzBlMGVmIiBkPSJNMCA4NlExNiA3OSAzOCA4N1Q3OSA4OVExMTEgNzYgMTI4IDg1VjEyOUgwWiIvPgogICAgPHBhdGggZmlsbD0idXJsKCNzZWEpIiBkPSJNMCA5NkMyNyA3OSA0MyAxMTIgNzggOTFRMTA2IDcyIDEyOCA5NFYxMjlIMFoiLz4KICAgIDxwYXRoIGZpbGw9IiMyMDhiZTkiIGQ9Ik0wIDEwOUM0NiA5OSA0MiAxMzkgMTI4IDk1VjEyOUgwWiIvPgogICAgPHBhdGggZmlsbD0iIzA2Mzg4NyIgZD0iTTAgMTA2QzUyIDEwMCA3NSAxMzUgMTI4IDEwM1YxMjlIMFoiLz4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc4IDkxKSByb3RhdGUoLTM4KSI+CiAgICAgIDxwYXRoIGZpbGw9IiNmZmZiZWUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTS0xOC03MkgxOFExOC02MSAyOC00OFEyOS00NiAyNi00M1ExMS0yNiAyIDBWLTMwQTkgOSAwIDEgMC0yLTMwVjBRLTExLTI2LTI2LTQzUS0yOS00Ni0yOC00OFEtMTgtNjEtMTgtNzJaIi8+CiAgICAgIDxyZWN0IHg9Ii0yMiIgeT0iLTg0IiB3aWR0aD0iNDQiIGhlaWdodD0iOCIgcng9IjQiIGZpbGw9IiNmZmZiZWUiLz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=" width="30" alt="Melani">':'')+'<span class="grow">'+titles[state]+'</span></div>';
+ return '<div class="bar">'+(state==='write'&&!trail.length?'<img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+CiAgPHRpdGxlPk1lbGFuaTwvdGl0bGU+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNreSIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iI2ZmYWM0NiIvPjxzdG9wIG9mZnNldD0iLjYiIHN0b3AtY29sb3I9IiNlYTY1MGEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNkYzQyMDUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InNlYSIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iIzExNTRjOSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzA1MjY2MCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxjbGlwUGF0aCBpZD0idGlsZSI+CiAgICAgIDxwYXRoIGQ9Ik02NCAyQzExMyAyIDEyNiAxNSAxMjYgNjRTMTEzIDEyNiA2NCAxMjYgMiAxMTMgMiA2NCAxNSAyIDY0IDJaIi8+CiAgICA8L2NsaXBQYXRoPgogIDwvZGVmcz4KICA8ZyBjbGlwLXBhdGg9InVybCgjdGlsZSkiPgogICAgPHBhdGggZmlsbD0idXJsKCNza3kpIiBkPSJNMCAwSDEyOFYxMjhIMFoiLz4KICAgIDxjaXJjbGUgY3g9Ijk0IiBjeT0iMzQiIHI9IjExIiBmaWxsPSIjZmZkZjkxIi8+CiAgICA8cGF0aCBmaWxsPSIjNzBlMGVmIiBkPSJNMCA4NlExNiA3OSAzOCA4N1Q3OSA4OVExMTEgNzYgMTI4IDg1VjEyOUgwWiIvPgogICAgPHBhdGggZmlsbD0idXJsKCNzZWEpIiBkPSJNMCA5NkMyNyA3OSA0MyAxMTIgNzggOTFRMTA2IDcyIDEyOCA5NFYxMjlIMFoiLz4KICAgIDxwYXRoIGZpbGw9IiMyMDhiZTkiIGQ9Ik0wIDEwOUM0NiA5OSA0MiAxMzkgMTI4IDk1VjEyOUgwWiIvPgogICAgPHBhdGggZmlsbD0iIzA2Mzg4NyIgZD0iTTAgMTA2QzUyIDEwMCA3NSAxMzUgMTI4IDEwM1YxMjlIMFoiLz4KICAgIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDc4IDkxKSByb3RhdGUoLTM4KSI+CiAgICAgIDxwYXRoIGZpbGw9IiNmZmZiZWUiIGZpbGwtcnVsZT0iZXZlbm9kZCIgZD0iTS0xOC03MkgxOFExOC02MSAyOC00OFEyOS00NiAyNi00M1ExMS0yNiAyIDBWLTMwQTkgOSAwIDEgMC0yLTMwVjBRLTExLTI2LTI2LTQzUS0yOS00Ni0yOC00OFEtMTgtNjEtMTgtNzJaIi8+CiAgICAgIDxyZWN0IHg9Ii0yMiIgeT0iLTg0IiB3aWR0aD0iNDQiIGhlaWdodD0iOCIgcng9IjQiIGZpbGw9IiNmZmZiZWUiLz4KICAgIDwvZz4KICA8L2c+Cjwvc3ZnPgo=" alt="Melani">':action('back','Back','back','back'))+title+buttons.join('')+more+'</div>'
+}
+function bottom(){
+ const a=state==='write'&&trail.length?[['back','Back','back','back'],['notes','Quick note','note'],['related','Related notes','link']]:state==='write'?[['workspace','Workspace','search'],['notes','Quick note','note'],['related','Related notes','link']]:[['back','Back','back','back']];
+ const extra={notes:[['attach','Attach copy','link'],['tasks','Tasks','tasks']],slides:[['present','Present','deck'],['export','Export','share']],present:[['prev','Previous slide','back'],['next','Next slide','next']],workspace:[['tasks','Tasks','tasks'],['library','Library','folder']],tasks:[['workspace','Search workspace','search']],related:[['notes','Quick note','note']],library:[['backup','Back up library','save']],history:[['restore','Restore draft','history']]};
+ return '<div class="bar bottom">'+a.concat(extra[state]||[]).map(x=>action(...x)).join('')+more+'</div>'
+}
+function files(){return '<aside class="pane"><div class="sidehead"><div><b>Fieldwork</b><small>3 documents</small></div>'+icon('folder')+'</div>'+section('Open documents')+row('focus','Cape Sounion','Markdown draft','file',true)+row('notes','Harbour log','Quick note','note')+row('slides','Coastal briefing','2 slides','deck')+section('Workspace')+row('tasks','Tasks',done.filter(Boolean).length+' of 3 complete','tasks')+row('history','File history','2 revisions','history')+row('library','Library','Backups and recovery','folder')+'</aside>'}
+function context(){return '<div class="line"><h2>Related notes</h2>'+(!phone?action('focus','Hide side panes','focus'):'')+'</div>'+section('Cape Sounion.md')+'<div class="note"><b>Research</b><p>Stations 2 and 3 face the prevailing wind. The harbour wall shelters station 1.</p><small class="detail">Cape Sounion.research.md</small></div>'+(attached?'<div class="note"><b>Harbour log</b><p>'+esc(attached)+'</p><small class="detail">Independent copy</small></div>':'')+section('Quick notes')+row('notes','Harbour log','Review before attaching','note')+'<div class="pad">'+button('attach','Attach copy','pill')+'</div>'}
+const article='<h1>The wind at Cape Sounion</h1><p>At first light the fishing boats are already out. Above the harbour, the pines lean inland and the flags on the breakwater point south.</p><h2>Field observations</h2><p>This week we returned to <strong>three sites</strong> along the coast. Compare the afternoon swell with the <a href="#notes" data-act="notes">Harbour log</a>.</p><h2>Next visit</h2><p>A north wind is forecast for Thursday. We’ll meet by the western pier before sunrise.</p>';
+function reader(){return '<section class="read"><div class="prose"><div class="kicker">Fieldwork &nbsp; / &nbsp; '+(restored?'Restored draft':'Journal')+'</div><article contenteditable="plaintext-only" aria-label="Sample draft">'+(draft||article)+'</article><div class="section">Field checklist</div>'+taskNames.map((task,i)=>'<label class="row" style="font:16px Arial"><input type="checkbox" data-task="'+i+'" '+(done[i]?'checked':'')+'>'+task+'</label>').join('')+'</div></section>'}
+const page=x=>'<div class="page"><div class="content">'+x+'</div></div>';
+const deck=[['Cape Sounion','Three monitoring stations<br>One sheltered harbour','Introduce the team and explain why we chose July.'],['Next visit','Thursday, 06:00<br>Western pier','Remind Eleni to bring the maps.']];
+function view(){
+ if(state==='write')return (!phone && innerWidth>=1020?files():'')+reader()+(!phone?'<aside class="rail">'+context()+'</aside>':'');
+ if(state==='focus')return reader();
+ if(state==='related')return page(context().replace('<h2>Related notes</h2>',''));
+ if(state==='workspace')return page('<div class="pad"><input id="search" type="search" aria-label="Search workspace" placeholder="Search documents and notes"></div>'+row('tasks','Tasks','View all checklists','tasks')+section('Results')+'<div id="results">'+row('write','Cape Sounion.md','Fieldwork · document')+row('notes','Harbour log','Quick note · #coast','note')+row('related','Cape Sounion.research.md','Related note','link')+row('slides','Coastal briefing','Presentation','deck')+'</div><p id="empty" hidden class="pad">No matches. Try a shorter search.</p>');
+ if(state==='tasks')return page('<div class="pad"><h2 id="total">'+done.filter(Boolean).length+' of 3 complete</h2></div>'+section('Cape Sounion.md')+taskNames.map((t,i)=>'<label class="row"><input type="checkbox" data-task="'+i+'" '+(done[i]?'checked':'')+'>'+t+'</label>').join('')+row('write','Open source document','Cape Sounion.md'));
+ if(state==='notes')return (!phone?'<aside class="pane"><div class="sidehead">Quick notes</div>'+row('notes','Harbour log','Fieldwork · #coast','note',true)+row('tasks','View checklists','','tasks')+'</aside>':'')+page('<div class="pad"><div class="line"><small class="detail">Sample note · session only</small>'+button('attach','Attach copy')+'</div>'+(phone?'':'<h2>Harbour log</h2>')+'<textarea id="note" aria-label="Note body">'+esc(note)+'</textarea></div>'+section('Mentioned in')+row('write','Cape Sounion.md','Fieldwork'));
+ if(state==='history')return page('<div class="pad">Cape Sounion.md</div>'+section('Compare with current draft')+row('rev0','10:15 · Today','Saved locally','history',rev===0)+row('rev1','16:32 · Yesterday','Before the survey','history',rev===1)+section('Changes since selected revision')+'<div class="pad"><p>This week we returned to <del style="text-decoration-thickness:2px">'+(rev?'one site':'two sites')+'</del> <ins style="background:var(--wash)">three sites</ins> along the coast.</p>'+button('restore','Restore as draft…','pill')+'</div>');
+ if(state==='library')return page(section('Saved on this device')+row('write','Cape Sounion.md','Today · 10:15')+row('related','Research','Related to Cape Sounion','note')+section('Recovery')+row('backup','Back up library','Choose what the copy includes','save')+row('recover','Restore backup','Review before adding copies','history'));
+ if(state==='settings')return page(section('Appearance')+row('light','Hybrid','Light pages and dark controls',!dark?'check':'gear',!dark)+row('night','Dark','Black pages and dark controls',dark?'check':'gear',dark)+section('Data')+row('library','Library','Backups and recovery','folder')+row('history','File history','Compare revisions','history'));
+ let d=deck[slide];return '<div class="stage"><div class="slide"><div><h2>'+d[0]+'</h2>'+d[1]+'</div></div><div class="speaker"><div class="line">'+button('prev','‹ Previous')+'<span>'+(slide+1)+' / 2</span>'+button('next','Next ›')+'</div>'+(state==='slides'?'<small>Speaker notes · private</small><p>'+d[2]+'</p>'+button('export','Export slides…','pill'):'')+'</div></div>';
+}
+function display(){
+ phone=mobile.matches||size==='phone';
+ app.className=(phone?'compact ':'')+(dark?'black':'');
+ app.innerHTML=header()+'<div class="main">'+view()+'</div>'+(phone?bottom():state==='write'?'<div class="foot"><span>Sample draft</span><span class="grow"></span>Markdown · session only</div>':'');
+ const search=$('#search');
+ if(search){search.value=searchTerm;filterResults(searchTerm)}
+ const key=state==='related'?'write':state==='focus'?'write':state==='present'?'slides':state;
+ const current=phone&&state==='slides'?'touch-share':(dark&&state==='write'&&!phone)?'dark-research':state==='related'?'phone-research':state==='focus'?'other-focus':state==='present'?'other-present':flows[key][phone?2:1];
+ $('#before').src='current/'+current+'.jpg';$('#before').alt='Captured baseline · '+current;
+ $('#hint').textContent=compare?'Current build · '+current+' · Original colours and test content.':flows[origin][3]+' Sample only. No file or network access.';
+ for(const el of document.querySelectorAll('.switch button'))el.setAttribute('aria-pressed',String([phone?'phone':'wide',dark?'black':'hybrid',compare?'current':'proposal'].includes(el.dataset.size||el.id)));
+}
+function go(k){
+ if(k!==state){
+   if(k==='write'&&state!=='workspace'&&state!=='tasks')trail=[];
+   else if(trail.includes(k))trail=trail.slice(0,trail.indexOf(k));
+   else trail.push(state);
+   state=k;
+ }
+ display();
+}
+function popup(title,content,buttons=''){
+ sheet.className=phone?'phone':'';
+ sheet.innerHTML='<div class="line pad"><h2>'+title+'</h2>'+action('close','Close','close')+'</div>'+content+(buttons?'<div class="sheetButtons">'+button('close','Cancel','pill')+buttons+'</div>':'');
+ sheet.setAttribute('aria-label',title);
+ const box=app.getBoundingClientRect();
+ sheet.style.cssText=phone?'left:'+box.left+'px;bottom:'+Math.max(0,innerHeight-box.bottom)+'px;width:'+box.width+'px;max-height:'+Math.min(innerHeight*.88,box.height)+'px':'';
+ sheet.showModal();
+}
+function decide(id){
+ const checked=$('#include')?.checked;
+ if(sheet.open)sheet.close();
+ if(id==='close')return;
+ if(id==='back'){state=trail.pop()||'write';display();return}
+ if(id==='views'){popup('Document views',row('focus','Focus','','focus')+row('history','Compare revisions','','history')+row('slides','Presentation','','deck'));return}
+ if(id==='menu'){popup('Go to',nav());return}
+ if(id==='light'||id==='night'){dark=id==='night';display();return}
+ if(id==='prev'||id==='next'){slide=1-slide;display();return}
+ if(id==='rev0'||id==='rev1'){rev=Number(id.at(-1));display();return}
+ if(id==='attach'){popup('Attach a copy','<div class="pad" style="overflow-wrap:anywhere"><p>Cape Sounion.Harbour log.md</p><p>'+esc(note)+'</p><small class="detail">The original stays in Notes. Edits to either copy stay separate.</small></div>',button('confirmAttach','Attach copy','pill primary'));return}
+ if(id==='confirmAttach'){attached=note;trail=[];state=phone?'related':'write';display();return}
+ if(id==='restore'){popup('Restore as draft?','<div class="pad">Use the '+(rev?'16:32':'10:15')+' revision. Review it before saving.</div>',button('restoreDraft','Restore draft','pill primary'));return}
+ if(id==='restoreDraft'){draft=article.replace('three sites',rev?'one site':'two sites');restored=true;go('write');return}
+ if(id==='recover'){popup('Restore backup','<div class="pad">Sample archive · 2 documents and 1 note. Existing files stay unchanged.</div>',button('copied','Add copies','pill primary'));return}
+ if(id==='export'||id==='backup'){
+ const isDeck=id==='export';
+ popup(isDeck?'Export slides':'Back up library','<div class="pad">'+(isDeck?'Coastal briefing.pptx · 2 slides':'3 documents · 1 quick note')+'</div><label class="row"><input type="checkbox" id="include"><span>'+(isDeck?'Include speaker notes':'Include history and annotations')+'<small>'+(isDeck?'People with the file can read these notes.':'Earlier versions may contain deleted text.')+'</small></span></label><div id="scope" class="pad" role="status"></div>',button(isDeck?'ppt':'json',isDeck?'Export PPTX':'Create backup','pill primary'));
+ const scope=()=>$('#scope').textContent=isDeck?($('#include').checked?'Includes speaker notes':'Audience copy · no speaker notes'):($('#include').checked?'Includes 2 revisions and 1 annotation':'Current versions only');
+ $('#include').onchange=scope;scope();return}
+ if(['json','ppt','copied'].includes(id)){popup('Preview complete','<div class="pad"><p>'+(id==='ppt'?(checked?'PowerPoint with notes':'PowerPoint without notes'):id==='json'?(checked?'Full backup with history and annotations':'Current versions only'):'Independent copies')+'</p>No files were written in this prototype.</div>');return}
+ go(id);
+}
+let compare=false;
+function reset(){if(sheet.open)sheet.close();origin=state=scenario.value;trail=[];rev=slide=0;done=[true,false,false];searchTerm=draft=attached='';note=initial;restored=false;toggle(false)}
+function toggle(value){compare=value;$('.frame').classList.toggle('compare',value);display()}
+scenario.onchange=reset;$('#restart').onclick=reset;
+$('#hybrid').onclick=()=>{dark=false;toggle(false)};$('#black').onclick=()=>{dark=true;toggle(false)};
+$('#current').onclick=()=>toggle(true);$('#proposal').onclick=()=>toggle(false);
+for(const el of document.querySelectorAll('[data-size]'))el.onclick=()=>{size=el.dataset.size;display()};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a){e.preventDefault();decide(a.dataset.act)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.open&&(state!=='write'||trail.length))decide('back')});
+function filterResults(term){
+ let matches=0;
+ for(const r of document.querySelectorAll('#results button')){
+   const match=r.textContent.toLowerCase().includes(term.toLowerCase());
+   r.style.display=match?'flex':'none';
+   if(match)matches++;
+ }
+ $('#empty').hidden=matches>0;
+}
+app.oninput=e=>{
+ if(e.target.id==='note')note=e.target.value;
+ if(e.target.matches('article'))draft=e.target.innerHTML;
+ if(e.target.dataset.task){
+   done[e.target.dataset.task]=e.target.checked;
+   const total=$('#total')||$('.pane [data-act=tasks] small');
+   if(total)total.textContent=done.filter(Boolean).length+' of 3 complete';
+ }
+ if(e.target.id==='search'){searchTerm=e.target.value;filterResults(searchTerm)}
+};
+window.addEventListener('resize',()=>{if(sheet.open)sheet.close();if(phone!==(mobile.matches||size==='phone'))display()});
+const shots=["dark-editor.jpg", "dark-research.jpg", "extras-annotation.jpg", "extras-editing.jpg", "extras-files.jpg", "extras-instructions.jpg", "extras-picker.jpg", "extras-recovery.jpg", "extras-restore.jpg", "native-chat.jpg", "native-context.jpg", "native-folder.jpg", "native-quick.jpg", "native-setup.jpg", "native-storage.jpg", "native-trash.jpg", "other-Side.jpg", "other-deck.jpg", "other-focus.jpg", "other-import.jpg", "other-keyboard.jpg", "other-medium.jpg", "other-present.jpg", "phone-capture.jpg", "phone-editor.jpg", "phone-export.jpg", "phone-graph.jpg", "phone-library.jpg", "phone-more.jpg", "phone-research.jpg", "phone-storage.jpg", "phone-tasks.jpg", "phone-templates.jpg", "phone-writing.jpg", "small-history.jpg", "small-wizard.jpg", "small-workspace.jpg", "touch-attach.jpg", "touch-deck.jpg", "touch-editor.jpg", "touch-history.jpg", "touch-library.jpg", "touch-list.jpg", "touch-menu.jpg", "touch-share.jpg", "touch-workspace.jpg", "wide-capture.jpg", "wide-editor.jpg", "wide-graph.jpg", "wide-history.jpg", "wide-home.jpg", "wide-library.jpg", "wide-notes.jpg", "wide-research.jpg", "wide-settings.jpg", "wide-tasks.jpg", "wide-wizard.jpg", "wide-workspace.jpg", "wide-writing.jpg"];
+$('#shots').innerHTML=shots.sort().map(name=>'<a href="current/'+name+'"><img loading="lazy" src="current/'+name+'" alt="">'+name.replace('.jpg','').replace('-',' · ')+'</a>').join('');
+$('#evidence').onclick=()=>{$('#gallery').hidden=false};
+if(location.hash==='#gallery')$('#gallery').hidden=false;
+reset();
+</script>
+</html>
