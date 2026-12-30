@@ -8,8 +8,9 @@ const files = {};
 function add(path) {
   files['source/' + path] = readFileSync(path);
 }
+for (const name of readdirSync('public')) if (name.endsWith('-LICENSE.txt')) add('public/' + name);
 for (const file of [
-  'LICENSE', 'README.md', 'docs/compatibility.md', 'scripts/format-samples.mjs', 'scripts/check-formats.sh', '.nvmrc', 'package.json', 'package-lock.json', 'index.html',
+  'LICENSE', 'README.md', 'ROADMAP.md', 'REVIEW.md', 'scripts/screenshots.mjs', 'docs/compatibility.md', 'scripts/format-samples.mjs', 'scripts/check-formats.sh', '.nvmrc', 'package.json', 'package-lock.json', 'index.html',
   'quasar.config.ts', 'tsconfig.json', 'scripts/web-distribution.mjs', 'scripts/icons.mjs',
   'scripts/offline-worker.js', 'scripts/melani-192.png', 'public/docx-LICENSE.txt', 'public/pptxgenjs-LICENSE.txt',
   'Dockerfile', 'docker/nginx.conf', '.dockerignore', 'scripts/check-image.sh',
@@ -23,7 +24,7 @@ function includeSources(dir) {
     if (entry.isFile() && /\.(ts|vue|scss|css|json|png|webp|ico|icns|svg)$/.test(path)) add(path);
   }
 }
-for (const dir of ['src', 'src-shared', 'src-electron', 'public']) if (existsSync(dir)) includeSources(dir);
+for (const dir of ['docs/screenshots', 'src', 'src-shared', 'src-electron', 'public']) if (existsSync(dir)) includeSources(dir);
 files['source/.npmrc'] = strToU8('@etesian-design:registry=https://npm.pkg.github.com\n//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}\n');
 copyFileSync('LICENSE', 'dist/spa/LICENSE.txt');
 writeFileSync('dist/spa/source.zip', zipSync(files));
@@ -45,7 +46,7 @@ if (!index.includes(links)) writeFileSync(site + 'index.html', index.replace('</
 
 const assets = [
   'index.html', 'manifest.webmanifest', 'melani.svg', 'melani-192.png', 'melani-512.png',
-  'LICENSE.txt', 'docx-LICENSE.txt', 'pptxgenjs-LICENSE.txt', 'source.zip', ...readdirSync(site + 'assets').sort().map(name => 'assets/' + name),
+  'LICENSE.txt', ...readdirSync('public').filter(name => name.endsWith('-LICENSE.txt')).sort(), 'source.zip', ...readdirSync(site + 'assets').sort().map(name => 'assets/' + name),
 ].map(path => [path, 'sha256-' + createHash('sha256').update(readFileSync(site + path)).digest('base64')]);
 const worker = readFileSync('scripts/offline-worker.js', 'utf8');
 const version = createHash('sha256').update(JSON.stringify(assets)).update(worker).digest('hex');

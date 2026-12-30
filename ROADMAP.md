@@ -5,18 +5,17 @@ Markdown stays the internal format and the default file type. A writer can colle
 sources, draft a chapter, send an editable Word copy to a reviewer and present
 the main ideas without putting their research notes in the published files.
 
-These are proposed milestones. Version numbers describe priorities and may
-change as releases are generated from commits.
+## Current capabilities
 
-## v0.3 · Protect work and add related notes
+The sections below describe the application by workflow. Release numbers
+are generated from commits. See the [user guide](README.md) for instructions
+and the [release checklist](REVIEW.md) for outstanding platform checks.
 
-- Add library backup and restore with a preview, conflict handling and tests
-  for recovery after interrupted writes. Test Android upgrades with saved work.
-- Let writers open related Markdown files beside a draft. Use an Etesian
-  side panel on wide screens and a switchable full-screen view on phones.
-  Keep the draft's cursor and scroll position when switching.
-- Keep existing selection annotations for feedback on a particular passage.
-  Related notes are independently editable documents with their own history.
+### Recovery and related notes
+
+Library backups support previews and restore. Related Markdown files open
+beside the draft and have their own history. Selection annotations remain
+available for feedback about a passage.
 
 ### How related files work
 
@@ -43,7 +42,7 @@ Keep notes out of exports by default. For assistant requests, let the writer
 select individual notes, preview exactly what will be sent and remove any
 item before sending. A filename match alone grants no assistant access.
 
-## v0.4 · Quick notes and offline use
+### Quick notes and offline use
 
 - Open a dedicated Notes view directly into quick capture. Save an untitled
   local draft immediately, derive its title from the first line and let the
@@ -51,10 +50,9 @@ item before sending. A filename match alone grants no assistant access.
 - Notes supports search, pins, tags, checklists, daily notes, wiki links and
   backlinks. Rename previews matching quick-note references and can update
   unambiguous links in the same local transaction.
-- Support installable offline browser use, storage warnings and direct local
-  file access where available. Improve Android file opening and sharing.
+- Install the browser edition for offline use. Browser imports work on independent local copies.
 
-## v0.5 · Document exchange and project tools
+### Document exchange and project tools
 
 All editions export Word (.docx), ODT and HTML. Desktop also exports PDF.
 Browser and Android use the print dialog for PDF where available. Test
@@ -68,7 +66,7 @@ with the open draft or a saved Markdown revision.
 Desktop history optionally compares local Git commits, saved revisions and
 the current draft. Recovery remains available without Git.
 
-## v0.6 · Presentations and distribution
+### Presentations and distribution
 
 Markdown decks now support live preview, presenter mode, speaker notes and
 local PPTX import into independent copies. Writers can preview a split by
@@ -79,23 +77,21 @@ only on request. Slide PDFs omit notes and use desktop export or browser and And
   placement, long titles and speaker notes.
 - Pursue desktop code signing, notarisation and verified updates.
 
-## v0.7 · Knowledge management
+### Knowledge management
 
 Workspace search spans Markdown files, open drafts and quick notes. Explore
 tags, wiki links, backlinks, unlinked mentions and the local graph. Templates
 start new documents or notes.
 
-## v0.8 · Writing and productivity
+### Writing and productivity
 
 Writing tools include a navigable outline, word targets, reading statistics,
 focus and typewriter modes. History compares saved revisions with each other
 or the current draft. Android supports document and slide PDF printing.
 
-## Planned work by area
+## Writing workflows
 
-These are working priorities, independent of release numbers. Keep Markdown
-portable, work offline and use Etesian controls within the existing interface.
-Extend existing features where available.
+Markdown stays portable and the interface uses Etesian controls.
 
 ### Writing and publishing
 
