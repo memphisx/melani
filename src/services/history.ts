@@ -103,8 +103,23 @@ export async function markDeleted(path: string) {
  * A stale record already at a target path (an earlier, deleted file of that name) is kept, renamed aside.
  */
 export async function renamePath(from: string, to: string) {
-  const moved = (p: string) => (p === from ? to : (p.startsWith(from + '/') || p.startsWith(from + '\\')) ? to + p.slice(from.length) : null);
-  await db.transaction('rw', db.files, db.annotations, async () => {
+  return renamePaths([{ from, to }]);
+}
+
+export async function renamePaths(moves: { from: string; to: string }[]) {
+  const moved = (p: string) => {
+    const move = moves.find(({ from }) => p === from || p.startsWith(from + '/') || p.startsWith(from + '\\'));
+    return move ? move.to + p.slice(move.from.length) : null;
+  };
+  await db.transaction('rw', db.files, db.annotations, db.noteParents, async () => {
+    const choices = await db.noteParents.toArray();
+    for (const choice of choices) {
+      const path = moved(choice.path);
+      const parent = choice.parent && moved(choice.parent);
+      if (!path && !parent) continue;
+      if (path) await db.noteParents.delete(choice.path);
+      await db.noteParents.put({ path: path ?? choice.path, parent: parent ?? choice.parent });
+    }
     const files = await db.files.filter((f) => moved(f.path) !== null).toArray();
     for (const f of files) {
       const next = moved(f.path)!;

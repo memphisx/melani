@@ -33,12 +33,10 @@ document10.md
 ```
 
 Match the full stem, a literal dot, a nonempty free-form label and the final
-`.md` in the same folder. Respect filesystem naming rules. If several parents
-match, suggest the longest existing stem and let the writer correct or dismiss
-the suggestion. For example, adding `document1.review.md` makes it a possible
-parent of `document1.review.v2.md`. Preserve explicit choices. Never move or
-delete files based on a filename match. Preview affected files and collisions
-before offering a coordinated rename.
+`.md` in the same folder. Respect filesystem naming rules. Melani suggests the longest matching
+stem. Writers can pin or dismiss it in Related notes. For example, adding `document1.review.md` makes it a possible
+parent of `document1.review.v2.md`. Desktop file renames preview related
+filenames and collisions. Including related files requires explicit opt-in.
 
 Use the same convention in the browser and Android library within a project.
 Keep notes out of exports by default. For assistant requests, let the writer

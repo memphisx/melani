@@ -1,5 +1,6 @@
 <template>
   <div class="column no-wrap fit">
+    <RenameFile ref="renameFile" />
     <AppHeader :title="rootName" :subtitle="root">
       <q-btn flat dense round size="sm" icon="note_add" aria-label="New file" @click="newFile()">
         <q-tooltip>New file</q-tooltip>
@@ -39,7 +40,7 @@
         @update:selected="onSelect"
       >
         <template #default-header="{ node }">
-          <div class="row no-wrap items-center full-width" @contextmenu="(e: MouseEvent) => ui.showContextMenu(e, nodeMenu(node))">
+          <div class="row no-wrap items-center full-width" @contextmenu="(e: MouseEvent) => ui.showContextMenu(e, nodeMenu(node, e.currentTarget as HTMLElement))">
           <q-icon :name="iconFor(node)" size="18px" class="q-mr-sm" :class="node.isDir ? 'mm-accent-text' : 'mm-text-3'" />
           <span class="ellipsis">{{ node.name }}</span>
           </div>
@@ -52,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import RenameFile from './RenameFile.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import DocTabs from '@/components/editor/DocTabs.vue';
 import { useSettingsStore } from '@/stores/settings';
@@ -82,6 +84,7 @@ const expanded = ref<string[]>([]);
 const selected = ref<string | null>(null);
 const filter = ref<string | null>('');
 const treeKey = ref(0);
+const renameFile = ref<InstanceType<typeof RenameFile>>();
 
 const toNodes = (list: FileNode[]): Node[] =>
   list
@@ -170,10 +173,10 @@ function trash(n: Node) {
   });
 }
 
-function nodeMenu(n: Node): MenuItem[] {
+function nodeMenu(n: Node, target: HTMLElement): MenuItem[] {
   const copyPath: MenuItem = { id: 'path', label: 'Copy path', icon: 'content_copy', run: () => navigator.clipboard.writeText(n.path) };
   const common: MenuItem[] = [
-    { id: 'rename', label: 'Rename…', icon: 'drive_file_rename_outline', divider: true, run: () => rename(n) },
+    { id: 'rename', label: 'Rename…', icon: 'drive_file_rename_outline', divider: true, run: () => n.isDir ? rename(n) : renameFile.value?.open(n.path, target) },
     copyPath,
     { id: 'trash', label: 'Move to trash', icon: 'delete', destructive: true, divider: true, run: () => trash(n) },
   ];

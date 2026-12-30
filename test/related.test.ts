@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { relatedNotes, notePath } from '../src/services/related';
+import { relatedNotes, notePath, planRename, relationships } from '../src/services/related';
 
 it('finds siblings using literal stems and the closest existing parent', () => {
   const doc = '/Book/Draft [1].md';
@@ -22,4 +22,26 @@ it('keeps Windows paths and separate browser library IDs intact', () => {
 
 it.each([' ', 'a/b', 'x\\y', 'a:b', 'x\nq'])('rejects invalid labels %j', label => {
   expect(() => notePath('/a.md', label)).toThrow();
+});
+
+it('supports pinning, dismissal and a missing parent without reassigning a note', () => {
+  const root = 'browser/id/book.md', review = 'browser/id/book.review.md', child = 'browser/id/book.review.a.md';
+  const paths = [root, review, child];
+  expect(relationships(paths).candidates(child)).toEqual([review, root]);
+  const choices = new Map<string, string | null>([[child, root]]);
+  expect(relatedNotes(root, paths, choices).map(n => n.label)).toEqual(['review', 'review.a']);
+  expect(relatedNotes(review, paths, choices)).toEqual([]);
+  choices.set(child, null);
+  expect(relationships(paths, choices).parentOf(child)).toBeUndefined();
+  choices.set(child, review);
+  expect(relationships([root, child], choices).parentOf(child)).toBeUndefined();
+});
+
+it('plans descendants in parent order, excluding dismissed branches and other folders', () => {
+  const names = ['a.b.a.MD', 'a.b.md', 'a.md', 'a.c.md', 'a.c.d.md', 'a.other.txt', 'a.b/a.md', 'ab.md'];
+  expect(planRename('a.md', 'new.md', names, new Map([['a.c.md', null]]))).toEqual([
+    { from: 'a.md', to: 'new.md' },
+    { from: 'a.b.md', to: 'new.b.md' },
+    { from: 'a.b.a.MD', to: 'new.b.a.MD' },
+  ]);
 });

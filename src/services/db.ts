@@ -65,7 +65,10 @@ export interface QuickNote {
   updatedAt: number;
 }
 
+export interface ParentChoice { path: string; parent: string | null }
+
 class MMDatabase extends Dexie {
+  noteParents!: Table<ParentChoice, string>;
   notes!: Table<QuickNote, string>;
   drafts!: Table<Draft, string>;
   library!: Table<LibraryEntry, string>;
@@ -82,6 +85,7 @@ class MMDatabase extends Dexie {
     });
     this.version(2).stores({ drafts: "key, updatedAt", library: "path, updatedAt" });
     this.version(3).stores({ notes: 'id, updatedAt' });
+    this.version(4).stores({ noteParents: 'path' });
   }
 }
 

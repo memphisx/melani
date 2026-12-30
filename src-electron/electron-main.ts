@@ -1,3 +1,4 @@
+import { renameFiles } from './services/rename';
 import { app, BrowserWindow, dialog, ipcMain, net, protocol } from 'electron';
 import path from 'node:path';
 import os from 'node:os';
@@ -64,6 +65,7 @@ const handlers: { [C in Channel]?: Handler<C> } = {
   'fs:stat': fsService.stat,
   'fs:readDir': fsService.readDir,
   'fs:rename': fsService.rename,
+  'fs:renameFiles': ({ moves }) => renameFiles(moves),
   'fs:trash': fsService.trash,
   'fs:mkdir': fsService.mkdir,
   'watch:start': watchSvc.start,

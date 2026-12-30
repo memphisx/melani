@@ -6,7 +6,7 @@ import { backupLibrary, parseBackup, restoreLibrary } from '@/services/libraryBa
 import { relatedNotes } from '@/services/related';
 
 beforeEach(async () => {
-  await Promise.all([db.library.clear(), db.versions.clear(), db.files.clear(), db.annotations.clear(), db.notes.clear()]);
+  await Promise.all([db.library.clear(), db.noteParents.clear(), db.versions.clear(), db.files.clear(), db.annotations.clear(), db.notes.clear()]);
 });
 
 it('preserves note groups and same-name documents without exporting IDs or overwriting edits', async () => {
@@ -98,4 +98,23 @@ it('rolls back notes, annotations, files and history together on a late write fa
     expect(await Promise.all([db.library.count(), db.notes.count(), db.annotations.count(), db.files.count(), db.versions.count()]))
       .toEqual([1, 1, 1, 1, 2]);
   } finally { write.mockRestore(); }
+});
+
+it.each([true, false])('restores parent decisions only within the new library group (history %s)', async details => {
+  const folder = 'browser/private/';
+  const names = ['book.md', 'book.x.md', 'book.x.a.md', 'book.x.b.md'];
+  await db.library.bulkAdd(names.map(name => ({ path: folder + name, content: name, updatedAt: 1 })));
+  await db.noteParents.bulkAdd([
+    { path: folder + 'book.x.a.md', parent: folder + 'book.md' },
+    { path: folder + 'book.x.b.md', parent: null },
+  ]);
+  const backup = await backupLibrary(details);
+  expect(backup).not.toContain('private');
+  await restoreLibrary(parseBackup(backup));
+  const restored = (await db.noteParents.toArray()).filter(row => !row.path.startsWith(folder));
+  expect(restored).toHaveLength(2);
+  const prefix = restored[0]!.path.slice(0, -'book.x.a.md'.length);
+  expect(restored[0]!.parent).toBe(prefix + 'book.md');
+  expect(restored[1]!.parent).toBeNull();
+  expect(() => parseBackup(backup.replace('"parentName":"book.md"', '"parentName":"../book.md"'))).toThrow('parent');
 });

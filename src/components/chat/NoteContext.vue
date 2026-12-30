@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import { parentChoices } from '@/services/noteParents';
 import { computed, ref, watch } from 'vue';
 import { Notify } from 'quasar';
 import { host } from '@/boot/host';
@@ -82,8 +83,8 @@ function open() {
   const path = parent.value;
   if (!path) return;
   shown.value = true;
-  void load(() => ws.readDir(folderPrefix(path)), files => {
-    choices.value = relatedNotes(path, files.filter(f => !f.isDir).map(f => f.path));
+  void load(() => Promise.all([ws.readDir(folderPrefix(path)), parentChoices(path)]), ([files, saved]) => {
+    choices.value = relatedNotes(path, files.filter(f => !f.isDir).map(f => f.path), saved);
   });
 }
 watch(selection, paths => {

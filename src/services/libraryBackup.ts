@@ -1,7 +1,7 @@
 import { hash, reconstruct } from './history';
-import { db, type AnnotationRecord, type VersionRecord, type LibraryEntry, type QuickNote } from './db';
+import { db, type AnnotationRecord, type VersionRecord, type LibraryEntry, type QuickNote, type ParentChoice } from './db';
 import { baseName } from './drop';
-import { folderPrefix } from './related';
+import { folderPrefix, relationships } from './related';
 import { noteTitle } from './notes';
 
 const format = 'melani-library';
@@ -9,7 +9,7 @@ type Revision = Pick<VersionRecord, 'ts' | 'source' | 'label' | 'hash'> & { cont
 type Comment = Omit<AnnotationRecord, 'id' | 'path'>;
 type Details = { revisions: Revision[]; annotations: Comment[] };
 type Entry = { name: string; content: string } & (
-  { group: number; pinned?: never; details?: Details } | { pinned: boolean; group?: never; day?: string }
+  { group: number; parentName?: string | null; pinned?: never; details?: Details } | { pinned: boolean; group?: never; day?: string }
 );
 
 function timestamp(t: number) {
@@ -63,15 +63,20 @@ async function checkHistory(entries: Entry[]) {
   }
 }
 
-const tables = [db.library, db.notes, db.files, db.versions, db.annotations];
+const tables = [db.library, db.notes, db.files, db.versions, db.annotations, db.noteParents];
 export async function backupLibrary(includeDetails = false) {
   const groups = new Map<string, number>();
   const entries: Entry[] = [];
   const notes = await db.transaction('r', tables, async () => {
-    for (const { path, content } of await db.library.toArray()) {
+    const files = await db.library.toArray();
+    const paths = new Set(files.map(f => f.path));
+    const choices = new Map((await db.noteParents.toArray()).map(c => [c.path, c.parent]));
+    for (const { path, content } of files) {
+      const parent = choices.get(path);
       const folder = folderPrefix(path);
       if (!groups.has(folder)) groups.set(folder, groups.size);
       entries.push({ group: groups.get(folder)!, name: baseName(path), content,
+        ...(parent === undefined ? {} : { parentName: parent && paths.has(parent) ? baseName(parent) : null }),
         ...(includeDetails ? { details: await detailsFor(path) } : {}) });
     }
     return db.notes.toArray();
@@ -109,7 +114,13 @@ export function parseBackup(text: string): Entry[] {
     const key = entry.group + '/' + entry.name;
     if (seen.has(key)) throw new Error('Duplicate file in backup. No files were restored.');
     seen.add(key);
+    const parent = entry.parentName;
+    if (parent !== undefined && parent !== null && (typeof parent !== 'string' ||
+        !relationships([parent]).candidates(entry.name).includes(parent))) {
+      throw new Error('Invalid parent document in backup.');
+    }
     return { group: entry.group, name: entry.name, content: entry.content,
+      ...(parent !== undefined ? { parentName: parent } : {}),
       ...(data.version === 3 ? { details: parseDetails(entry.details!) } : {}) };
   });
 }
@@ -120,6 +131,7 @@ export async function restoreLibrary(entries: Entry[]) {
   const groups = new Map<number, string>();
   const updatedAt = Date.now();
   const copies: LibraryEntry[] = [];
+  const choices: ParentChoice[] = [];
   const notes: QuickNote[] = [];
   for (const entry of entries) {
     const { group, name, content, pinned } = entry;
@@ -131,6 +143,9 @@ export async function restoreLibrary(entries: Entry[]) {
     if (!groups.has(group)) groups.set(group, crypto.randomUUID());
     const path = 'browser/' + groups.get(group) + '/' + name;
     copies.push({ path, content, updatedAt });
+    if (entry.parentName !== undefined) {
+      choices.push({ path, parent: entry.parentName === null ? null : folderPrefix(path) + entry.parentName });
+    }
     if (entry.details) metadata.set(path, entry.details);
   }
   // An explicit transaction rolls back even the successful inserts on a failed bulkAdd.
@@ -144,6 +159,7 @@ export async function restoreLibrary(entries: Entry[]) {
     }
     await db.notes.bulkAdd(notes);
     await db.library.bulkAdd(copies);
+    await db.noteParents.bulkAdd(choices);
     for (const [path, { revisions, annotations }] of metadata) {
       await db.annotations.bulkAdd(annotations.map(a => ({ ...a, id: crypto.randomUUID(), path })));
       const last = revisions.at(-1);

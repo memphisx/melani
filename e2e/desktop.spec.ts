@@ -192,3 +192,52 @@ test('workspace finds unopened project files and prefers pending edits over disk
     await rm(dir, { recursive: true, force: true, maxRetries: 3 });
   }
 });
+
+test('Electron previews a coordinated rename and remembers an explicit note parent', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'mm-rename-'));
+  for (const name of ['book.md', 'book.review.md', 'book.review.a.md', 'taken.review.md']) {
+    await writeFile(join(dir, name), 'Content of ' + name);
+  }
+  const app = await _electron.launch({
+    args: ['--user-data-dir=' + join(dir, 'profile'), resolve('dist/electron/UnPackaged')],
+  });
+  try {
+    await app.evaluate(({ dialog }, folder) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
+      dialog.showMessageBoxSync = () => 1;
+    }, dir);
+    const page = await app.firstWindow();
+    await page.setViewportSize({ width: 1560, height: 960 });
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    const file = (name: string) => page.locator('.q-tree').getByText(name, { exact: true });
+    await button('Continue').click();
+    await button('Continue').click();
+    await button('Start writing').click();
+    await button('Open folder').click();
+    await file('book.review.a.md').click();
+    await button('Related notes').click();
+    await page.getByText('Automatic · book.review.md', { exact: true }).click();
+    await page.locator('.q-menu').getByText('book.md', { exact: true }).click();
+    await button('Close related notes').click();
+    await file('book.md').click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Rename…' }).click();
+    const input = page.getByLabel('File name', { exact: true });
+    await input.fill('taken.md');
+    const include = page.getByRole('checkbox', { name: 'Rename related notes (2)' });
+    await expect(include).not.toBeChecked();
+    await include.click();
+    await expect(button('Rename')).toBeDisabled();
+    await input.fill('guide.md');
+    await expect(page.getByText('book.review.a.md → guide.review.a.md')).toBeVisible();
+    await button('Rename').click();
+    await expect(file('guide.review.a.md')).toBeVisible();
+    await expect(page.locator('.mm-doctab__label')).toContainText('guide.review.a.md');
+    await button('Related notes').click();
+    await expect(page.locator('.q-select')).toContainText('guide.md');
+    expect(await readFile(join(dir, 'guide.review.a.md'), 'utf8')).toBe('Content of book.review.a.md');
+    expect(await readFile(join(dir, 'taken.review.md'), 'utf8')).toBe('Content of taken.review.md');
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});

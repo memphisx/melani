@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearAll, latestContent, listDeleted, listVersions, markDeleted, pruneOlderThan, reconstruct, renamePath, snapshot } from '@/services/history';
+import { clearAll, latestContent, listDeleted, listVersions, markDeleted, pruneOlderThan, reconstruct, renamePath, renamePaths, snapshot } from '@/services/history';
 import { db } from '@/services/db';
 
 describe('history', () => {
@@ -72,4 +72,14 @@ it('moves Windows folder history without including similarly named folders', asy
   await renamePath('C:\\work', 'C:\\book');
   expect(await latestContent('C:\\book\\a.md')).toBe('moved');
   expect(await latestContent('C:\\workshop\\b.md')).toBe('unchanged');
+});
+
+it('keeps parent choices and revisions together across coordinated and folder renames', async () => {
+  await db.noteParents.put({ path: '/draft/a.x.md', parent: '/draft/a.md' });
+  await snapshot('/draft/a.x.md', 'Private', 'open', '/draft');
+  await renamePaths([{ from: '/draft/a.md', to: '/draft/b.md' }, { from: '/draft/a.x.md', to: '/draft/b.x.md' }]);
+  await renamePath('/draft', '/final');
+  expect((await db.noteParents.get('/final/b.x.md'))?.parent).toBe('/final/b.md');
+  expect(await latestContent('/final/b.x.md')).toBe('Private');
+  expect(await db.noteParents.get('/draft/a.x.md')).toBeUndefined();
 });

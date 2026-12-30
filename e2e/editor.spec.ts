@@ -355,3 +355,26 @@ test('rename previews quick note backlinks and updates them only with consent', 
   await page.locator('.q-chip').getByText('Sources').click();
   await expect(text).toHaveValue('Sources\n[[First chapter]]');
 });
+
+test('a browser note can dismiss its suggested parent and restore automatic matching', async ({ page }) => {
+  await button(page, 'New file').last().click();
+  await button(page, 'Save in browser').click();
+  await button(page, 'Save').click();
+  await button(page, 'Related notes').click();
+  await page.getByLabel('New note name').fill('research');
+  await button(page, 'Add related note').click();
+  await button(page, 'Open note in editor').click();
+  await button(page, 'Related notes').click();
+  await page.getByText(/^Automatic · Untitled/).click();
+  await page.locator('.q-menu').getByText('No parent').click();
+  await expect(page.locator('.q-select')).toContainText('No parent');
+  await button(page, 'Close related notes').click();
+  await page.getByRole('banner').locator('.mm-doctab__label').filter({ hasText: /^Untitled-\d+\.md$/ }).click();
+  await button(page, 'Related notes').click();
+  await expect(page.getByText('Add a note or attach a copy from Notes.')).toBeVisible();
+  await page.getByRole('banner').locator('.mm-doctab__label').filter({ hasText: /research\.md$/ }).click();
+  await page.locator('.q-select').getByText('No parent').click();
+  await page.locator('.q-menu').getByText(/^Automatic · Untitled/).click();
+  await page.getByRole('banner').locator('.mm-doctab__label').filter({ hasText: /^Untitled-\d+\.md$/ }).click();
+  await expect(page.getByText('research', { exact: true })).toBeVisible();
+});

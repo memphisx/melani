@@ -12,21 +12,58 @@ export function notePath(parent: string, label: string) {
   return parent.slice(0, -3) + '.' + name + '.md';
 }
 
-// A dotted filename can have several possible parents. Prefer the closest one.
-export function relatedNotes(parent: string, paths: string[]) {
-  const folder = folderPrefix(parent);
-  const stems = new Set(paths.filter(p => folderPrefix(p) === folder && /\.md$/i.test(p))
-    .map(p => p.slice(0, -3)));
-  const prefix = parent.slice(0, -3) + '.';
-  return paths.flatMap(path => {
-    if (!path.startsWith(prefix) || folderPrefix(path) !== folder || !/\.md$/i.test(path)) return [];
-    const label = path.slice(prefix.length, -3);
-    if (!label.trim()) return [];
-    for (let i = label.lastIndexOf('.'); i > 0; i = label.lastIndexOf('.', i - 1)) {
-      if (label.slice(i + 1).trim() && stems.has(prefix + label.slice(0, i))) return [];
+export type ParentChoices = ReadonlyMap<string, string | null>;
+
+// Only literal, same-folder filename prefixes qualify. A saved choice never
+// silently falls through to a different parent if the chosen file disappears.
+export function relationships(paths: string[], choices: ParentChoices = new Map()) {
+  const stems = new Map(paths.filter(p => /\.md$/i.test(p)).map(p => [p.slice(0, -3), p]));
+  function candidates(path: string) {
+    if (!/\.md$/i.test(path)) return [];
+    const stem = path.slice(0, -3);
+    const start = folderPrefix(path).length;
+    const result: string[] = [];
+    for (let i = stem.lastIndexOf('.'); i > start; i = stem.lastIndexOf('.', i - 1)) {
+      const parent = stems.get(stem.slice(0, i));
+      if (parent && stem.slice(i + 1).trim()) result.push(parent);
     }
-    return [{ path, label }];
-  }).sort((a, b) => a.label.localeCompare(b.label));
+    return result;
+  }
+  function parentOf(path: string) {
+    const options = candidates(path);
+    if (!choices.has(path)) return options[0];
+    const chosen = choices.get(path);
+    return chosen && options.includes(chosen) ? chosen : undefined;
+  }
+  return { candidates, parentOf };
+}
+
+export function relatedNotes(parent: string, paths: string[], choices?: ParentChoices) {
+  const { parentOf } = relationships([...paths, parent], choices);
+  const prefix = parent.slice(0, -3) + '.';
+  return paths.filter(path => path.startsWith(prefix) && parentOf(path) === parent)
+    .map(path => ({ path, label: path.slice(prefix.length, -3) }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+}
+
+export interface FileMove { from: string; to: string }
+
+export function planRename(path: string, name: string, paths: string[], choices: ParentChoices) {
+  const folder = folderPrefix(path);
+  const to = folder + name.trim();
+  const moves: FileMove[] = [{ from: path, to }];
+  const { parentOf } = relationships(paths, choices);
+  const family = new Set([path]);
+  if (/\.md$/i.test(path)) {
+    for (const child of paths.filter(p => p.startsWith(path.slice(0, -3) + '.')).sort((a, b) => a.length - b.length || a.localeCompare(b))) {
+      const parent = parentOf(child);
+      if (parent && family.has(parent)) {
+        family.add(child);
+        moves.push({ from: child, to: to.slice(0, -3) + child.slice(path.length - 3) });
+      }
+    }
+  }
+  return moves;
 }
 
 export interface NoteExcerpt { name: string; content: string }

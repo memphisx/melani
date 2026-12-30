@@ -81,6 +81,7 @@ export interface HostChannels {
   'fs:stat': [{ path: string }, FileStat | null];
   'fs:readDir': [{ path: string }, FileNode[]];
   'fs:rename': [{ from: string; to: string }, void];
+  'fs:renameFiles': [{ moves: { from: string; to: string }[] }, void];
   'fs:trash': [{ path: string }, void];
   'fs:mkdir': [{ path: string }, void];
   'watch:start': [{ path: string }, string];

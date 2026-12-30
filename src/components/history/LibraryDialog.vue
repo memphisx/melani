@@ -89,7 +89,10 @@ function remove(item: Draft | LibraryEntry) {
   }).onOk(async () => {
     if ('key' in item) await db.drafts.delete(item.key);
     else {
-      await db.library.delete(item.path);
+      await db.transaction('rw', db.library, db.noteParents, async () => {
+        await db.library.delete(item.path);
+        await db.noteParents.delete(item.path);
+      });
       await clearFile(item.path);
     }
     await load();

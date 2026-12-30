@@ -1,3 +1,4 @@
+import { renameFiles } from '../src-electron/services/rename';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { mkdtemp, readFile, writeFile, readdir, rm, stat, symlink, chmod } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -40,4 +41,18 @@ it.skipIf(process.platform === 'win32')('retains a symbolic link when saving thr
   await symlink(path, alias);
   await writeDocument({ path: alias, content: 'edited', expected: 'initial' });
   expect(await readFile(path, 'utf8')).toBe('edited');
+});
+
+it('leaves all sources intact if a later rename destination is taken', async () => {
+  const child = join(dir, 'note.review.md');
+  const next = join(dir, 'next.md');
+  const taken = join(dir, 'next.review.md');
+  await writeFile(child, 'original');
+  await writeFile(taken, 'other');
+  await expect(renameFiles([{ from: path, to: next }, { from: child, to: taken }])).rejects.toThrow();
+  expect(await readFile(path, 'utf8')).toBe('initial');
+  expect(await readFile(child, 'utf8')).toBe('original');
+  expect(await readFile(taken, 'utf8')).toBe('other');
+  expect(await readdir(dir)).not.toContain('next.md');
+  expect((await stat(path)).nlink).toBe(1);
 });

@@ -6,6 +6,9 @@
       <q-btn flat dense round icon="close" aria-label="Close related notes" @click="emit('close')" />
     </q-toolbar>
     <div class="q-px-md q-pb-sm text-caption mm-text-2 ellipsis">{{ baseName(parent) }}</div>
+    <q-select v-if="parents.length || choices.has(parent)" class="q-px-md q-pb-sm" dense outlined
+      label="Parent document" :model-value="parentOption" :options="parentOptions" :disable="busy"
+      @update:model-value="setParent" />
     <q-separator />
     <q-form class="row items-center q-pa-sm q-gutter-x-xs" @submit="create(label)">
       <q-input v-model="label" dense outlined class="col" label="New note name" placeholder="Research" />
@@ -79,7 +82,8 @@ import { browserMode, host } from '@/boot/host';
 import { matchingNotes, noteTitle } from '@/services/notes';
 import { db, type QuickNote } from '@/services/db';
 import { baseName } from '@/services/drop';
-import { folderPrefix, notePath, relatedNotes } from '@/services/related';
+import { parentChoices } from '@/services/noteParents';
+import { folderPrefix, notePath, relatedNotes, relationships } from '@/services/related';
 import { useDocumentsStore } from '@/stores/documents';
 import { useWorkspaceStore } from '@/stores/workspace';
 
@@ -90,7 +94,26 @@ const ws = useWorkspaceStore();
 const label = ref('');
 const busy = ref(false);
 const paths = ref<string[]>([]);
-const notes = computed(() => relatedNotes(props.parent, paths.value));
+const choices = ref(new Map<string, string | null>());
+const notes = computed(() => relatedNotes(props.parent, paths.value, choices.value));
+const parents = computed(() => relationships(paths.value).candidates(props.parent));
+type ParentOption = { label: string; value: string | null | undefined };
+const parentOptions = computed<ParentOption[]>(() => [
+  { label: parents.value[0] ? 'Automatic · ' + baseName(parents.value[0]) : 'Automatic', value: undefined },
+  ...parents.value.map(value => ({ label: baseName(value), value })),
+  { label: 'No parent', value: null },
+]);
+const parentOption = computed(() => parentOptions.value.find(o => o.value === choices.value.get(props.parent))
+  ?? { label: 'Parent unavailable', value: null });
+async function setParent(option: ParentOption) {
+  busy.value = true;
+  try {
+    if (option.value === undefined) await db.noteParents.delete(props.parent);
+    else await db.noteParents.put({ path: props.parent, parent: option.value });
+    await refresh();
+  } catch (error) { report(error); }
+  finally { busy.value = false; }
+}
 const selected = ref('');
 const note = computed(() => docs.get(selected.value));
 const dirty = (path: string) => {
@@ -129,7 +152,9 @@ async function refresh() {
     const files = browserMode
       ? await db.library.where('path').startsWith(folder).primaryKeys()
       : (await ws.readDir(folder)).filter(f => !f.isDir).map(f => f.path);
+    const saved = await parentChoices(props.parent);
     if (revision !== id) return false;
+    choices.value = saved;
     paths.value = files;
     return true;
   } catch (error) {
@@ -155,7 +180,7 @@ async function create(name: string, content = '') {
     const path = notePath(props.parent, name);
     if (!await refresh()) return;
     if (paths.value.includes(path) || docs.get(path)) throw new Error('That note already exists.');
-    if (!relatedNotes(props.parent, [...paths.value, path]).some(n => n.path === path)) {
+    if (!relatedNotes(props.parent, [...paths.value, path], choices.value).some(n => n.path === path)) {
       throw new Error('This name belongs to a more specific document. Choose another name.');
     }
     await host.call('fs:writeFile', { path, content, expected: null });

@@ -243,12 +243,27 @@ a separate Markdown file alongside the document. Changes to either copy stay
 independent. If the filename already exists, choose a different name.
 
 On desktop, `chapter.md` discovers `chapter.research.md` in the same folder.
-The closest matching parent wins, so `chapter.research.sources.md` appears under
-`chapter.research.md` when both parents exist. Refresh the panel after external
-changes outside a watched project. Renaming or deleting a file leaves siblings alone.
+The closest matching parent wins by default, so `chapter.research.sources.md`
+appears under `chapter.research.md` when both parents exist. To change this,
+open the note itself and choose **Related notes → Parent document**. Pick
+`chapter.md` to keep it directly under the chapter, **No parent** to hide it
+from suggestions, or **Automatic** to follow the closest match again.
+Choices are local to this profile. Refresh the panel after external changes
+outside a watched project.
+
+In the desktop file tree, right-click the document and choose **Rename…**.
+Review the filenames and optionally select **Rename related notes** to include
+nested notes. The default moves only the selected file. Melani leaves file
+contents and wiki links unchanged. Local history, annotations and open tabs
+follow renamed files. Deleting a file never deletes related notes.
+
+File renames require hard-link support in the project folder. Melani reserves
+new names before removing originals. Occupied destinations, including case-only
+changes on case-insensitive volumes, are refused. An interrupted operation may
+leave both names on disk. Check the folder before retrying.
 
 Browser and Android notes belong to the saved library copy. Separate imports
-with matching filenames stay independent. Use library backup to transfer the whole group.
+with matching filenames stay independent. Library backups include parent choices within each group.
 
 ### Sharing notes with an assistant
 
