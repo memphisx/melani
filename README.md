@@ -89,14 +89,27 @@ project on desktop or the local library on browser and Android, plus open tabs
 and quick notes. Unsaved open text takes precedence. Reopen to refresh.
 Combine words and exact tags such as `coast #research`, or select a tag.
 
+Star a saved document or quick note to put it first in matching results.
+Use the bookmark icon in the search field to keep a query or remove it.
+On desktop, right-click a project folder and select **Pin folder** to keep it
+above unpinned siblings. In the outline of a saved document, use the section
+menu to bookmark a heading. The bookmark icon in the outline toolbar shows
+only those headings, including ones inside folded sections.
+
+Bookmarks live on this device. File and folder bookmarks use paths, so a
+rename or move can require bookmarking again. Heading bookmarks use heading
+names and their parent headings, with repeated names distinguished by order.
+
 Write `[[Project brief]]` in Markdown. **Links** shows matching filenames
 (without the extension), first headings and quick note titles in both directions.
 Expand **Check workspace links** in **Links** to review missing destinations
 and duplicate titles across the indexed files. Select the source to edit
 the reference. Melani leaves the text unchanged until you edit it. Unlinked mentions are plain text
 occurrences outside wiki links. Use the graph icon beside a result to explore
-it. In **Graph**, select a neighbour to centre its connections. Select a title
-in the list to open it. **Templates** starts a separate document or quick note.
+it. In **Graph**, filter by text, tag or relationship. Dashed lines indicate
+mentions without a link. Select a neighbour to centre its connections.
+Back and forward restore the previous centre, filters and page. Select a
+title in the list to open it. **Templates** starts a separate document or quick note.
 
 Save a file such as `Interview.template.md` in the project or library to add
 a reusable template. Reopen **Workspace → Templates** to create a document

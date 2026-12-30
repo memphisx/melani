@@ -128,9 +128,13 @@ by property, tag and project folder on the local device.
 Workspace tasks include a draggable Kanban board and a calendar with daily
 notes, deadlines and scheduled work. Both update Markdown checklists.
 
-- Embed documents or sections by reference and link to individual paragraphs.
-- Expand graph navigation, filtering and relationship exploration.
-- Pin documents, folders, searches and sections.
+Graph navigation supports back and forward, text and tag filtering, and
+separate views of backlinks, outgoing links and unlinked mentions.
+
+Workspace supports saved searches and starred documents and notes. The
+desktop file tree pins folders and the outline bookmarks sections.
+
+Next, embed documents or sections by reference and link to individual paragraphs.
 
 ### Long-form projects
 

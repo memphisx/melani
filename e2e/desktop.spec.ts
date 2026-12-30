@@ -165,6 +165,8 @@ test('workspace finds unopened project files and prefers pending edits over disk
   const root = await mkdtemp(join(tmpdir(), 'mm-search-'));
   const dir = join(root, 'project');
   await mkdir(dir);
+  await mkdir(join(dir, 'Archive'));
+  await mkdir(join(dir, 'Research'));
   const path = join(dir, 'coast.md');
   await writeFile(path, 'Estuary #shore');
   await writeFile(join(dir, 'private.md'), 'Estuary #shore');
@@ -188,6 +190,11 @@ test('workspace finds unopened project files and prefers pending edits over disk
     await page.locator('.mm-settings').getByRole('button', { name: 'Close', exact: true }).click();
     await button('Open folder').click();
     await expect(page.locator('.q-tree')).toContainText('private.md');
+    const folders = page.locator('.q-tree').getByText(/^(Archive|Research)$/);
+    await expect(folders).toHaveText(['Archive', 'Research']);
+    await folders.last().click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Pin folder' }).click();
+    await expect(folders).toHaveText(['Research', 'Archive']);
     await expect(button('Close folder')).toBeVisible();
     await button('Workspace').click();
     const dialog = page.locator('.q-dialog--modal');

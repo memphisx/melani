@@ -47,7 +47,18 @@ test('workspace searches across drafts and notes, follows backlinks and centres 
   await page.getByText('Check workspace links · 1').click();
   await expect(page.getByText('[[Missing source]] · Missing', { exact: true })).toBeVisible();
   await tab('Graph');
+  const graphFilter = page.getByLabel('Filter graph');
+  await graphFilter.fill('#unknown');
+  await expect(button(page, 'Centre on Travel')).toHaveCount(0);
+  await graphFilter.fill('#ιδέες');
+  await page.getByLabel('Graph relationship').click();
+  await page.getByRole('option', { name: 'Backlinks' }).click();
   await button(page, 'Centre on Travel').click();
+  await expect(graphFilter).toHaveValue('');
+  await button(page, 'Previous graph centre').click();
+  await expect(graphFilter).toHaveValue('#ιδέες');
+  await expect(button(page, 'Centre on Travel')).toBeVisible();
+  await button(page, 'Next graph centre').click();
   await expect(page.locator('.q-dialog--modal')).toContainText('Outgoing links · 1');
   await page.locator('.q-dialog .q-item.mm-active').click();
   await expect(editor).toHaveValue(/summary/);

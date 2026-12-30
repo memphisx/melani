@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import { useBookmarks } from '@/composables/bookmarks';
 import RenameFile from './RenameFile.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import DocTabs from '@/components/editor/DocTabs.vue';
@@ -78,6 +79,7 @@ const settings = useSettingsStore();
 // Narrow windows keep the files only: there the document count opens the picker.
 const sideTabs = computed(() => settings.s.tabsAt === 'side' && $q.screen.width >= NARROW_AT);
 const root = computed(() => ws.root ?? '');
+const { items: folders, toggle: toggleFolder } = useBookmarks(() => 'folders:' + root.value);
 const rootName = computed(() => root.value.split(/[\\/]/).pop() ?? '');
 const nodes = ref<Node[]>([]);
 const expanded = ref<string[]>([]);
@@ -89,6 +91,7 @@ const renameFile = ref<InstanceType<typeof RenameFile>>();
 const toNodes = (list: FileNode[]): Node[] =>
   list
     .filter((f) => f.isDir || MD_EXT.test(f.name))
+    .sort((a, b) => Number(b.isDir && folders.value.includes(b.path)) - Number(a.isDir && folders.value.includes(a.path)))
     .map((f) => ({ ...f, lazy: f.isDir, selectable: !f.isDir }));
 
 async function reload() {
@@ -110,6 +113,7 @@ function onSelect(p: string | null) {
 }
 
 function iconFor(n: Node) {
+  if (n.isDir && folders.value.includes(n.path)) return 'push_pin';
   if (n.isDir) return expanded.value.includes(n.path) ? 'folder_open' : 'folder';
   return 'description';
 }
@@ -182,6 +186,8 @@ function nodeMenu(n: Node, target: HTMLElement): MenuItem[] {
   ];
   if (n.isDir) {
     return [
+      { id: 'pin', label: folders.value.includes(n.path) ? 'Unpin folder' : 'Pin folder', icon: 'push_pin',
+        run: () => { toggleFolder(n.path); return reload(); } },
       { id: 'newFile', label: 'New file here…', icon: 'note_add', run: () => newFile(n.path) },
       { id: 'newFolder', label: 'New folder here…', icon: 'create_new_folder', run: () => newFolder(n.path) },
       ...common,

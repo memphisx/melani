@@ -102,3 +102,16 @@ export function moveSection(md: string, from: number, to: number) {
     r.depth !== expected[i]!.depth || r.label !== expected[i]!.label)) return;
   return { content: result, index: insert };
 }
+
+// Unlike position-based outline keys, these survive inserting unrelated siblings.
+export function bookmarkKeys(rows: Section[]) {
+  const keys: string[] = [];
+  const seen = new Map<string, number>();
+  for (const row of rows) {
+    const path = (keys[row.parent] ?? '') + '/' + JSON.stringify([row.depth, row.label]);
+    const occurrence = seen.get(path) ?? 0;
+    seen.set(path, occurrence + 1);
+    keys.push(path + ':' + occurrence);
+  }
+  return keys;
+}

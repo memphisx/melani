@@ -66,8 +66,17 @@
         </div>
       </template>
       <template v-else-if="tab === 'Search'">
-        <q-input v-model="query" dense class="q-mx-md" placeholder="Search files, notes or #tags" aria-label="Search workspace" />
+        <q-input v-model="query" dense class="q-mx-md" placeholder="Search files, notes or #tags" aria-label="Search workspace">
+          <template v-if="query.trim()" #append>
+            <q-btn dense flat round :icon="savedQueries.includes(query.trim()) ? 'bookmark' : 'bookmark_border'"
+              :aria-label="savedQueries.includes(query.trim()) ? 'Remove saved search' : 'Save search'" @click="toggleQuery(query.trim())" />
+          </template>
+        </q-input>
         <div class="col scroll q-pa-md">
+          <div v-if="savedQueries.length" class="row items-center q-mb-sm">
+            <q-btn v-for="term in savedQueries" :key="term" flat dense no-caps icon="bookmark" :label="term"
+              :aria-label="'Run search ' + term" @click="query = term" />
+          </div>
           <q-btn v-for="[tag, count] in tags" :key="tag" flat dense no-caps class="q-mr-sm mm-accent-text"
             :label="'#' + tag + ' · ' + count" @click="query = '#' + tag" />
           <div class="text-caption mm-text-2 q-my-sm">{{ results.length }} results · {{ browserMode ? 'Library' : 'Project' }}, open tabs and quick notes</div>
@@ -78,7 +87,14 @@
                 <q-item-label caption class="ellipsis">{{ location(p) }}</q-item-label>
                 <q-item-label caption class="ellipsis">{{ excerpt(p) }}</q-item-label>
               </q-item-section>
-              <q-item-section side><q-btn flat dense round icon="hub" :aria-label="'Explore ' + p.name" @click.stop="explore(p)" /></q-item-section>
+              <q-item-section side class="q-pl-none">
+                <div class="row no-wrap">
+                  <q-btn v-if="!p.id.startsWith('untitled:')" flat dense round
+                    :icon="favourites.has(p.id) ? 'star' : 'star_border'"
+                    :aria-label="(favourites.has(p.id) ? 'Unstar ' : 'Star ') + p.name" @click.stop="toggleFavourite(p.id)" />
+                  <q-btn flat dense round icon="hub" :aria-label="'Explore ' + p.name" @click.stop="explore(p)" />
+                </div>
+              </q-item-section>
             </q-item>
           </q-list>
           <q-btn v-if="results.length > limit" flat no-caps label="Show more" @click="limit += 60" />
@@ -108,25 +124,36 @@
           <q-item-section><q-item-label>{{ current.name }}</q-item-label><q-item-label caption>{{ location(current) }}</q-item-label></q-item-section>
           <q-item-section side><q-icon name="open_in_new" /></q-item-section>
         </q-item>
+        <div v-if="tab === 'Graph'" class="row items-center q-col-gutter-sm q-my-sm">
+          <div>
+            <q-btn flat dense round icon="arrow_back" aria-label="Previous graph centre" :disable="!past.length" @click="travel(past, future)" />
+            <q-btn flat dense round icon="arrow_forward" aria-label="Next graph centre" :disable="!future.length" @click="travel(future, past)" />
+          </div>
+          <q-select dense class="col" v-model="relation" aria-label="Graph relationship" :options="relations" />
+          <q-input dense class="col-12 col-sm" v-model="graphQuery" aria-label="Filter graph" placeholder="Filter by text or #tag" />
+          <div v-if="!nodes.length && !busy" class="col-12 text-caption mm-text-2">No connections match this view.</div>
+        </div>
         <div v-if="tab === 'Graph' && nodes.length">
           <svg viewBox="0 0 400 310" class="graph">
-            <line v-for="n in nodes" :key="n.page.id" x1="200" y1="155" :x2="n.x" :y2="n.y" stroke="currentColor" opacity=".35" />
+            <line v-for="n in nodes" :key="n.page.id" x1="200" y1="155" :x2="n.x" :y2="n.y" stroke="currentColor" opacity=".35"
+              :stroke-dasharray="links.neighbours.includes(n.page) ? undefined : '4 4'" />
             <g v-for="n in nodes" :key="n.page.id" :transform="'translate(' + n.x + ',' + n.y + ')'" role="button" tabindex="0"
-              :aria-label="'Centre on ' + n.page.name" @click="selected = n.page.id" @keydown.enter="selected = n.page.id">
+              :aria-label="'Centre on ' + n.page.name" @click="centre(n.page)" @keydown.enter.prevent="centre(n.page)" @keydown.space.prevent="centre(n.page)">
               <title>{{ n.page.name }}</title><circle r="12" fill="var(--hd-c-accent-text)" />
               <text y="28">{{ short(n.page.name) }}</text>
             </g>
             <circle cx="200" cy="155" r="18" fill="var(--hd-accent)" />
             <text x="200" y="190">{{ short(current.name) }}</text>
           </svg>
-          <q-pagination v-if="links.neighbours.length > 8" v-model="slice" :max="Math.ceil(links.neighbours.length / 8)" :max-pages="5" />
+          <div v-if="nodes.some(n => !links?.neighbours.includes(n.page))" class="text-caption mm-text-2">Dashed lines show mentions without links.</div>
+          <q-pagination v-if="neighbours.length > 8" v-model="slice" :max="Math.ceil(neighbours.length / 8)" :max-pages="5" />
         </div>
         <p class="text-caption mm-text-2 q-mt-sm">Link by filename or heading with [[Document name]]. Select a title to open it or the graph icon to explore its links.</p>
         <template v-for="group in groups" :key="group.label">
           <div class="text-subtitle2 q-mt-md">{{ group.label }} · {{ group.items.length }}</div>
           <q-item v-for="p in group.items" :key="p.id" clickable @click="open(p)">
             <q-item-section>{{ p.name }}<q-item-label caption>{{ location(p) }}</q-item-label></q-item-section>
-            <q-item-section side><q-btn flat dense round icon="hub" :aria-label="'Explore ' + p.name" @click.stop="selected = p.id" /></q-item-section>
+            <q-item-section side><q-btn flat dense round icon="hub" :aria-label="'Explore ' + p.name" @click.stop="centre(p)" /></q-item-section>
           </q-item>
         </template>
       </div>
@@ -136,6 +163,7 @@
 </template>
 
 <script setup lang="ts">
+import { useBookmarks } from '@/composables/bookmarks';
 import TaskPlanner from './TaskPlanner.vue';
 import Collections from './Collections.vue';
 import WorkspaceReplace, { type Batch } from './WorkspaceReplace.vue';
@@ -194,22 +222,62 @@ const issues = computed(() => linkIssues(pages.value));
 const busy = ref(false);
 const error = ref('');
 const slice = ref(1);
-watch(selected, () => { slice.value = 1; });
+const graphQuery = ref('');
+const relations = ['All connections', 'Outgoing links', 'Backlinks', 'Unlinked mentions'];
+const relation = ref('All connections');
+interface Visit { id: string; query: string; relation: string; slice: number }
+const past = ref<Visit[]>([]), future = ref<Visit[]>([]);
+watch([graphQuery, relation], () => { slice.value = 1; }, { flush: 'sync' });
+function visit(): Visit {
+  return { id: selected.value, query: graphQuery.value, relation: relation.value, slice: slice.value };
+}
+function restore(place: Visit) {
+  selected.value = place.id;
+  graphQuery.value = place.query;
+  relation.value = place.relation;
+  slice.value = place.slice;
+}
+function travel(from: Visit[], to: Visit[]) {
+  const place = from.pop();
+  if (!place) return;
+  to.push(visit());
+  restore(place);
+}
+function centre(page: Page) {
+  if (selected.value === page.id) return;
+  if (selected.value) past.value.push(visit());
+  future.value = [];
+  restore({ id: page.id, query: '', relation: 'All connections', slice: 1 });
+}
 watch(query, () => { limit.value = 60; });
-const results = computed(() => pages.value.filter(p => matches(p, query.value)));
+const scope = () => browserMode ? 'library' : 'project:' + (ws.root ?? '');
+const { items: savedQueries, toggle: toggleQuery } = useBookmarks(() => 'queries:' + scope());
+const { items: starred, toggle: toggleFavourite } = useBookmarks(() => 'stars:' + scope());
+const favourites = computed(() => new Set(starred.value));
+const results = computed(() => {
+  const matched = pages.value.filter(p => matches(p, query.value));
+  if (!favourites.value.size) return matched;
+  return matched.sort((a, b) => Number(favourites.value.has(b.id)) - Number(favourites.value.has(a.id)));
+});
 const links = computed(() => current.value && connections(pages.value, current.value));
-const groups = computed(() => links.value ? [
+const connectionsByType = computed(() => links.value ? [
   { label: 'Outgoing links', items: links.value.outgoing },
   { label: 'Backlinks', items: links.value.incoming },
   { label: 'Unlinked mentions', items: links.value.mentions },
 ] : []);
+const groups = computed(() => {
+  if (tab.value !== 'Graph') return connectionsByType.value;
+  return connectionsByType.value.filter(g => relation.value === 'All connections' || g.label === relation.value)
+    .map(g => ({ ...g, items: g.items.filter(page => matches(page, graphQuery.value)) }));
+});
+const neighbours = computed(() => [...new Set(groups.value.flatMap(g => g.items))]);
 const tags = computed(() => {
   const counts = new Map<string, number>();
   for (const p of pages.value) for (const t of p.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
   return [...counts].sort((a,b) => b[1] - a[1]);
 });
 const nodes = computed(() => {
-  const items = links.value?.neighbours.slice(8 * (slice.value - 1), 8 * slice.value) ?? [];
+  const items = neighbours.value.slice(8 * (slice.value - 1), 8 * slice.value);
   return items.map((page,i) => {
     const angle = i * 2 * Math.PI / items.length - Math.PI / 2;
     return { page, x: 200 + 138 * Math.cos(angle), y: 155 + 118 * Math.sin(angle) };
@@ -228,6 +296,11 @@ async function load() {
   busy.value = true;
   error.value = query.value = '';
   tab.value = 'Search';
+  past.value = [];
+  future.value = [];
+  graphQuery.value = '';
+  relation.value = 'All connections';
+  slice.value = 1;
   issueLimit.value = 50;
   taskQuery.value = '';
   showDone.value = false;
@@ -259,7 +332,7 @@ async function load() {
   } catch (e) { if (run === generation) error.value = String(e); }
   finally { if (run === generation) busy.value = false; }
 }
-function explore(p: Page) { selected.value = p.id; tab.value = 'Links'; }
+function explore(p: Page) { centre(p); tab.value = 'Links'; }
 async function open(p: Page) {
   try {
     if (p.note) emit('note', p.id.slice(5));

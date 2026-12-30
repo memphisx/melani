@@ -449,7 +449,7 @@ test('phone task board saves scheduled quick notes without editing the active do
   await page.locator('.mm-bottombar').getByLabel('More').click();
   await page.locator('.mm-overlay-menu').getByText('Workspace', { exact: true }).click();
   await page.getByRole('tab', { name: 'Tasks', exact: true }).click();
-  await page.getByLabel('Task view', { exact: true }).click();
+  await page.locator('.q-select').getByText('List', { exact: true }).click();
   await page.getByRole('option', { name: 'Board' }).click();
   await page.getByText('Pack', { exact: true }).click();
   await expect(button(page, 'Apply task')).toBeInViewport({ ratio: 1 });
@@ -461,4 +461,29 @@ test('phone task board saves scheduled quick notes without editing the active do
   await expect(page.getByLabel('Note text', { exact: true })).toHaveValue('# Travel\n- [ ] @scheduled(2028-01-10) Pack');
   await button(page, 'Close notes').click();
   await expect(page.locator('.ProseMirror')).toHaveText('Unchanged');
+});
+
+test('bookmarks persist across workspace and outline reopenings', async ({ page }) => {
+  await start(page, '# North\n\n## Harbour\n\nShips\n\n# South');
+  await action(page, 'Workspace');
+  await button(page, 'Star Chapter.md').click();
+  await page.getByLabel('Search workspace').fill('Ships');
+  await button(page, 'Save search').click();
+  await button(page, 'Close workspace').click();
+  await action(page, 'Workspace');
+  await button(page, 'Run search Ships').click();
+  await expect(page.getByLabel('Search workspace')).toHaveValue('Ships');
+  await button(page, 'Unstar Chapter.md').click();
+  await button(page, 'Remove saved search').click();
+  await button(page, 'Close workspace').click();
+  await action(page, 'Writing tools');
+  await button(page, 'Section options for Harbour').click();
+  await page.getByText('Bookmark section', { exact: true }).click();
+  await button(page, 'Close writing tools').click();
+  await action(page, 'Writing tools');
+  await button(page, 'Show bookmarked headings').click();
+  const panel = page.getByRole('navigation', { name: 'Document outline' });
+  await expect(panel.getByText('North', { exact: true })).toHaveCount(0);
+  await panel.getByText('Harbour', { exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.anchorNode?.textContent)).toBe('Harbour');
 });

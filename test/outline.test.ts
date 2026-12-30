@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { sections, moveSection } from '@/services/outline';
+import { bookmarkKeys, sections, moveSection } from '@/services/outline';
 
 it('moves a whole section with children, preserving source and CRLF separators', () => {
   const before = 'Preface\r\n\r\n';
@@ -25,4 +25,11 @@ it('keeps nested headings in their containers and tracks editor indices', () => 
 it('refuses moves that would swallow a heading or expose presenter notes', () => {
   expect(moveSection('# A\n\n# B\n\n~~~\ncode', 1, 0)).toBeUndefined();
   expect(moveSection('# A\n\n<!-- notes -->\n\n# B', 1, 0)).toBeUndefined();
+});
+
+it('distinguishes repeated headings and retains bookmarks when unrelated sections move', () => {
+  const md = '# A\n## Intro\n## Intro\n# B\n## Intro';
+  const keys = bookmarkKeys(sections(md));
+  expect(new Set(keys).size).toBe(5);
+  expect(bookmarkKeys(sections('# Preface\n' + md)).slice(1)).toEqual(keys);
 });
