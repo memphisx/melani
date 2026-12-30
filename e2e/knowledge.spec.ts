@@ -24,7 +24,7 @@ test('workspace searches across drafts and notes, follows backlinks and centres 
   await button(page, 'New note from Research note').click();
   const editor = page.getByLabel('Note text');
   await expect(editor).toHaveValue(/Findings/);
-  await editor.fill('# Travel\n\n[[Project brief]] #Ιδέες\n\nProject brief summary');
+  await editor.fill('# Travel\n\n[[Project brief]] [[Missing source]] #Ιδέες\n\nProject brief summary');
   await button(page, 'Close notes').click();
   await action(page, 'Workspace');
   await page.getByText('#ιδέες · 1').click();
@@ -33,6 +33,8 @@ test('workspace searches across drafts and notes, follows backlinks and centres 
   await tab('Links');
   await expect(page.locator('.q-dialog--modal')).toContainText('Backlinks · 1');
   await expect(page.locator('.q-dialog--modal')).toContainText('Unlinked mentions · 1');
+  await page.getByText('Check workspace links · 1').click();
+  await expect(page.getByText('[[Missing source]] · Missing', { exact: true })).toBeVisible();
   await tab('Graph');
   await button(page, 'Centre on Travel').click();
   await expect(page.locator('.q-dialog--modal')).toContainText('Outgoing links · 1');

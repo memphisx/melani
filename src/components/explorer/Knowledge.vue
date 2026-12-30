@@ -45,6 +45,25 @@
         </div>
       </template>
       <div v-else-if="current && links" class="col scroll q-pa-md">
+        <q-expansion-item v-if="tab === 'Links' && !busy" class="q-mb-md" icon="link" :label="'Check workspace links · ' + issues.length"
+          :caption="issues.length ? 'Review missing or ambiguous destinations' : 'No issues found in indexed files'">
+          <div class="text-caption mm-text-2 q-px-md">Select a source to edit the reference. Only indexed files and notes are checked.</div>
+          <q-list separator>
+            <q-item v-for="(issue, i) in issues.slice(0, issueLimit)" :key="i">
+              <q-item-section>
+                <q-item-label class="text-weight-medium">[[{{ issue.label }}]] · {{ issue.candidates.length ? 'Multiple matches' : 'Missing' }}</q-item-label>
+                <q-item-label caption>{{ location(issue.source) }}</q-item-label>
+                <div>
+                  <q-btn flat dense no-caps class="mm-accent-text" icon="edit" :label="issue.source.name" @click="open(issue.source)" />
+                </div>
+                <q-item-label v-for="candidate in issue.candidates" :key="candidate.id" caption>
+                  {{ candidate.name }} · {{ location(candidate) }}
+                </q-item-label>
+              </q-item-section>
+            </q-item>
+          </q-list>
+          <q-btn v-if="issues.length > issueLimit" flat no-caps label="Show more references" @click="issueLimit += 50" />
+        </q-expansion-item>
         <q-item clickable class="mm-active rounded-borders" @click="open(current)">
           <q-item-section><q-item-label>{{ current.name }}</q-item-label><q-item-label caption>{{ location(current) }}</q-item-label></q-item-section>
           <q-item-section side><q-icon name="open_in_new" /></q-item-section>
@@ -84,7 +103,7 @@ import { useWorkspaceStore } from '@/stores/workspace';
 import { db } from '@/services/db';
 import { baseName } from '@/services/drop';
 import { noteTitle, writeNote } from '@/services/notes';
-import { connections, indexEntry, matches, templates, type Page } from '@/services/knowledge';
+import { connections, indexEntry, linkIssues, matches, templates, type Page } from '@/services/knowledge';
 
 const opened = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ note: [id: string] }>();
@@ -96,6 +115,8 @@ const selected = ref('');
 const current = computed(() => pages.value.find(p => p.id === selected.value));
 const query = ref('');
 const limit = ref(60);
+const issueLimit = ref(50);
+const issues = computed(() => linkIssues(pages.value));
 const busy = ref(false);
 const error = ref('');
 const slice = ref(1);
@@ -133,6 +154,7 @@ async function load() {
   busy.value = true;
   error.value = query.value = '';
   tab.value = 'Search';
+  issueLimit.value = 50;
   const index = new Map<string, Page>();
   try {
     for (const d of docs.docs) index.set(d.id, indexEntry(d));

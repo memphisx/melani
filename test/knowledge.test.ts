@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { connections, indexEntry, matches } from '@/services/knowledge';
+import { connections, indexEntry, linkIssues, matches } from '@/services/knowledge';
 const page = (name: string, content: string) => indexEntry({ id: name, name, content });
 
 it('recognises Unicode titles, escaped punctuation and whole mentions outside code', () => {
@@ -16,4 +16,16 @@ it('recognises Unicode titles, escaped punctuation and whole mentions outside co
   expect(matches(doc, '#πόλ')).toBe(false);
   expect(matches(code, '#πόλη')).toBe(false);
   expect(matches(code, 'XA+B')).toBe(true);
+});
+
+it('reports missing and ambiguous references once per source and ignores examples and self-links', () => {
+  const source = page('Report.md', '# Report\n\n[[Report]] [[Missing]] [[Missing]] [[TRAVEL]] [[Πόλη]]\n\n~~~\n[[Example]]\n~~~');
+  const a = page('Travel.md', '# Travel');
+  const b = page('Other.md', '# Travel');
+  const destination = page('Πόλη.md', '# Πόλη');
+  expect(linkIssues([source, a, b, destination])).toEqual([
+    { source, label: 'Missing', candidates: [] },
+    { source, label: 'TRAVEL', candidates: [a,b] },
+  ]);
+  expect(linkIssues([source, a, destination, page('Missing.md','')])).toEqual([]);
 });

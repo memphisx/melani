@@ -20,7 +20,8 @@ export function indexEntry(entry: Entry) {
   visit(parseMarkdown(entry.content));
   const prose = chunks.join('\n');
   const names = [...new Set([entry.note ? entry.name : stem(entry.name), heading].filter(Boolean).map(fold))];
-  return { ...entry, names, tags: noteTags(prose), links: noteLinks(prose).map(fold),
+  const references = new Map(noteLinks(prose).map(label => [fold(label), label]));
+  return { ...entry, names, tags: noteTags(prose), references, links: [...references.keys()],
     plain: fold(prose.replace(/\[\[[^\[\]\n]+\]\]/g, ' ')), search: fold(entry.name + '\n' + entry.content) };
 }
 export type Page = ReturnType<typeof indexEntry>;
@@ -28,6 +29,26 @@ export type Page = ReturnType<typeof indexEntry>;
 export function matches(page: Page, query: string) {
   return fold(query).trim().split(/\s+/).every(t => t.startsWith('#') && t.length > 1
     ? page.tags.includes(t.slice(1)) : page.search.includes(t));
+}
+
+// Build the title index once for the whole workspace. Multiple aliases on the
+// same page count as one destination. A reference to its own page is valid.
+export function linkIssues(pages: Page[]) {
+  const targets = new Map<string, Page[]>();
+  for (const page of pages) {
+    for (const name of page.names) {
+      if (!targets.has(name)) targets.set(name, []);
+      targets.get(name)!.push(page);
+    }
+  }
+  const issues: { source: Page; label: string; candidates: Page[] }[] = [];
+  for (const source of pages) {
+    for (const [key, label] of source.references) {
+      const candidates = targets.get(key) ?? [];
+      if (candidates.length !== 1) issues.push({ source, label, candidates });
+    }
+  }
+  return issues;
 }
 
 export function connections(pages: Page[], selected: Page) {

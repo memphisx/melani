@@ -90,7 +90,9 @@ Combine words and exact tags such as `coast #research`, or select a tag.
 
 Write `[[Project brief]]` in Markdown. **Links** shows matching filenames
 (without the extension), first headings and quick note titles in both directions.
-Duplicate titles appear as separate matches. Unlinked mentions are plain text
+Expand **Check workspace links** in **Links** to review missing destinations
+and duplicate titles across the indexed files. Select the source to edit
+the reference. Melani leaves the text unchanged until you edit it. Unlinked mentions are plain text
 occurrences outside wiki links. Use the graph icon beside a result to explore
 it. In **Graph**, select a neighbour to centre its connections. Select a title
 in the list to open it. **Templates** starts a separate document or quick note.
