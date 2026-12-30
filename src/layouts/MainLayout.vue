@@ -45,7 +45,7 @@
 
     <BookExport v-model="bookOpen" :name="docs.active?.name ?? ''" @export="options => exportDoc('epub', false, options)" />
     <Presentation v-model="slidesOpen" @export="exportDoc" />
-    <Knowledge v-model="knowledgeOpen" @note="id => { noteId = id; notesOpen = true; }" />
+    <Knowledge @publish="publish" v-model="knowledgeOpen" @note="id => { noteId = id; notesOpen = true; }" />
     <NotesWorkspace v-model="notesOpen" :initial-id="noteId" :initial-offset="ui.linkedNote?.offset ?? 0" />
     <LibraryDialog v-model="ui.libraryOpen" />
     <HistoryDialog v-model="ui.historyOpen" />
@@ -82,6 +82,7 @@ import { useFileDrop } from '@/composables/fileDrop';
 import WindowBottomBar from '@/components/window/WindowBottomBar.vue';
 import { NARROW_AT, type WinAction, type WinView } from '@/components/window/types';
 import ChatPanel from '@/components/chat/ChatPanel.vue';
+import { printContent, type Publication } from '@/services/publication';
 import BookExport from '@/components/editor/BookExport.vue';
 import type { BookOptions } from '@/services/epub';
 import Presentation from '@/components/editor/Presentation.vue';
@@ -219,16 +220,22 @@ function exportMenu(): MenuItem[] {
     { id: 'html', label: 'Web page (.html)', icon: 'language', run: () => exportDoc('html') },
   ];
 }
-async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slidesPdf' | 'epub', includeNotes = false, book?: BookOptions) {
-  const d = docs.active;
+function publish(project: Publication) {
+  const { book, format, cover } = project;
+  return exportDoc(format, false, { ...book, showContents: true, ...(cover ? { cover } : {}) }, project);
+}
+async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slidesPdf' | 'epub', includeNotes = false, book?: BookOptions, project?: Publication) {
+  const d = project ? { path: null, name: project.book.title.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_') + '.md',
+    content: kind === 'epub' ? project.content : printContent(project.book, project.content) } : docs.active;
   if (!d) return;
   const base = d.name.replace(/\.(md|markdown|mdx|txt)$/i, '');
   const dir = d.path ? d.path.slice(0, d.path.length - d.name.length) : ws.root ? ws.root + '/' : '';
   const ext = kind === 'slidesPdf' ? 'pdf' : kind;
   const NAMES = { epub: 'EPUB book', pptx: 'PowerPoint', docx: 'Word document', pdf: 'PDF document', odt: 'OpenDocument Text', html: 'Web page' };
   const content = d.content;
-  const { paperSize, pageLayout } = settings.s;
-  const style = settings.s.customStyle ? { ...settings.s.documentStyle } : undefined;
+  const paperSize = project?.book.paper ?? settings.s.paperSize;
+  const pageLayout = settings.s.pageLayout;
+  const style = project?.book.style ?? (settings.s.customStyle ? { ...settings.s.documentStyle } : undefined);
   try {
     const render = () => kind === 'slidesPdf' ? slidePages(slidesFromMarkdown(content))
       : toHtml(content, base, paperSize, pageLayout === 'full', style);
@@ -238,6 +245,7 @@ async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slide
     }
     const out = await host.call('dialog:saveAs', { defaultPath: `${dir}${base}${kind === 'slidesPdf' ? '-slides' : ''}.${ext}`, filters: [{ name: NAMES[ext], extensions: [ext] }] });
     if (!out) return;
+    if (project && !out.toLowerCase().endsWith('.' + ext)) throw new Error('Choose a separate output file with the requested extension.');
     if (out === d.path || docs.get(out)) throw new Error('Choose a separate file to keep the open document intact.');
     if (!browserMode && d.path) {
       const source = (await db.files.where('path').equals(d.path).first())?.importedFrom;

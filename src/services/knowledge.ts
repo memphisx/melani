@@ -69,6 +69,9 @@ export function connections(pages: Page[], selected: Page) {
 }
 
 export const templates = [
+  { name: 'Character sheet', text: '---\npublish: false\n---\n# Character\n\n## Motivation\n\n## Relationships\n\n## Arc\n' },
+  { name: 'Location sheet', text: '---\npublish: false\n---\n# Location\n\n## Geography\n\n## Atmosphere\n\n## Scenes\n' },
+  { name: 'Research sheet', text: '---\npublish: false\n---\n# Research\n\n## Sources\n\n## Evidence\n\n## Questions\n' },
   { name: 'Article', text: '# Article title\n\n## Introduction\n\n## Main argument\n\n## Conclusion\n\n## References\n' },
   { name: 'Project brief', text: '# Project brief\n\n## Purpose\n\n## Scope\n\n## Milestones\n\n- [ ] First draft\n' },
   { name: 'Meeting notes', text: '# Meeting notes\n\n## Attendees\n\n## Decisions\n\n## Actions\n\n- [ ] Follow up\n' },
