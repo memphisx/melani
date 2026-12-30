@@ -14,7 +14,7 @@
       <q-btn v-if="edit && list[index] && custom[list[index]!.id]" dense flat no-caps icon="restart_alt"
         :label="'Reset '+list[index]!.label" @click="resetKey(list[index]!.id)" />
       <q-list id="mm-command-results" role="listbox" aria-label="Available commands" dense class="scroll col q-py-sm" ref="results" style="min-height:100px;flex:1 1 auto">
-        <q-item v-for="(a,i) in list" :key="a.id" role="option" :id="'mm-command-'+i" :aria-label="a.label" :aria-selected="index === i" tabindex="-1" clickable :active="index === i" active-class="mm-active" @click="pick(a)">
+        <q-item v-for="(a,i) in list" :key="a.id" role="option" :id="'mm-command-'+i" :aria-selected="index === i" tabindex="-1" clickable :active="index === i" active-class="mm-active" @click="pick(a)">
           <q-item-section avatar aria-hidden="true"><q-icon :name="a.icon" size="18px" /></q-item-section>
           <q-item-section>{{ a.label }}</q-item-section>
           <q-item-section side>{{ display(keys[a.id]) }}</q-item-section>

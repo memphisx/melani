@@ -1,9 +1,12 @@
 // Run after npm run build:web. Use a temporary, empty browser context.
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
-import { mkdir } from 'node:fs/promises';
+import pixelmatch from 'pixelmatch';
+import { PNG } from 'pngjs';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
-const output = 'docs/screenshots';
+const compare = process.argv.includes('--check');
+const output = compare ? 'test-results/visual' : 'docs/screenshots';
 await mkdir(output, { recursive:true });
 const server = await preview({ configFile:false, build:{outDir:'dist/spa'}, preview:{host:'127.0.0.1',port:9495,strictPort:true} });
 const browser = await chromium.launch();
@@ -21,7 +24,18 @@ async function capture(name) {
   await page.mouse.move(1,900);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
-  await page.screenshot({path:output+'/'+name+'.png',animations:'disabled',caret:'hide'});
+  const bytes = await page.screenshot({path:output+'/'+name+'.png',animations:'disabled',caret:'hide'});
+  if (!compare) return;
+  const actual = PNG.sync.read(bytes);
+  const expected = PNG.sync.read(await readFile('docs/screenshots/'+name+'.png'));
+  const {width,height} = expected;
+  const diff = new PNG({width,height});
+  const changed = pixelmatch(expected.data,actual.data,diff.data,width,height,{threshold:0.12});
+  console.log(name,changed,'changed pixels');
+  if (changed > width*height*0.002) {
+    await writeFile(output+'/'+name+'-diff.png',PNG.sync.write(diff));
+    process.exitCode = 1;
+  }
 }
 const essay = `# The wind between islands
 

@@ -4,20 +4,20 @@
     (a dot while unsaved), + for a new document. `header`: in the window's title bar, in place of the title.
     `vertical`: a list in the sidebar.
   -->
-  <div class="mm-doctabs" :class="vertical ? 'is-vertical' : 'is-header'" role="tablist" aria-label="Open documents"
-    :aria-orientation="vertical ? 'vertical' : undefined"
+  <div class="mm-doctabs" :class="vertical ? 'is-vertical' : 'is-header'" role="group" aria-label="Open documents"
+    @keydown="move"
     :style="vertical ? undefined : { flexBasis: `${docs.docs.length * 204 + 40}px` }">
     <div
       v-for="d in docs.docs" :key="d.id"
       class="mm-doctab q-electron-drag--exception" :class="{ 'is-on': d.id === docs.activeId, 'is-gone': d.deletedOnDisk }"
-      role="tab" tabindex="0" :aria-selected="d.id === docs.activeId ? 'true' : 'false'" :title="d.path ?? d.name"
+      :title="d.path ?? d.name"
       @click="docs.activeId = d.id"
-      @keydown.enter="docs.activeId = d.id"
       @auxclick.middle="closeDoc(d.id)"
       @contextmenu="(e: MouseEvent) => ui.showContextMenu(e, tabMenu(d.id))"
     >
       <q-icon name="description" size="14px" />
-      <span class="mm-doctab__label">{{ d.name }}</span>
+      <button type="button" class="mm-doctab__label" :aria-pressed="d.id === docs.activeId"
+        :aria-label="d.name + (docs.isDirty(d) ? ', unsaved' : '')" :tabindex="d.id === docs.activeId ? 0 : -1">{{ d.name }}</button>
       <button
         type="button" class="mm-doctab__x" :class="{ 'is-dirty': docs.isDirty(d) }"
         :aria-label="`Close ${d.name}`" @click.stop="closeDoc(d.id)"
@@ -37,7 +37,19 @@ import { useDocumentsStore } from '@/stores/documents';
 import { useUiStore, type MenuItem } from '@/stores/ui';
 import { closeDoc } from '@/composables/closeDoc';
 
-defineProps<{ vertical?: boolean }>();
+const props = defineProps<{ vertical?: boolean }>();
+function move(e:KeyboardEvent) {
+  if (!(e.target instanceof Element) || !e.target.matches('.mm-doctab__label') || e.altKey || e.ctrlKey || e.metaKey) return;
+  const buttons = Array.from((e.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('.mm-doctab__label'));
+  const i = buttons.indexOf(e.target as HTMLButtonElement);
+  const step = props.vertical ? ['ArrowUp','ArrowDown'] : ['ArrowLeft','ArrowRight'];
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length-1
+    : e.key === step[0] ? (i+buttons.length-1)%buttons.length : e.key === step[1] ? (i+1)%buttons.length : -1;
+  if (next < 0) return;
+  e.preventDefault();
+  buttons[next]?.click();
+  buttons[next]?.focus();
+}
 const docs = useDocumentsStore();
 const ui = useUiStore();
 
@@ -79,14 +91,14 @@ function tabMenu(id: string): MenuItem[] {
   font: 400 var(--hd-font-size-small, 14px)/1 var(--hd-font-family-base, inherit);
   cursor: default; user-select: none; outline: none;
   &:hover { background: rgba(255, 255, 255, .12); }
-  &:focus-visible { box-shadow: 0 0 0 2px var(--hd-c-focus, #7FB0FF); }
+  &:has(:focus-visible) { box-shadow: 0 0 0 2px var(--hd-c-focus, #7FB0FF); }
   &.is-on { background: rgba(255, 255, 255, .14); color: var(--hd-surface-chrome-fg, #fff); }
   &.is-gone .mm-doctab__label { text-decoration: line-through; color: #ff6b69; }
   // Tight tabs give their room to the name: first the icon goes, then the × on tabs that aren't current.
   container-type: inline-size;
   @container (max-width: 120px) { > .q-icon { display: none; } padding-left: 10px; }
   @container (max-width: 96px) { &:not(.is-on) .mm-doctab__x { display: none; } }
-  &__label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &__label { padding: 0; color: inherit; text-align: left; border: 0; background: none; font: inherit; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   &__x {
     position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center;
     width: 22px; height: 22px; padding: 0; border: 0; border-radius: 11px; background: none; color: inherit; cursor: pointer;
