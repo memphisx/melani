@@ -110,11 +110,12 @@ Explore fixed widths and merging only with a format that can preserve them.
 Document images can be linked or embedded, resized, captioned, aligned,
 replaced and removed from Markdown without deleting the underlying asset.
 
-Remaining work includes the following features.
+Workspace replacement previews literal and regular-expression changes with
+case sensitivity, per-match selection and group undo. Document edits are
+staged in tabs. Quick notes use a separate transactional update.
 
-- Add case-sensitive and regular-expression replacement with a project preview.
-- Manage footnotes, citations and bibliographies. Export EPUB with configurable
-  covers and tables of contents.
+Next, add visual footnote, citation and bibliography management and EPUB
+export with configurable covers and tables of contents.
 
 ### Knowledge management
 

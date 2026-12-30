@@ -304,3 +304,46 @@ test('desktop Git history compares a commit without replacing the working file',
     await rm(root, { recursive: true, force: true, maxRetries: 3 });
   }
 });
+
+test('workspace replacement reviews unopened files and stops saving on an external edit', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'mm-replace-'));
+  const dir = join(root, 'project');
+  await mkdir(dir);
+  const a = join(dir, 'a.md'), b = join(dir, 'b.md');
+  await writeFile(a, 'blue sea');
+  await writeFile(b, 'blue sky');
+  const app = await _electron.launch({
+    args: ['--user-data-dir=' + join(root, 'profile'), resolve('dist/electron/UnPackaged')],
+  });
+  try {
+    await app.evaluate(({ dialog }, folder) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
+      dialog.showMessageBoxSync = () => 1;
+    }, dir);
+    const page = await app.firstWindow();
+    await page.setViewportSize({ width: 1560, height: 960 });
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await button('Continue').click();
+    await button('Continue').click();
+    await button('Start writing').click();
+    await button('Open folder').click();
+    await expect(page.locator('.q-tree')).toContainText('a.md');
+    await button('Workspace').click();
+    await page.getByRole('tab', { name: 'Replace', exact: true }).click();
+    await page.getByLabel('Find in Markdown').fill('blue');
+    await page.getByLabel('Replace with').fill('deep');
+    await button('Preview changes').click();
+    await expect(page.locator('.q-dialog ins')).toHaveCount(2);
+    await button('Apply to drafts').click();
+    await expect(button('Save eligible files (2)')).toBeVisible();
+    expect(await readFile(a, 'utf8')).toBe('blue sea');
+    await writeFile(b, 'external revision');
+    await button('Save eligible files (2)').click();
+    await expect(page.getByText(/Saving stopped at/)).toBeVisible();
+    expect(await readFile(b, 'utf8')).toBe('external revision');
+    expect(await readFile(a, 'utf8')).toBe('deep sea');
+  } finally {
+    await app.close();
+    await rm(root, { recursive: true, force: true, maxRetries: 3 });
+  }
+});

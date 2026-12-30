@@ -3,7 +3,7 @@ import { previewRename, renameNote } from '@/services/renameNote';
 import { beforeEach, expect, it } from 'vitest';
 import { db } from '@/services/db';
 import { checklist, toggleTask } from '@/services/markdown';
-import { dailyNote, linkedNotes, matchingNotes, noteTags, noteTitle, writeNote } from '@/services/notes';
+import { replaceNoteText, dailyNote, linkedNotes, matchingNotes, noteTags, noteTitle, writeNote } from '@/services/notes';
 import { backupLibrary, parseBackup, restoreLibrary } from '@/services/libraryBackup';
 
 const a = { id: 'a', content: '# Project\n[[Draft]] #Ιδέες #ideas', pinned: true, updatedAt: 1 };
@@ -114,4 +114,13 @@ it('leaves incoming references alone unless updating them was requested', async 
   await renameNote(plan, 'New project', false);
   expect((await db.notes.get(a.id))?.content).toBe('# New project\n[[Draft]] #Ιδέες #ideas');
   expect(await db.notes.get(b.id)).toEqual(b);
+});
+
+it('rolls back a quick note batch when a later note has changed', async () => {
+  await db.notes.bulkPut([a, b]);
+  const first = { id: 'note:a', before: a.content, after: 'Edited' };
+  await expect(replaceNoteText([first, { id: 'note:b', before: 'stale', after: 'Changed' }])).rejects.toThrow(/changed/);
+  expect(await db.notes.get('a')).toEqual(a);
+  await replaceNoteText([first]);
+  expect(await db.notes.get('a')).toMatchObject({ pinned: true, content: 'Edited' });
 });

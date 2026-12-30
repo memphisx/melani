@@ -1,17 +1,19 @@
 <template>
-  <q-dialog v-model="opened" :maximized="$q.screen.lt.sm" @before-show="load">
+  <q-dialog v-model="opened" :persistent="working" :maximized="$q.screen.lt.sm" @before-show="load">
     <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : { width: '880px', maxWidth: '100vw', height: '82vh' }">
       <q-toolbar>
         <q-toolbar-title>Workspace</q-toolbar-title>
-        <q-btn flat dense round icon="close" aria-label="Close workspace" v-close-popup />
+        <q-btn flat dense round icon="close" aria-label="Close workspace" :disable="working" v-close-popup />
       </q-toolbar>
       <q-tabs v-model="tab" dense no-caps align="left" active-class="mm-active">
-        <q-tab v-for="name in ['Search', 'Links', 'Graph', 'Tasks', 'Templates']" :key="name" :name="name" :label="name" />
+        <q-tab v-for="name in ['Search', 'Replace', 'Links', 'Graph', 'Tasks', 'Templates']" :key="name" :disable="working" :name="name" :label="name" />
       </q-tabs>
       <q-separator />
       <q-linear-progress v-if="busy" indeterminate />
       <div v-if="error" class="q-pa-sm text-negative">{{ error }}</div>
-      <div v-if="tab === 'Templates'" class="col scroll q-pa-md">
+      <WorkspaceReplace v-if="tab === 'Replace'" v-model:working="working" v-model:batch="batch"
+        :pages="pages" :busy="busy" :location="location" @open="open" @refresh="refresh" />
+      <div v-else-if="tab === 'Templates'" class="col scroll q-pa-md">
         <div class="text-caption mm-text-2">Start a new Markdown draft or a quick note. Your current file stays open. Save a Markdown file as <code>name.template.md</code> to add your own.</div>
         <q-list separator>
           <q-item v-for="t in availableTemplates" :key="t.key" class="q-px-none">
@@ -129,6 +131,8 @@
 </template>
 
 <script setup lang="ts">
+import WorkspaceReplace, { type Batch } from './WorkspaceReplace.vue';
+import type { Edit } from '@/services/replacements';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { browserMode, host } from '@/boot/host';
 import { useDocumentsStore } from '@/stores/documents';
@@ -150,6 +154,18 @@ const availableTemplates = computed(() => [
   })),
   ...templates.map(t => ({ ...t, key: 'builtin:' + t.name, origin: '' })),
 ]);
+const working = ref(false);
+const batch = shallowRef<Batch>();
+watch(() => ws.root, () => { batch.value = undefined; });
+function refresh(edits: Edit[]) {
+  const changes = new Map(edits.map(edit => [edit.id, edit.after]));
+  pages.value = pages.value.map(page => {
+    const content = changes.get(page.id);
+    if (content === undefined) return page;
+    const name = page.note ? noteTitle(content) : page.name;
+    return indexEntry({ ...page, name, content });
+  });
+}
 const selected = ref('');
 const current = computed(() => pages.value.find(p => p.id === selected.value));
 const query = ref('');

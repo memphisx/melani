@@ -1,3 +1,4 @@
+import type { Edit } from '@/services/replacements';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { Notify } from 'quasar';
@@ -46,6 +47,10 @@ export const useDocumentsStore = defineStore('documents', () => {
       if (activate) activeId.value = path;
       return opened;
     }
+    return openContent(path, content, activate);
+  }
+
+  function openContent(path: string, content: string, activate: boolean) {
     const doc: Doc = {
       id: path,
       path,
@@ -61,6 +66,33 @@ export const useDocumentsStore = defineStore('documents', () => {
       Notify.create({ type: 'warning', message: 'Could not record this version in history.' });
     });
     return doc;
+  }
+
+  // Check every preview before changing any buffer. No filesystem writes here.
+  async function stageReplacements(edits: Edit[]) {
+    const root = project();
+    const pending = edits.map(edit => ({ edit, original: get(edit.id) }));
+    for (const { edit, original } of pending) {
+      if (!original && edit.id.startsWith('untitled:')) throw new Error('A draft was closed. Refresh the workspace.');
+      if ((!original || original.path) && await host.call('fs:readFile', { path: edit.id }) !== (original?.savedContent ?? edit.before)) {
+        throw new Error(basename(edit.id) + ' changed on disk. Refresh the workspace before replacing.');
+      }
+    }
+    if (project() !== root || pending.some(({ edit, original }) =>
+      get(edit.id) !== original || (original && (original.content !== edit.before || original.deletedOnDisk || saving.has(original))))) {
+      throw new Error('The workspace changed. Refresh the preview before replacing.');
+    }
+    const ready = pending.map(({ edit, original }) => {
+      if (!original) openContent(edit.id, edit.before, false);
+      const doc = get(edit.id)!;
+      return { ...edit, doc, canSave: !!doc.path && !isDirty(doc) };
+    });
+    for (const item of ready) {
+      item.doc.content = item.after;
+      item.doc.externalRev++;
+    }
+    if (!activeId.value && ready.length) activeId.value = ready[0]!.id;
+    return ready;
   }
 
   function newUntitled() {
@@ -222,7 +254,7 @@ export const useDocumentsStore = defineStore('documents', () => {
 
   return {
     docs, activeId, active, isDirty, get, renamed,
-    open, newUntitled, update, replaceContent, save, saveCopy, close,
+    open, newUntitled, update, stageReplacements, replaceContent, save, saveCopy, close,
     onExternalChange, onExternalDelete,
   };
 });

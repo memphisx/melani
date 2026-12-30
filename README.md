@@ -109,6 +109,37 @@ overall completion count and hides finished tasks by default. Filter by task
 or source name, then select a task to open its source. Edit the checklist
 there and reopen the workspace to refresh progress.
 
+### Find and replace across the workspace
+
+Open **Workspace → Replace**. Choose the project or library with open tabs,
+only open tabs, or quick notes. Open drafts take precedence over saved text.
+Search runs locally against Markdown source, including headings, links,
+templates and code blocks. Embedded image data is skipped.
+
+1. Enter the search and replacement text. Leave the replacement blank to
+   delete matches. Literal search ignores case unless **Match case** is on.
+2. Choose **Preview changes**. Clear a checkbox to skip a document or a single
+   match. The count and **Select all** include results beyond **Show more changes**.
+3. **Apply to drafts** opens edited documents in tabs. It checks the preview
+   against current buffers and saved text first. No document is written yet.
+4. Review the tabs or choose **Save eligible files**. This saves previously
+   clean files one by one. Save untitled drafts and files with pre-existing
+   edits individually. A conflict stops later saves and keeps earlier ones.
+5. Return to **Workspace → Replace** to undo the group while the edited tabs
+   are open and unchanged. Undo restores draft text. Save again to reverse
+   any changes already written to disk. **Finish review** clears group undo.
+
+Quick notes save together immediately through **Update selected notes**.
+If a selected note changed, the whole update is cancelled. Undo checks note
+contents again before restoring them. Group undo lasts for the current session.
+
+**Regular expression** uses JavaScript patterns with Unicode and multiline
+anchors. For example, find `^Chapter (\d+)` and replace with `Part $1`.
+Use `$&` for the entire match, `$1` to `$99` for numbered captures,
+`$<name>` for named captures and `$$` for a dollar sign. Empty matches,
+more than 5,000 changes, excessive replacement output and searches exceeding
+eight seconds require a narrower query. A partial preview cannot be applied.
+
 ### Desktop indexing exclusions
 
 Opening a folder can save local history even for unopened files. Before opening

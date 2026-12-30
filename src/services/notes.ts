@@ -1,3 +1,4 @@
+import type { Edit } from './replacements';
 import { db, type QuickNote } from './db';
 
 export function noteTitle(text: string) {
@@ -57,5 +58,16 @@ export async function dailyNote(now = new Date()) {
     const note = { id, content: '# ' + day + '\n\n', pinned: false, updatedAt: now.getTime() };
     await db.notes.add(note);
     return note;
+  });
+}
+
+// Quick notes have no unsaved tab. Verify and commit all selected notes together.
+export async function replaceNoteText(edits: Edit[]) {
+  await db.transaction('rw', db.notes, async () => {
+    for (const edit of edits) {
+      const note = await db.notes.get(edit.id.slice('note:'.length));
+      if (!note || note.content !== edit.before) throw new Error('A quick note changed. No notes were updated.');
+      await db.notes.put({ ...note, content: edit.after, updatedAt: Date.now() });
+    }
   });
 }

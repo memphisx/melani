@@ -94,3 +94,31 @@ it('isolates untitled annotations across windows and moves them only after a suc
   await annotations.reload();
   expect(annotations.resolved[0]).toMatchObject({ note: 'Review', range: { start: 2, end: 10 } });
 });
+
+it('stages unopened files alongside unsaved edits without writing either', async () => {
+  const docs = useDocumentsStore();
+  call.mockResolvedValue('disk');
+  await docs.open('/a.md');
+  docs.update('/a.md', 'draft');
+  const batch = await docs.stageReplacements([
+    { id: '/a.md', before: 'draft', after: 'changed draft' },
+    { id: '/b.md', before: 'disk', after: 'changed disk' },
+  ]);
+  expect(batch.map(item => item.canSave)).toEqual([false, true]);
+  expect(docs.active?.content).toBe('changed draft');
+  expect(docs.get('/b.md')).toMatchObject({ content: 'changed disk', savedContent: 'disk' });
+  expect(call.mock.calls.every(([name]) => name === 'fs:readFile')).toBe(true);
+});
+
+it('aborts the entire preview when one document changes or disappears', async () => {
+  const docs = useDocumentsStore();
+  call.mockResolvedValue('disk');
+  await docs.open('/a.md');
+  const batch = [{ id: '/a.md', before: 'disk', after: 'new' }, { id: '/b.md', before: 'old', after: 'new' }];
+  await expect(docs.stageReplacements(batch)).rejects.toThrow(/changed on disk/);
+  expect(docs.get('/a.md')?.content).toBe('disk');
+  expect(docs.get('/b.md')).toBeUndefined();
+  docs.update('/a.md', 'typing');
+  await expect(docs.stageReplacements(batch.slice(0, 1))).rejects.toThrow(/workspace changed/);
+  expect(docs.active?.content).toBe('typing');
+});

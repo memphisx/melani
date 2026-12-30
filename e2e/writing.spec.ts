@@ -245,3 +245,76 @@ test('document images embed, resize and caption one picture without changing the
   await expect(page.locator('.cm-content')).not.toContainText('data:image');
   await expect(page.locator('.cm-content')).toContainText('Original title');
 });
+
+test('workspace replacement previews captures and undoes only selected changes', async ({ page }) => {
+  await start(page, 'Port 12\n\nPort 34\n\nport 56');
+  await action(page, 'Workspace');
+  await page.getByRole('tab', { name: 'Replace', exact: true }).click();
+  await page.getByLabel('Find in Markdown').fill('Port (\\d+)');
+  await page.getByLabel('Replace with').fill('Harbour $1');
+  await page.getByText('Match case', { exact: true }).click();
+  await page.getByText('Regular expression', { exact: true }).click();
+  await button(page, 'Preview changes').click();
+  await expect(page.locator('.q-dialog ins')).toHaveText(['Harbour 12', 'Harbour 34']);
+  await page.getByRole('checkbox', { name: 'Chapter.md line 3' }).click();
+  await button(page, 'Apply to drafts').click();
+  await expect(button(page, 'Undo replacements')).toBeVisible();
+  await button(page, 'Close workspace').click();
+  await expect(page.locator('.ProseMirror p')).toHaveText(['Harbour 12', 'Port 34', 'port 56']);
+  await action(page, 'Workspace');
+  await page.getByRole('tab', { name: 'Replace', exact: true }).click();
+  await button(page, 'Undo replacements').click();
+  await button(page, 'Close workspace').click();
+  await expect(page.locator('.ProseMirror p')).toHaveText(['Port 12', 'Port 34', 'port 56']);
+});
+
+test('phone workspace replacement invalidates stale previews and exposes deletion', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await start(page, 'a.b and aXb');
+  await page.locator('.mm-bottombar').getByLabel('More').click();
+  await page.locator('.mm-overlay-menu').getByText('Workspace', { exact: true }).click();
+  await page.getByRole('tab', { name: 'Replace', exact: true }).click();
+  const panel = page.locator('.replace-panel');
+  await expect(page.getByText('Regular expression', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByLabel('Find in Markdown').fill('a.b');
+  await button(page, 'Preview changes').click();
+  await expect(page.locator('.q-dialog del')).toHaveText(['a.b']);
+  await page.getByLabel('Replace with').fill('sample');
+  await expect(button(page, 'Apply to drafts')).toHaveCount(0);
+  await page.getByText('Regular expression', { exact: true }).click();
+  await page.getByLabel('Find in Markdown').fill('[');
+  await button(page, 'Preview changes').click();
+  await expect(page.locator('.q-dialog [role=alert]')).toBeVisible();
+  await page.getByLabel('Find in Markdown').fill('a.b');
+  await button(page, 'Preview changes').click();
+  await expect(page.locator('.q-dialog del')).toHaveCount(2);
+  await expect(button(page, 'Apply to drafts')).toBeInViewport();
+  await page.getByText('Select all', { exact: true }).click();
+  await expect(button(page, 'Apply to drafts')).toBeDisabled();
+});
+
+test('workspace replacement keeps quick notes separate and supports undo', async ({ page }) => {
+  await start(page, 'Cloudy');
+  await action(page, 'Notes');
+  await page.getByLabel('Note text', { exact: true }).fill('Cloudy');
+  await expect(page.getByText('Saved locally')).toBeVisible();
+  await button(page, 'Close notes').click();
+  await action(page, 'Workspace');
+  await page.getByRole('tab', { name: 'Replace', exact: true }).click();
+  await page.getByLabel('Find in Markdown').fill('Cloudy');
+  await page.getByLabel('Replace with').fill('Sunny');
+  await button(page, 'Preview changes').click();
+  await expect(page.locator('.q-dialog ins')).toHaveCount(1);
+  await page.getByText('Library and open tabs', { exact: true }).click();
+  await page.getByRole('option', { name: 'Quick notes' }).click();
+  await button(page, 'Preview changes').click();
+  await button(page, 'Update selected notes').click();
+  await expect(page.locator('.q-dialog').getByText('Sunny', { exact: true })).toBeVisible();
+  await button(page, 'Undo replacements').click();
+  await button(page, 'Close workspace').click();
+  await expect(page.locator('.ProseMirror')).toHaveText('Cloudy');
+  await action(page, 'Notes');
+  await page.locator('aside .q-item').getByText('Cloudy', { exact: true }).click();
+  await expect(page.getByLabel('Note text', { exact: true })).toHaveValue('Cloudy');
+});
