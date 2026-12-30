@@ -15,7 +15,11 @@ export const useAnnotationsStore = defineStore('annotations', () => {
   const focusedId = ref<string | null>(null);
 
   async function loadFor(path: string | null | undefined) {
-    items.value = path ? await db.annotations.where('path').equals(path).toArray() : [];
+    items.value = [];
+    focusedId.value = null;
+    if (!path) return;
+    const notes = await db.annotations.where('path').equals(path).toArray();
+    if (docs.active?.id === path) items.value = notes;
   }
   watch(() => docs.active?.id, (id) => void loadFor(id), { immediate: true });
 
@@ -49,7 +53,7 @@ export const useAnnotationsStore = defineStore('annotations', () => {
       updatedAt: now,
     };
     await db.annotations.put(rec);
-    items.value.push(rec);
+    if (docs.active?.id === rec.path && !items.value.some(item => item.id === rec.id)) items.value.push(rec);
     return rec;
   }
 

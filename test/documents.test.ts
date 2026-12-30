@@ -1,3 +1,6 @@
+import 'fake-indexeddb/auto';
+import { db } from '@/services/db';
+import { useAnnotationsStore } from '@/stores/annotations';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useDocumentsStore } from '@/stores/documents';
@@ -69,4 +72,25 @@ it('keeps a completed write clean even when saving history fails', async () => {
   expect(await docs.save()).toBe(true);
   expect(docs.active?.savedContent).toBe('new');
   expect(call).toHaveBeenLastCalledWith('fs:writeFile', { path: '/note.md', expected: 'old', content: 'new' });
+});
+
+it('isolates untitled annotations across windows and moves them only after a successful first save', async () => {
+  const docs = useDocumentsStore();
+  docs.newUntitled();
+  const first = docs.activeId!;
+  const annotations = useAnnotationsStore();
+  docs.update(first, 'A sentence');
+  const note = await annotations.add({ start: 2, end: 10, text: 'sentence' }, 'Review');
+  docs.newUntitled();
+  expect(docs.activeId).not.toBe(first);
+  call.mockResolvedValueOnce('/chapter.md').mockRejectedValueOnce(new Error('full'));
+  expect(await docs.save(first)).toBe(false);
+  expect((await db.annotations.get(note.id))?.path).toBe(first);
+  call.mockResolvedValueOnce('/chapter.md').mockResolvedValueOnce(undefined);
+  expect(await docs.save(first)).toBe(true);
+  expect((await db.annotations.get(note.id))?.path).toBe('/chapter.md');
+  expect(annotations.items).toHaveLength(0);
+  await docs.open('/chapter.md');
+  await annotations.reload();
+  expect(annotations.resolved[0]).toMatchObject({ note: 'Review', range: { start: 2, end: 10 } });
 });

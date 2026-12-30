@@ -65,3 +65,11 @@ describe('history', () => {
     expect(await latestContent('/p/d.md')).toBe('v1 v2');
   });
 });
+
+it('moves Windows folder history without including similarly named folders', async () => {
+  await snapshot('C:\\work\\a.md', 'moved', 'user', null);
+  await snapshot('C:\\workshop\\b.md', 'unchanged', 'user', null);
+  await renamePath('C:\\work', 'C:\\book');
+  expect(await latestContent('C:\\book\\a.md')).toBe('moved');
+  expect(await latestContent('C:\\workshop\\b.md')).toBe('unchanged');
+});

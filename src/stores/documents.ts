@@ -4,10 +4,10 @@ import { Notify } from 'quasar';
 import { host } from '@/boot/host';
 import { snapshot, markDeleted } from '@/services/history';
 import { useWorkspaceStore } from './workspace';
-import type { VersionSource } from '@/services/db';
+import { db, type VersionSource } from '@/services/db';
 
 export interface Doc {
-  /** absolute path, or `untitled:N` */
+  /** absolute path, or `untitled:UUID` */
   id: string;
   path: string | null;
   name: string;
@@ -64,11 +64,11 @@ export const useDocumentsStore = defineStore('documents', () => {
   }
 
   function newUntitled() {
-    const id = `untitled:${++untitledSeq}`;
+    const id = `untitled:${crypto.randomUUID()}`;
     docs.value.push({
       id,
       path: null,
-      name: `Untitled-${untitledSeq}.md`,
+      name: `Untitled-${++untitledSeq}.md`,
       content: '',
       savedContent: '',
       deletedOnDisk: false,
@@ -114,6 +114,12 @@ export const useDocumentsStore = defineStore('documents', () => {
         path, content, ...(d.path ? { expected: d.deletedOnDisk ? null : d.savedContent } : {}),
       });
       if (!d.path) {
+        // Move annotations only after a successful write, before the active document reloads them.
+        try {
+          await db.annotations.where('path').equals(id).modify({ path });
+        } catch {
+          Notify.create({ type: 'warning', message: 'File saved, but annotations could not be moved to the new file.' });
+        }
         d.path = d.id = path;
         d.name = basename(path);
         if (activeId.value === id) activeId.value = path;
