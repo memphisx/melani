@@ -6,12 +6,14 @@
         <q-btn flat dense round icon="close" aria-label="Close workspace" :disable="working" v-close-popup />
       </q-toolbar>
       <q-tabs v-model="tab" dense no-caps align="left" active-class="mm-active">
-        <q-tab v-for="name in ['Search', 'Replace', 'Links', 'Graph', 'Tasks', 'Templates']" :key="name" :disable="working" :name="name" :label="name" />
+        <q-tab v-for="name in ['Search', 'Replace', 'Collections', 'Links', 'Graph', 'Tasks', 'Templates']" :key="name" :disable="working" :name="name" :label="name" />
       </q-tabs>
       <q-separator />
       <q-linear-progress v-if="busy" indeterminate />
       <div v-if="error" class="q-pa-sm text-negative">{{ error }}</div>
-      <WorkspaceReplace v-if="tab === 'Replace'" v-model:working="working" v-model:batch="batch"
+      <Collections v-if="tab === 'Collections'" :pages="pages" :location="location" :busy="busy"
+        :root="ws.root || ''" :browser="browserMode" @open="open" />
+      <WorkspaceReplace v-else-if="tab === 'Replace'" v-model:working="working" v-model:batch="batch"
         :pages="pages" :busy="busy" :location="location" @open="open" @refresh="refresh" />
       <div v-else-if="tab === 'Templates'" class="col scroll q-pa-md">
         <div class="text-caption mm-text-2">Start a new Markdown draft or a quick note. Your current file stays open. Save a Markdown file as <code>name.template.md</code> to add your own.</div>
@@ -131,6 +133,7 @@
 </template>
 
 <script setup lang="ts">
+import Collections from './Collections.vue';
 import WorkspaceReplace, { type Batch } from './WorkspaceReplace.vue';
 import type { Edit } from '@/services/replacements';
 import { computed, ref, shallowRef, watch } from 'vue';

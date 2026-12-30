@@ -1,6 +1,6 @@
 import { designMarker, graphic, graphicImage, readDesign, themes, type Graphic, type Layout, type Theme } from './slideDesign';
 import type { Nodes } from 'mdast';
-import { parseMarkdown } from './markdown';
+import { frontMatter, parseMarkdown } from './markdown';
 
 export interface Slide {
   title: string;
@@ -23,7 +23,7 @@ export const starterDeck = '# Presentation title\n\nOpening thought' + slideSepa
 export function parseDeck(markdown: string) {
   const breaks: { offset: number; depth: number }[] = [];
   const slides: Slide[] = [];
-  let start = 0;
+  let start = frontMatter(markdown).length;
   let theme: Theme = 'Paper';
   let layout: Layout = 'Standard';
   let design: [number, number] | undefined;
@@ -139,7 +139,7 @@ export function moveSlide(md: string, slides: Slide[], from: number, to: number)
   const parts = slides.map(s => md.slice(s.start, s.end).replace(/^(?:\r?\n)+|(?:\r?\n)+$/g, ''));
   parts.splice(to, 0, ...parts.splice(from, 1));
   const nl = md.includes('\r\n') ? '\r\n' : '\n';
-  const result = parts.map((part, i) => {
+  const result = md.slice(0, slides[0]!.start) + parts.map((part, i) => {
     if (!i) return part;
     const separator = md.slice(slides[i - 1]!.end, slides[i]!.start);
     return nl + nl + separator + nl + nl + part;

@@ -353,3 +353,52 @@ test('footnotes and citations survive rich editing and source reuse', async ({ p
   await button(page, 'Update text').click();
   await expect(source).toContainText('[^cite-1]: Updated source');
 });
+
+test('document properties survive rich edits and saved collections follow draft changes', async ({ page }) => {
+  await start(page, '---\ntags: [Coast] # editorial\n---\n# Shore\n\nStart');
+  const rich = page.locator('.ProseMirror');
+  await expect(rich).not.toContainText('editorial');
+  await rich.locator('p').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' here');
+  async function props() {
+    await action(page, 'Writing tools');
+    await page.getByText('Document properties', { exact: true }).click();
+  }
+  async function collections() {
+    await action(page, 'Workspace');
+    await page.getByRole('tab', { name: 'Collections', exact: true }).click();
+  }
+  await props();
+  await page.getByLabel('Property name').fill('status');
+  await page.getByLabel('Property value').fill('draft');
+  await button(page, 'Add property').click();
+  await expect(page.getByText('Text · draft')).toBeVisible();
+  await button(page, 'Close writing tools').click();
+  await collections();
+  await page.getByLabel('Property', { exact: true }).fill('status');
+  await page.getByLabel('Exact value').fill('draft');
+  await page.getByLabel('Tag', { exact: true }).fill('#coast');
+  await expect(page.getByText('1 result', { exact: true })).toBeVisible();
+  await page.getByLabel('Collection name').fill('Working drafts');
+  await button(page, 'Save collection').click();
+  await expect(button(page, 'Working drafts')).toBeVisible();
+  await button(page, 'Close workspace').click();
+  await props();
+  await page.getByText('Text · draft').click();
+  await page.getByLabel('Property value').fill('final');
+  await button(page, 'Update property').click();
+  await button(page, 'Close writing tools').click();
+  await collections();
+  await button(page, 'Working drafts').click();
+  await expect(page.getByText('No matches. Try removing a filter.')).toBeVisible();
+  await button(page, 'Delete collection').click();
+  await expect(button(page, 'Working drafts')).toHaveCount(0);
+  await button(page, 'Close workspace').click();
+  const ready = page.waitForEvent('download');
+  await button(page, 'Download Markdown').click();
+  const { readFile } = await import('node:fs/promises');
+  const md = await readFile(await (await ready).path(), 'utf8');
+  expect(md).toContain('tags: [Coast] # editorial\n"status": "final"');
+  expect(md).toContain('Start here');
+});

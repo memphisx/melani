@@ -6,6 +6,7 @@
 </template>
 
 <script setup lang="ts">
+import { frontMatter } from '@/services/markdown';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useSettingsStore } from '@/stores/settings';
 import { documentStyle } from '@/services/documentStyle';
@@ -62,7 +63,8 @@ const host = ref<HTMLElement>();
 const scroller = ref<HTMLElement>();
 let editor: Editor | null = null;
 /** last markdown we emitted or loaded — avoids feedback loops */
-let lastMd = props.modelValue;
+let header = frontMatter(props.modelValue);
+let lastMd = props.modelValue.slice(header.length);
 let disposed = false;
 let replacing = false;
 
@@ -116,7 +118,8 @@ onMounted(async () => {
   editor = await Editor.make()
     .config((ctx) => {
       ctx.set(rootCtx, host.value!);
-      lastMd = props.modelValue;
+      header = frontMatter(props.modelValue);
+      lastMd = props.modelValue.slice(header.length);
       ctx.set(defaultValueCtx, lastMd);
       // Publish edits before a shortcut, tab switch or unmount can read the old buffer.
       ctx.set(listenerConfigCtx, { debounce: 0 });
@@ -124,7 +127,7 @@ onMounted(async () => {
       ctx.get(listenerCtx).markdownUpdated((_c, md) => {
         if (disposed || replacing || props.readonly || md === lastMd) return;
         lastMd = md;
-        emit('update:modelValue', md);
+        emit('update:modelValue', header + (header && !header.endsWith('\n') && md ? '\n' : '') + md);
       });
     })
     .use(commonmark)
@@ -177,6 +180,8 @@ onBeforeUnmount(() => {
 });
 
 function syncContent(v: string) {
+  header = frontMatter(v);
+  v = v.slice(header.length);
   if (!editor || v === lastMd) return;
   lastMd = v;
   replacing = true;

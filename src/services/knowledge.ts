@@ -1,3 +1,4 @@
+import { properties } from './properties';
 import { checklist, parseMarkdown } from './markdown';
 import { noteLinks, noteTags } from './notes';
 import type { Nodes } from 'mdast';
@@ -23,7 +24,16 @@ export function indexEntry(entry: Entry) {
   const names = [...new Set([entry.note ? entry.name : stem(entry.name), heading].filter(Boolean).map(fold))];
   const references = new Map(noteLinks(prose).map(label => [fold(label), label]));
   const template = !entry.note && /^.+\.template\.md$/i.test(entry.name);
-  return { ...entry, names, template, tasks: template ? [] : checklist(entry.content, tree), tags: noteTags(prose), references, links: [...references.keys()],
+  const fields = properties(entry.content).fields;
+  const tags = new Set(noteTags(prose));
+  for (const field of fields) {
+    if (fold(field.key) !== 'tags') continue;
+    for (const tag of field.value.split(',')) {
+      const name = fold(tag.trim()).replace(/^#/, '');
+      if (name) tags.add(name);
+    }
+  }
+  return { ...entry, fields, names, template, tasks: template ? [] : checklist(entry.content, tree), tags: [...tags], references, links: [...references.keys()],
     plain: fold(prose.replace(/\[\[[^\[\]\n]+\]\]/g, ' ')), search: fold(entry.name + '\n' + entry.content) };
 }
 export type Page = ReturnType<typeof indexEntry>;
@@ -69,3 +79,18 @@ export const templates = [
   { name: 'Meeting notes', text: '# Meeting notes\n\n## Attendees\n\n## Decisions\n\n## Actions\n\n- [ ] Follow up\n' },
   { name: 'Research note', text: '# Research note\n\n## Source\n\n## Findings\n\n## Questions\n' },
 ];
+
+export interface Collection { name: string; property: string; value: string; tag: string; folder: string }
+
+export function inCollection(page: Page, filter: Collection, root: string) {
+  const tag = fold(filter.tag.trim()).replace(/^#/, '');
+  if (tag && !page.tags.includes(tag)) return false;
+  const folder = filter.folder.trim().replaceAll('\\', '/').replace(/^\/+|\/+$/g, '');
+  if (folder) {
+    const prefix = root.replaceAll('\\', '/').replace(/\/$/, '') + '/' + folder + '/';
+    if (page.note || !root || !page.id.replaceAll('\\', '/').startsWith(prefix)) return false;
+  }
+  const key = fold(filter.property.trim()), value = fold(filter.value.trim());
+  if (!key && !value) return true;
+  return page.fields.some(f => (!key || fold(f.key) === key) && (!value || fold(f.value) === value));
+}

@@ -122,7 +122,9 @@ heading depth and a separate reader navigation document.
 
 ### Knowledge management
 
-- Edit typed YAML properties. Build collections filtered by property, tag or folder.
+Writing tools edit typed YAML properties. Workspace collections save filters
+by property, tag and project folder on the local device.
+
 - Manage Markdown tasks in draggable Kanban boards and a calendar with daily
   notes, due dates and scheduled tasks.
 - Embed documents or sections by reference and link to individual paragraphs.

@@ -1,0 +1,88 @@
+import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
+import { frontMatter } from './markdown';
+
+export type PropertyType = 'Text' | 'Number' | 'Boolean' | 'Date' | 'Tags';
+export interface Property {
+  key: string;
+  type: PropertyType;
+  value: string;
+  start: number;
+  end: number;
+  editable: boolean;
+}
+const date = /^\d{4}-\d{2}-\d{2}$/;
+const closing = /(?:---|\.\.\.)[ \t]*(?:\r?\n)?$/;
+const message = 'Edit this YAML in Source view.';
+
+export function properties(source: string) {
+  const header = frontMatter(source);
+  const fields: Property[] = [];
+  if (!header) return { fields, error: /^\uFEFF?---[ \t]*(?:\r?\n|$)/.test(source) ? message : '' };
+  const offset = header.indexOf('\n') + 1;
+  const yaml = header.slice(offset).replace(closing, '');
+  try {
+    const doc = parseDocument(yaml, { logLevel: 'silent', prettyErrors: false });
+    if (doc.errors.length || doc.warnings.length || !isMap(doc.contents) || doc.contents.flow) return { fields, error: message };
+    for (const { key, value } of doc.contents.items) {
+      if (!isScalar(key) || typeof key.value !== 'string') return { fields: [], error: message };
+      const scalar = isScalar(value) ? value.value : undefined;
+      const tags = isSeq(value) && value.items.every(v => isScalar(v) && typeof v.value === 'string')
+        ? value.items.map(v => String((v as { value: string }).value)) : null;
+      const type = tags ? 'Tags' : typeof scalar === 'boolean' ? 'Boolean' : typeof scalar === 'number' ? 'Number'
+        : typeof scalar === 'string' && isScalar(value) && value.type === 'PLAIN' && date.test(scalar) ? 'Date' : 'Text';
+      const node = isScalar(value) || isSeq(value) ? value : null;
+      const start = offset + (node?.range?.[0] ?? 0), end = offset + (node?.range?.[1] ?? 0);
+      const editable = !!node?.range && key.value === key.value.trim() && !!key.value && !!key.range
+        && !/[\r\n]/.test(source.slice(offset + key.range[0], start)) && !key.anchor && !key.tag && !node.anchor && !node.tag && !/[\r\n]/.test(source.slice(start, end))
+        && (tags ? isSeq(value) && !!value.flow && value.items.every(v => isScalar(v) && !v.anchor && !v.tag) && tags.every(t => !t.includes(',')) : scalar != null && (type !== 'Number' || Number.isFinite(scalar)));
+      fields.push({ key: key.value, type, value: tags ? tags.join(', ') : String(scalar ?? ''), start, end, editable });
+    }
+    return { fields, error: '' };
+  } catch { return { fields: [], error: message }; }
+}
+
+export function setProperty(source: string, name: string, type: PropertyType, value: string, existing = false) {
+  const key = name.trim();
+  const { fields, error } = properties(source);
+  if (error) throw new Error(error);
+  if (!key || /[\r\n]/.test(key)) throw new Error('Enter a property name.');
+  const item = fields.find(f => f.key === key);
+  if (item && !existing) throw new Error('This property already exists.');
+  if (existing && !item?.editable) throw new Error(message);
+  let encoded = JSON.stringify(value);
+  if (type === 'Number') {
+    if (!value.trim() || !Number.isFinite(Number(value))) throw new Error('Enter a number.');
+    encoded = String(Number(value));
+  }
+  if (type === 'Boolean') encoded = String(value === 'true');
+  if (type === 'Date') {
+    if (!date.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0, 10) !== value) throw new Error('Choose a valid date.');
+    encoded = value;
+  }
+  if (type === 'Tags') encoded = JSON.stringify([...new Set(value.split(',').map(t => t.trim()).filter(Boolean))]);
+  if (item) return source.slice(0, item.start) + encoded + source.slice(item.end);
+  const nl = source.includes('\r\n') ? '\r\n' : '\n';
+  const line = JSON.stringify(key) + ': ' + encoded + nl;
+  const header = frontMatter(source);
+  if (header) {
+    const pos = header.search(closing);
+    if (pos < 1) throw new Error(message);
+    return source.slice(0, pos) + line + source.slice(pos);
+  }
+  const bom = source.startsWith('\uFEFF') ? '\uFEFF' : '';
+  return bom + '---' + nl + line + '---' + nl + source.slice(bom.length);
+}
+
+export function removeProperty(source: string, key: string) {
+  const item = properties(source).fields.find(f => f.key === key);
+  if (!item?.editable) throw new Error(message);
+  const start = source.lastIndexOf('\n', item.start - 1) + 1;
+  const end = source.indexOf('\n', item.end) + 1;
+  const header = frontMatter(source);
+  if (!end || end > header.length) throw new Error(message);
+  const rest = header.slice(0, start) + header.slice(end);
+  const content = rest.slice(rest.indexOf('\n') + 1).replace(closing, '');
+  if (!content.trim()) return (source.startsWith('\uFEFF') ? '\uFEFF' : '') + source.slice(header.length);
+  if (!frontMatter(rest)) throw new Error('Remove the last property in Source view to preserve YAML comments.');
+  return rest + source.slice(header.length);
+}

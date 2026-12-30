@@ -109,6 +109,34 @@ overall completion count and hides finished tasks by default. Filter by task
 or source name, then select a task to open its source. Edit the checklist
 there and reopen the workspace to refresh progress.
 
+### Document properties and collections
+
+Open **Writing tools → Document properties** to add, update or remove text,
+numbers, booleans, dates and comma-separated tags. Use the property name
+`tags` for workspace tags. Melani writes YAML between delimiters at the
+start of the Markdown file. For example,
+
+```yaml
+---
+status: draft
+tags: [research, coast]
+reviewed: false
+due: 2027-01-15
+---
+```
+
+Source view shows the original header. Rich editing leaves it in place and
+excludes it from the displayed body, writing statistics and published text.
+Edit nested values, multiline entries or invalid YAML in Source view.
+Raw Markdown downloads and workspace replacement include the header.
+
+In **Workspace → Collections**, combine a property name, exact value, tag
+and optional project-relative folder. A blank value tests for the presence
+of a property. Names and values match regardless of case. Save a named filter
+to reuse it on this device. Collections are scoped to the project or local
+library and reflect the latest indexed documents, drafts and quick notes.
+Deleting a collection only removes its filter.
+
 ### Find and replace across the workspace
 
 Open **Workspace → Replace**. Choose the project or library with open tabs,

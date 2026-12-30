@@ -3,7 +3,21 @@ import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { gfm } from 'micromark-extension-gfm';
 import type { Root } from 'mdast';
 
-export const parseMarkdown = (md: string): Root => fromMarkdown(md, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
+// Require a mapping key so a leading slide separator alone stays Markdown.
+export function frontMatter(md: string) {
+  if (!/^\uFEFF?---[ \t]*\r?\n/.test(md)) return '';
+  const match = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)^(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/m.exec(md);
+  if (!match) return '';
+  const first = match[1]!.split(/\r?\n/).find(line => line.trim() && !line.trimStart().startsWith('#'));
+  return first && /^[^#\s][^\r\n]*:(?:[ \t]|$)/.test(first) ? match[0] : '';
+}
+
+export function parseMarkdown(md: string): Root {
+  const header = frontMatter(md);
+  // Preserve offsets used by tasks, images, headings and reference edits.
+  if (header) md = header.replace(/[^\r\n]/g, ' ') + md.slice(header.length);
+  return fromMarkdown(md, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
+}
 
 export interface Task { offset: number; checked: boolean; label: string }
 

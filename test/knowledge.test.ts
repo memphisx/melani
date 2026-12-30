@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { connections, indexEntry, linkIssues, matches } from '@/services/knowledge';
+import { connections, inCollection, indexEntry, linkIssues, matches } from '@/services/knowledge';
 const page = (name: string, content: string) => indexEntry({ id: name, name, content });
 
 it('recognises Unicode titles, escaped punctuation and whole mentions outside code', () => {
@@ -28,4 +28,15 @@ it('reports missing and ambiguous references once per source and ignores example
     { source, label: 'TRAVEL', candidates: [a,b] },
   ]);
   expect(linkIssues([source, a, destination, page('Missing.md','')])).toEqual([]);
+});
+
+it('combines typed properties, YAML tags and project-relative folders with path boundaries', () => {
+  const md = '---\ntags:\n  - Coast\n  - Θάλασσα\nreviewed: false\n---\n# Chapter\n\n#prose';
+  const chapter = page('C:\\Project\\Chapters\\01.md', md);
+  const filter = { name: 'WIP', tag: '#ΘΆΛΑΣΣΑ', folder: 'Chapters', property: 'Reviewed', value: 'false' };
+  expect(matches(chapter, '#coast #prose')).toBe(true);
+  expect(inCollection(chapter, filter, 'C:/Project')).toBe(true);
+  expect(inCollection(chapter, { ...filter, folder: 'Chap' }, 'C:/Project')).toBe(false);
+  expect(inCollection(chapter, { ...filter, value: 'true' }, 'C:/Project')).toBe(false);
+  expect(inCollection(chapter, { ...filter, value: '' }, 'C:/Project')).toBe(true);
 });
