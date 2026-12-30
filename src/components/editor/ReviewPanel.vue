@@ -10,7 +10,13 @@
     <q-separator />
     <div class="col scroll q-pa-md" v-if="doc && review">
       <div v-if="!doc.path" class="text-caption mm-text-2">Save the document before closing to keep this review.</div>
+      <q-input v-model="author" dense maxlength="80" label="Reviewer name" placeholder="Anonymous" />
       <template v-if="tab === 'Changes'">
+        <q-expansion-item v-if="review.decisions?.length" dense header-class="q-px-none" label="Review activity">
+          <div v-for="(item,i) in review.decisions" :key="i" class="text-caption q-py-xs">
+            {{ item.author }} · {{ item.action }} · Line {{ item.line }} · {{ new Date(item.time).toLocaleString() }}
+          </div>
+        </q-expansion-item>
         <q-toggle label="Track changes" :model-value="review.baseline !== null" :disable="busy || !!diff.length"
           @update:model-value="v => persist({ baseline: v ? doc!.content : null })" />
         <div v-if="review.baseline === null" class="text-caption mm-text-2">Start tracking before editing. Changes are compared with the accepted text.</div>
@@ -24,8 +30,8 @@
           <div v-for="(change,i) in diff.slice(offset,offset+batch)" :key="i" class="q-py-sm" role="group" :aria-label="'Change '+(offset+i+1)+' of '+diff.length">
             <div class="text-caption">Line {{ doc.content.slice(0,change.newStart).split('\n').length }}</div>
             <div style="white-space:pre-wrap;overflow-wrap:anywhere"><del v-if="change.removed" class="text-negative">{{ change.removed }}</del><ins v-if="change.added" class="mm-accent-text">{{ change.added }}</ins></div>
-            <q-btn flat dense no-caps label="Accept" :disable="busy" @click="persist({ baseline: decide(review.baseline!, change, true) })" />
-            <q-btn flat dense no-caps label="Reject" :disable="busy" @click="docs.update(doc.id, decide(doc.content, change, false))" />
+            <q-btn flat dense no-caps label="Accept" :disable="busy" @click="decision(change,true)" />
+            <q-btn flat dense no-caps label="Reject" :disable="busy" @click="decision(change,false)" />
             <q-separator />
           </div>
         </template>
@@ -37,7 +43,10 @@
         <div v-for="thread in review.threads" :key="thread.id" class="q-mt-md" style="overflow-wrap:anywhere">
           <q-separator />
           <div class="text-caption mm-text-2 q-my-sm">“{{ thread.exact }}” · {{ thread.resolved ? 'Resolved' : resolveQuote(doc.content, thread) ? 'Open' : 'Text no longer found' }}</div>
-          <div v-for="(text,i) in thread.messages" :key="i" class="q-pb-xs" style="white-space:pre-wrap">{{ text }}</div>
+          <div v-for="(text,i) in thread.messages" :key="i" class="q-pb-xs" style="white-space:pre-wrap">
+            <div v-if="thread.credits?.[i]" class="text-caption mm-text-2">{{ thread.credits[i]!.author }} · {{ new Date(thread.credits[i]!.time).toLocaleString() }}</div>
+            <span>{{ text }}</span>
+          </div>
           <q-input v-if="!thread.resolved" dense v-model="replies[thread.id]" label="Reply">
             <template #append><q-btn dense flat round icon="reply" aria-label="Post reply" :disable="busy || !replies[thread.id]?.trim()" @click="respond(thread)" /></template>
           </q-input>
@@ -45,7 +54,7 @@
         </div>
       </template>
       <template v-else>
-        <p class="text-caption">Includes the current Markdown, accepted text, comments and replies. Check both versions for private content before sharing.</p>
+        <p class="text-caption">Includes the current Markdown, accepted text, comments, reviewer names, dates and decisions. Check both versions for private content before sharing.</p>
         <q-btn flat no-caps icon="ios_share" label="Export review" @click="download(doc.name + '.review.json',packageReview(review, doc.content))" />
         <q-file dense clearable v-model="file" label="Review package" accept=".json" />
         <q-btn flat no-caps label="Open as new draft" :disable="!file || busy" @click="receive" />
@@ -59,13 +68,16 @@ import { useQuasar } from 'quasar';
 import { db } from '@/services/db';
 import { useDocumentsStore } from '@/stores/documents';
 import { useUiStore } from '@/stores/ui';
-import { changes, decide, emptyReview, packageReview, readReview, saveReview, type Review, type Thread } from '@/services/review';
+import { changes, decide, emptyReview, packageReview, readReview, saveReview, type Change, type Review, type Thread } from '@/services/review';
 import { locatePlainText, makeQuote, resolveQuote } from '@/services/anchor';
 import { download } from '@/services/browser';
 const emit = defineEmits<{ close: [] }>();
 const docs = useDocumentsStore(), ui = useUiStore(), $q = useQuasar();
 const doc = computed(() => docs.active);
 const review = shallowRef<Review>();
+const author = ref(localStorage.getItem('melani.reviewer') ?? '');
+watch(author, value => localStorage.setItem('melani.reviewer', value));
+const credit = () => ({author:author.value.trim() || 'Anonymous',time:Date.now()});
 const tab = ref('Changes'), message = ref(''), busy = ref(false);
 const replies = ref<Record<string,string>>({});
 const file = ref<File | null>(null);
@@ -97,27 +109,39 @@ async function persist(patch: Partial<Review>) {
   } catch (e) { fail(e); }
   finally { busy.value = false; }
 }
+async function decision(change:Change,accept:boolean) {
+  const d = doc.value, r = review.value;
+  if (!d || r?.baseline == null || busy.value) return;
+  const line = d.content.slice(0,change.newStart).split('\n').length;
+  const action = accept ? 'Accepted' as const : 'Rejected' as const;
+  const decisions = [{...credit(),line,action},...r.decisions ?? []];
+  if (accept) { await persist({decisions,baseline:decide(r.baseline,change,true)}); return; }
+  const original = d.content;
+  const updated = decide(original,change,false);
+  docs.update(d.id,updated);
+  if (!await persist({decisions}) && d.content === updated) docs.update(d.id,original);
+}
 async function comment() {
   const sel = ui.activeEditor?.getSelection(), d = doc.value;
   if (!sel?.text.trim() || !d || !review.value) return fail('Select text in the editor first.');
   const offset = (n: number) => d.content.includes('\r\n') ? d.content.replaceAll('\r\n','\n').slice(0,n).replaceAll('\n','\r\n').length : n;
   const range = sel.start < 0 ? locatePlainText(d.content, sel.text) : { start: offset(sel.start), end: offset(sel.end) };
   if (!range) return fail('Select the passage in Source view.');
-  const thread = { ...makeQuote(d.content,range.start,range.end), id: crypto.randomUUID(), messages: [message.value.trim()], resolved: false };
+  const thread = { ...makeQuote(d.content,range.start,range.end), id: crypto.randomUUID(), credits:[credit()], messages: [message.value.trim()], resolved: false };
   if (await persist({ threads: [...review.value.threads, thread] })) message.value = '';
 }
 async function respond(thread: Thread, resolve = false) {
-  const update = resolve ? { ...thread, resolved: !thread.resolved } : { ...thread, messages: [...thread.messages, replies.value[thread.id]!.trim()] };
+  const update = resolve ? { ...thread, resolved: !thread.resolved } : { ...thread, credits:[...(thread.credits ?? thread.messages.map(() => null)),credit()], messages: [...thread.messages, replies.value[thread.id]!.trim()] };
   if (await persist({ threads: review.value!.threads.map(t => t === thread ? update : t) })) replies.value[thread.id] = '';
 }
 async function receive() {
   if (!file.value) return;
   try {
-    const { content, threads, baseline } = readReview(await file.value.text());
+    const { content, threads, baseline, decisions } = readReview(await file.value.text());
     docs.newUntitled();
     const id = docs.activeId!;
     docs.update(id, content);
-    const next = await saveReview({ ...emptyReview(id), threads, baseline });
+    const next = await saveReview({ ...emptyReview(id), threads, baseline, decisions });
     if (docs.activeId === id) { review.value = next; tab.value = 'Changes'; }
   } catch (e) { fail(e); }
 }

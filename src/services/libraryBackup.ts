@@ -10,7 +10,7 @@ import { noteTitle } from './notes';
 const format = 'melani-library';
 type Revision = Pick<VersionRecord, 'ts' | 'source' | 'label' | 'hash'> & { content: string };
 type Comment = Omit<AnnotationRecord, 'id' | 'path'>;
-type SavedReview = Pick<Review,'baseline'|'threads'|'versions'>;
+type SavedReview = Pick<Review,'baseline'|'threads'|'versions'|'decisions'>;
 type Extras = { words:string[]; pages:PageNote[] };
 type Details = { review?:SavedReview; revisions: Revision[]; annotations: Comment[] };
 type Entry = { name: string; content: string } & (
@@ -33,13 +33,13 @@ function comment(a: Comment): Comment {
 }
 
 function reviewCopy(value:SavedReview):SavedReview {
-  const {baseline,threads} = readReview(JSON.stringify({format:'melani-review-1',content:'',baseline:value.baseline,threads:value.threads}));
+  const {baseline,threads,decisions} = readReview(JSON.stringify({format:'melani-review-1',content:'',decisions:value.decisions,baseline:value.baseline,threads:value.threads}));
   if (!Array.isArray(value.versions)) throw new Error('Invalid review versions.');
   const versions = value.versions.map((v:DraftVersion) => {
     if (!v || ![v.name,v.body,v.base].every(x => typeof x === 'string') || typeof v.branch !== 'boolean') throw new Error('Invalid draft version.');
     return { id:crypto.randomUUID(),name:v.name,body:v.body,base:v.base,branch:v.branch };
   });
-  return {baseline,threads,versions};
+  return {baseline,threads,versions,decisions};
 }
 
 function extras(data:Extras):Extras {

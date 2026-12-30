@@ -24,3 +24,13 @@ test('a stale window cannot overwrite a review, and a rename keeps the current b
   expect(await db.reviews.get(start.path)).toBeUndefined();
   expect(await db.reviews.get('/book/two.md')).toEqual({...saved,path:'/book/two.md'});
 });
+
+test('review exchange retains self-declared authors, timestamps and decisions',() => {
+  const stamp = {author:'Maria',time:123};
+  const thread = {id:'local',exact:'Text',prefix:'',suffix:'',start:0,resolved:false,messages:['Why?'],credits:[stamp]};
+  const data = packageReview({...emptyReview('a'),threads:[thread],decisions:[{...stamp,line:2,action:'Accepted'}]},'Text');
+  const parsed = readReview(data);
+  expect(parsed.threads[0]?.credits).toEqual([stamp]);
+  expect(parsed.decisions[0]?.author).toBe('Maria');
+  expect(() => readReview(data.replace('"time":123','"time":-1'))).toThrow();
+});

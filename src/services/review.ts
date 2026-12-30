@@ -2,10 +2,12 @@ import { diff_match_patch } from 'diff-match-patch';
 import type { Quote } from './anchor';
 import { db } from './db';
 
-export interface Thread extends Quote { id: string; resolved: boolean; messages: string[] }
+export interface Credit { author:string; time:number }
+export interface Decision extends Credit { action:'Accepted'|'Rejected'; line:number }
+export interface Thread extends Quote { credits?:(Credit|null)[]; id: string; resolved: boolean; messages: string[] }
 export interface DraftVersion { id: string; name: string; body: string; base: string; branch: boolean }
 export interface Review {
-  path: string; revision: number; baseline: string | null; threads: Thread[]; versions: DraftVersion[];
+  decisions?:Decision[]; path: string; revision: number; baseline: string | null; threads: Thread[]; versions: DraftVersion[];
 }
 export function emptyReview(path: string): Review {
   return { path, revision: 0, baseline: null, threads: [], versions: [] };
@@ -51,19 +53,31 @@ export function decide(source: string, item: Change, accept: boolean) {
   return source.slice(0, start) + to + source.slice(start + from.length);
 }
 export function packageReview(review: Review, content: string) {
-  const { baseline, threads } = review;
-  return JSON.stringify({ format: 'melani-review-1', baseline, threads, content });
+  const { baseline, threads, decisions } = review;
+  return JSON.stringify({ format: 'melani-review-1', baseline, threads, content, decisions });
 }
 export function readReview(text: string) {
   const data = JSON.parse(text);
   const bad = new Error('Invalid Melani review package.');
   if (data?.format !== 'melani-review-1' || typeof data.content !== 'string' ||
     (data.baseline !== null && typeof data.baseline !== 'string') || !Array.isArray(data.threads)) throw bad;
+  function credit(v: Credit) {
+    if (!v || typeof v.author !== 'string' || !v.author.trim() || v.author.length > 80 ||
+        !Number.isSafeInteger(v.time) || v.time < 0 || v.time > 8640000000000000) throw bad;
+    return {author:v.author,time:v.time};
+  }
+  if (data.decisions !== undefined && !Array.isArray(data.decisions)) throw bad;
+  const decisions:Decision[] = (data.decisions ?? []).map((d:Decision) => {
+    if (!d || !['Accepted','Rejected'].includes(d.action) || !Number.isSafeInteger(d.line) || d.line < 1) throw bad;
+    return {...credit(d),line:d.line,action:d.action};
+  });
   const threads = data.threads.map((t: Thread) => {
     if (!t || !Number.isSafeInteger(t.start) || t.start < 0 || typeof t.resolved !== 'boolean' ||
       !Array.isArray(t.messages) || !t.messages.length || ![t.exact,t.prefix,t.suffix,...t.messages].every(v => typeof v === 'string')) throw bad;
     const { exact, prefix, suffix, start, resolved, messages } = t;
-    return { id: crypto.randomUUID(), exact, prefix, suffix, start, resolved, messages };
+    if (t.credits !== undefined && (!Array.isArray(t.credits) || t.credits.length !== messages.length)) throw bad;
+    const credits = t.credits?.map(c => c === null ? null : credit(c)) ?? messages.map(() => null);
+    return { id: crypto.randomUUID(), credits, exact, prefix, suffix, start, resolved, messages };
   }) as Thread[];
-  return { content: data.content as string, baseline: data.baseline as string | null, threads };
+  return { content: data.content as string, decisions, baseline: data.baseline as string | null, threads };
 }
