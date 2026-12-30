@@ -71,7 +71,8 @@ recovery available without Git.
 ## v0.6 · Presentations and distribution
 
 Markdown decks now support live preview, presenter mode, speaker notes and
-local PPTX import into independent copies. PowerPoint export includes notes
+local PPTX import into independent copies. Writers can preview a split by
+heading level and create a separate Markdown deck. PowerPoint export includes notes
 only on request. Slide PDFs omit notes and use desktop export or browser and Android print.
 
 - Verify exported slides in PowerPoint and LibreOffice, including image

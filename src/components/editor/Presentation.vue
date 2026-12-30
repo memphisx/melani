@@ -3,6 +3,31 @@
     <q-card v-if="docs.active" class="column no-wrap">
       <q-toolbar class="q-px-sm deck-toolbar deck-header">
         <q-toolbar-title class="text-subtitle1 ellipsis" :title="docs.active.name">{{ docs.active.name }}</q-toolbar-title>
+        <q-btn v-if="!presenting && deck.breaks.length" flat dense no-caps :icon="hdIcon('split')"
+          class="deck-split" aria-label="Split by heading" :label="small ? 'Split' : 'Split by heading'" @click="reviewSplit" />
+        <EditorPopup v-model="splitting" target=".deck-split" label="Split by heading">
+          <q-card v-if="proposal" style="width: 380px; max-width: 95vw">
+            <q-card-section>
+              <div class="text-h6">Split by heading</div>
+              <div class="text-caption q-mb-md">Create a separate Markdown deck. The original stays open and unchanged.</div>
+              <q-select v-if="levels.length > 1" v-model="depth" outlined dense emit-value map-options
+                label="Start slides at" :options="levels" />
+              <div class="text-subtitle2 q-mt-sm" aria-live="polite">{{ proposal.slides.length }} slides</div>
+              <ol class="scroll q-my-sm q-pl-lg" style="max-height: 34vh">
+                <li v-for="(item, i) in proposal.slides" :key="i" class="q-py-xs">
+                  <div class="ellipsis">{{ item.title || item.text.split('\n', 1)[0] || 'Untitled slide' }}</div>
+                </li>
+              </ol>
+              <div v-if="proposal.slides.some(s => s.notes)" class="text-caption">
+                Speaker notes follow the last section before each existing slide break.
+              </div>
+            </q-card-section>
+            <q-card-actions align="right">
+              <q-btn flat label="Cancel" @click="splitting = false" />
+              <q-btn color="primary" label="Create deck copy" @click="createCopy" />
+            </q-card-actions>
+          </q-card>
+        </EditorPopup>
         <template v-if="!presenting">
           <q-btn flat dense round icon="save" aria-label="Save deck" @click="docs.save()"><q-tooltip>Save Markdown</q-tooltip></q-btn>
           <q-btn flat dense round icon="add" aria-label="Add slide" @click="add"><q-tooltip>Add slide</q-tooltip></q-btn>
@@ -83,7 +108,9 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { type QInput, useQuasar } from 'quasar';
 import { browserMode } from '@/boot/host';
-import { notesMarker, slideFont, slideSeparator, slidesFromMarkdown } from '@/services/slides';
+import { hdIcon } from '@etesian-design/quasar';
+import EditorPopup from './EditorPopup.vue';
+import { notesMarker, parseDeck, slideFont, slideSeparator, slidesFromMarkdown, splitDeck } from '@/services/slides';
 import { useDocumentsStore } from '@/stores/documents';
 
 const opened = defineModel<boolean>({ required: true });
@@ -97,7 +124,34 @@ const presenting = ref(false);
 const editing = ref(false);
 const showNotes = ref(false);
 const index = ref(0);
-const slides = computed(() => slidesFromMarkdown(opened.value ? docs.active?.content ?? '' : ''));
+const markdown = computed(() => opened.value ? docs.active?.content ?? '' : '');
+const deck = computed(() => parseDeck(markdown.value));
+const slides = computed(() => deck.value.slides);
+const splitting = ref(false);
+const depth = ref(1);
+const levels = computed(() => [...new Set(deck.value.breaks.map(b => b.depth))].sort().map(value => ({
+  value, label: value === 1 ? 'Heading 1' : 'Headings 1–' + value,
+})));
+const proposal = computed(() => {
+  if (!splitting.value) return null;
+  const content = splitDeck(markdown.value, deck.value.breaks, depth.value);
+  return { content, slides: slidesFromMarkdown(content) };
+});
+watch([markdown, () => docs.activeId], () => { splitting.value = false; });
+function reviewSplit() {
+  depth.value = levels.value.find(level => level.value === 2)?.value ?? levels.value[0]!.value;
+  splitting.value = true;
+}
+function createCopy() {
+  if (!proposal.value || !docs.active) return;
+  const name = docs.active.name.replace(/\.(md|markdown|mdx|txt)$/i, '') + ' slides.md';
+  const content = proposal.value.content;
+  splitting.value = false;
+  docs.newUntitled();
+  docs.active!.name = name;
+  docs.update(docs.active!.id, content);
+  reset();
+}
 const slide = computed(() => slides.value[Math.min(index.value, slides.value.length - 1)]!);
 watch(slides, list => { index.value = Math.min(index.value, list.length - 1); });
 function reset() {
@@ -206,6 +260,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', keys));
   .deck-header { flex-wrap: wrap; }
   .deck-header .q-toolbar__title { flex: 1 0 100%; padding: 4px 8px 0; }
   .deck-header .q-btn { margin-inline: auto; }
+  .deck-header:has(.deck-split) .q-toolbar__title { flex-basis: calc(100% - 100px); min-width: 0; }
+  .deck-header .deck-split { width: 100px; }
   .deck-toolbar .q-btn { min-width: 44px; min-height: 44px; }
 }
 </style>

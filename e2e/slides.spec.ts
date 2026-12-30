@@ -98,3 +98,35 @@ test('slide export fits compact screens and never remembers a private export', a
     await expect(menu).toBeHidden();
   }
 });
+
+test('heading preview creates an independent deck and keeps private headings out of exports', async ({ page }) => {
+  await action(page, 'New presentation');
+  const editor = page.getByLabel('Presentation Markdown');
+  const md = '# Coast\n\n## Harbour\n\n### Tides\n\nIncoming\n\n<!-- notes -->\n\n## Private cue';
+  await editor.fill(md);
+  await button(page, 'Split by heading').click();
+  const menu = page.locator('.q-menu[aria-label="Split by heading"]');
+  await expect(menu.locator('li')).toHaveText(['Coast', 'Harbour']);
+  await menu.getByText('Headings 1–2').click();
+  await page.getByRole('option', { name: 'Headings 1–3' }).click();
+  await expect(menu.locator('li')).toHaveText(['Coast', 'Harbour', 'Tides']);
+  await button(page, 'Cancel').click();
+  await expect(editor).toHaveValue(md);
+  await page.setViewportSize({ width: 320, height: 740 });
+  await expect(button(page, 'Edit')).toBeVisible();
+  await button(page, 'Split by heading').click();
+  await button(page, 'Create deck copy').click();
+  await expect(page.getByText('1 / 2', { exact: true })).toBeVisible();
+  await button(page, 'Next slide').click();
+  await expect(page.getByLabel('Slide preview')).toContainText('Harbour');
+  const files = unzipSync(await exportDeck(page));
+  expect(strFromU8(files['ppt/slides/slide2.xml']!)).toContain('Incoming');
+  expect(Object.values(files).some(bytes => strFromU8(bytes).includes('Private cue'))).toBe(false);
+  await button(page, 'Close presentation').click();
+  await page.setViewportSize({ width: 1440, height: 950 });
+  const tabs = page.getByRole('banner').getByRole('tab');
+  await expect(tabs).toHaveCount(2);
+  await tabs.first().click();
+  await action(page, 'Presentation');
+  await expect(editor).toHaveValue(md);
+});

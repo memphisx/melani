@@ -147,6 +147,17 @@ The first heading becomes the slide title. A standalone `---` surrounded by
 blank lines also separates slides in presentation mode. It remains a horizontal
 rule in a normal document. Notes run to the next separator or the end of the file.
 
+To turn an article into a deck, choose **Split by heading** (**Split** on
+small screens). The action appears when a heading can start another slide.
+Choose how deep to split and review the slide titles. For example, **Headings
+1–2** starts slides at H1 and H2 while keeping H3 subsections on their slide.
+Headings in lists, quotes, code and speaker notes are skipped. Existing
+breaks remain in place. Speaker notes stay with the final section of each
+original slide.
+
+**Create deck copy** opens a new unsaved Markdown tab. Save it separately
+to keep the deck. The original tab and its edits remain intact.
+
 Choose **Present** and navigate with the arrows or Page Up and Page Down.
 **Show notes** reveals notes on the same screen everyone sees. The Markdown
 source always includes notes. Document exports, slide PDFs and standard PPTX

@@ -14,7 +14,8 @@ export const notesMarker = '<!-- notes -->';
 export const starterDeck = '# Presentation title\n\nOpening thought' + slideSeparator + '# Next slide\n\n- First point\n- Second point';
 
 // Read only top-level delimiters. A separator inside an example or a quote is literal.
-export function slidesFromMarkdown(markdown: string): Slide[] {
+export function parseDeck(markdown: string) {
+  const breaks: { offset: number; depth: number }[] = [];
   const slides: Slide[] = [];
   let images: string[] = [];
   let lines: string[] = [];
@@ -58,12 +59,39 @@ export function slidesFromMarkdown(markdown: string): Slide[] {
         notesStart = n.position!.start.offset;
         notesAt = n.position!.end.offset;
       }
-      else if (n.type === 'heading' && !title) title = text(n);
+      else if (n.type === 'heading') {
+        // A heading can start a new slide only after visible content. Record
+        // the line start so indentation and setext headings survive the split.
+        if (title || images.length || lines.some(line => line.trim())) {
+          const start = n.position!.start;
+          breaks.push({ offset: start.offset! - start.column + 1, depth: n.depth });
+        }
+        if (!title) title = text(n);
+        else lines.push(text(n));
+      }
       else lines.push(text(n));
     }
   }
   finish(markdown.length);
-  return slides;
+  return { slides, breaks };
+}
+
+export function slidesFromMarkdown(markdown: string): Slide[] {
+  return parseDeck(markdown).slides;
+}
+
+export function splitDeck(markdown: string, breaks: ReturnType<typeof parseDeck>['breaks'], depth: number) {
+  const newline = markdown.includes('\r\n') ? '\r\n' : '\n';
+  const separator = newline + '<!-- slide -->' + newline + newline;
+  const chunks: string[] = [];
+  let start = 0;
+  for (const point of breaks) {
+    if (point.depth > depth) continue;
+    chunks.push(markdown.slice(start, point.offset), separator);
+    start = point.offset;
+  }
+  chunks.push(markdown.slice(start));
+  return chunks.join('');
 }
 
 // A document-format export of a deck must not expose speaker notes either.
