@@ -693,3 +693,12 @@ Compile creates PDF (print dialog on web), DOCX, ODT or EPUB. Choose EPUB
 artwork per export. Use embedded images for portability. Selected wiki links
 become chapter numbers, embeds remain references, and chapter footnotes are
 numbered across the book. Use unique reference-style link definitions.
+
+## Commands and shortcuts
+
+Open **Command palette** from the toolbar or press F1 or Shift+Ctrl+P
+(Shift+Command+P on macOS). Search, move with arrows and press Enter.
+Select the keyboard icon, choose an available command and press Ctrl or
+Command with a letter, number or comma, optionally adding Shift. Reset a
+binding with its reset icon. Assignments stay local. System and browser
+shortcuts may take priority.

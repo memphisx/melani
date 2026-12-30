@@ -43,6 +43,7 @@
       <router-view />
     </q-page-container>
 
+    <Commands ref="commands" v-model="palette" v-model:custom="custom" :actions="commandsList" :defaults="defaults" :mac="isMac" />
     <BookExport v-model="bookOpen" :name="docs.active?.name ?? ''" @export="options => exportDoc('epub', false, options)" />
     <Presentation v-model="slidesOpen" @export="exportDoc" />
     <Knowledge @publish="publish" v-model="knowledgeOpen" @note="id => { noteId = id; notesOpen = true; }" />
@@ -74,6 +75,9 @@ import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import FileTree from '@/components/explorer/FileTree.vue';
 import OpenEditors from '@/components/explorer/OpenEditors.vue';
+import Commands from '@/components/window/Commands.vue';
+import { LocalStorage } from 'quasar';
+import { chord } from '@/services/commands';
 import WindowBar from '@/components/window/WindowBar.vue';
 import ContextMenu from '@/components/ContextMenu.vue';
 import DocTabs from '@/components/editor/DocTabs.vue';
@@ -167,7 +171,7 @@ function toggleRelated() {
 
 // Every app action, once, most important first. The window bar shows as many as fit; the rest fold into ⋯.
 watch(() => docs.active, d => { if (!d) ui.focusMode = ui.writingOpen = false; });
-const actions = computed<WinAction[]>(() => ui.focusMode ? [
+const rawActions = computed<WinAction[]>(() => ui.focusMode ? [
   { id: 'exit-focus', icon: 'close_fullscreen', label: 'Exit focus mode', run: () => (ui.focusMode = false) },
   { id: 'save', icon: 'save', label: 'Save', run: () => docs.save() },
 ] : [
@@ -191,8 +195,27 @@ const actions = computed<WinAction[]>(() => ui.focusMode ? [
   { id: 'workspace', icon: 'hub', label: 'Workspace', run: () => (knowledgeOpen.value = true) },
   { id: 'presentation', icon: 'slideshow', label: docs.active ? 'Presentation' : 'New presentation', run: present },
   ...(browserMode ? [] : [{ id: 'trash', icon: 'restore_from_trash', label: 'Recover deleted files', run: () => (ui.trashOpen = true) }]),
+  { id: 'commands', icon: 'keyboard', label: 'Command palette', shortcut: '⇧⌘P', run: () => (palette.value = true) },
   { id: 'theme', icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', label: $q.dark.isActive ? 'Light theme' : 'Dark theme', run: toggleDark },
   { id: 'settings', icon: 'settings', label: 'Settings', shortcut: '⌘,', run: () => (ui.settingsOpen = true) },
+]);
+const commands = ref<InstanceType<typeof Commands>>();
+const palette = ref(false);
+const custom = ref(LocalStorage.getItem<Record<string,string>>('melani.shortcuts') ?? {});
+const defaults: Record<string,string> = { save: '⌘S', open: '⌘O', export: '⇧⌘E', settings: '⌘,', bold: '⌘B', italic: '⌘I', annotation: '⇧⌘M' };
+if (!browserMode) Object.assign(defaults, { folder: '⇧⌘O', new: '⌘N', close: '⌘W', quick: '⌘P' });
+const actions = computed(() => rawActions.value.map(a => custom.value[a.id] ? { ...a, shortcut: custom.value[a.id]! } : a));
+const commandsList = computed<WinAction[]>(() => [
+  ...actions.value,
+  ...(!browserMode ? [{ id: 'quick', label: 'Go to file', icon: 'find_in_page', run: () => ui.quickOpen = true }] : []),
+  ...(docs.active ? [
+    { id: 'close', label: 'Close document', icon: 'close', run: () => docs.activeId && closeDoc(docs.activeId) },
+    ...(['bold','italic','strike','code','quote','bulletList','orderedList','table','undo','redo'] as const).map((id,i) => ({
+      id, label: ['Bold','Italic','Strikethrough','Inline code','Quote','Bullet list','Numbered list','Insert table','Undo','Redo'][i]!,
+      icon: ['format_bold','format_italic','strikethrough_s','code','format_quote','format_list_bulleted','format_list_numbered','table_chart','undo','redo'][i]!,
+      run: () => ui.activeEditor?.exec(id),
+    })),
+  ] : []),
 ]);
 const aiOn = computed(() => settings.s.aiEnabled);
 
@@ -292,6 +315,27 @@ async function openFile() {
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && ui.focusMode && !document.querySelector('.q-dialog--modal, .q-menu')) ui.focusMode = false;
+  if (palette.value) { commands.value?.capture(e); return; }
+  const key = chord(e, isMac);
+  if (!e.isComposing && !document.querySelector('.q-dialog--modal, .q-menu')) {
+    if (e.key === 'F1' || key === '⇧⌘P') {
+      e.preventDefault();
+      palette.value = true;
+      return;
+    }
+    if (key) {
+      const target = commandsList.value.find(a => custom.value[a.id] === key);
+      if (target) {
+        e.preventDefault();
+        e.stopPropagation();
+        target.run(new MouseEvent('click', { clientX: innerWidth - 160, clientY: 48 }));
+        return;
+      }
+      if (Object.keys(custom.value).some(id => defaults[id] === key)) {
+        e.preventDefault(); e.stopPropagation(); return;
+      }
+    }
+  }
   const mod = isMac ? e.metaKey : e.ctrlKey;
   if (!mod) return;
   const k = e.key.toLowerCase();
