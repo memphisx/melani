@@ -49,6 +49,11 @@ Choose **Notes** in the toolbar or **More** menu and start typing. The first lin
 becomes the title. Melani saves each quick note locally as you type. On phones,
 use the list icon to browse existing notes.
 
+- Choose **Today** (the calendar icon on phones) to create or reopen the daily
+  note for your device's local date. You can change its title. If a backup contains
+  a daily note for an existing date, the restored copy becomes a regular quick note.
+- Choose **Add task** or type `- [ ] Read draft`. Tap a checkbox beneath the editor
+  to update its Markdown marker and the completion count.
 - Pin a note to keep it at the top. Search text or select a tag such as `#research`.
 - Type `[[Chapter one]]` to link to notes titled *Chapter one*. Open a matching
   note to see backlinks. Links match titles without regard to case. Renaming a
@@ -66,6 +71,11 @@ Open a saved `.md` file and choose **Related notes** from the toolbar or **More*
 Enter a label such as `research` and press **+**. Use **Save note** or press
 Ctrl+S (⌘S on macOS) while typing in the note. Each note opens as a separate
 document with its own history. Exporting the draft leaves the notes out.
+
+To reuse an existing note, choose **Attach quick note**, search for the note,
+then review its contents and edit the relationship name. **Attach copy** saves
+a separate Markdown file alongside the document. Changes to either copy stay
+independent. If the filename already exists, choose a different name.
 
 On desktop, `chapter.md` discovers `chapter.research.md` in the same folder.
 The closest matching parent wins, so `chapter.research.sources.md` appears under

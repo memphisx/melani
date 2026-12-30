@@ -2,11 +2,9 @@
  * Export a Markdown document as HTML (for PDF printing) or OpenDocument Text (.odt).
  * Both walk the same mdast tree (CommonMark + GFM), so they agree on what they support.
  */
-import { fromMarkdown } from 'mdast-util-from-markdown';
-import { gfmFromMarkdown } from 'mdast-util-gfm';
-import { gfm } from 'micromark-extension-gfm';
+import { parseMarkdown as parse } from './markdown';
 import { strToU8, zipSync } from 'fflate';
-import type { Nodes, Parent, Root } from 'mdast';
+import type { Nodes, Parent } from 'mdast';
 
 export type PaperSize = 'A4' | 'Letter' | 'Legal' | 'A5';
 export const PAPER: Record<PaperSize, { label: string; w: string; h: string; px: number }> = {
@@ -16,7 +14,6 @@ export const PAPER: Record<PaperSize, { label: string; w: string; h: string; px:
   A5: { label: 'A5 · 148 × 210 mm', w: '14.8cm', h: '21cm', px: 559 },
 };
 
-const parse = (md: string): Root => fromMarkdown(md, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // ── HTML ──

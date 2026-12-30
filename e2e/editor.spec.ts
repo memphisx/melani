@@ -200,3 +200,57 @@ test('phone quick capture switches between list and editor', async ({ page }) =>
   await page.locator('aside').getByText('Idea', { exact: true }).click();
   await expect(page.getByLabel('Note text', { exact: true })).toHaveValue('Idea');
 });
+
+test('daily checklist reopens by local date after a title change on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.mm-bottombar').getByLabel('More').click();
+  await page.locator('.mm-overlay-menu').getByText('Notes', { exact: true }).click();
+  const today = button(page, "Today's note");
+  const editor = page.getByLabel('Note text', { exact: true });
+  await today.click();
+  await expect(editor).toHaveValue(/^# \d{4}-\d{2}-\d{2}/);
+  await editor.fill('# Journal\n');
+  await button(page, 'Add task').click();
+  await page.getByRole('dialog').last().getByRole('textbox').fill('Read draft');
+  await button(page, 'Add').click();
+  const item = page.getByRole('checkbox', { name: 'Read draft' });
+  await item.click();
+  await expect(editor).toHaveValue('# Journal\n- [x] Read draft');
+  await button(page, 'New note').click();
+  await today.click();
+  await expect(item).toBeChecked();
+  await expect(editor).toHaveValue('# Journal\n- [x] Read draft');
+});
+
+test('attaching a quick note makes a separate related file and rejects duplicate names', async ({ page }) => {
+  await button(page, 'Notes').click();
+  const quick = page.getByLabel('Note text', { exact: true });
+  await quick.fill('Sources\nOriginal');
+  await button(page, 'Close notes').click();
+  await button(page, 'New file').last().click();
+  await button(page, 'Save in browser').click();
+  await button(page, 'Save').click();
+  await button(page, 'Related notes').click();
+  const attach = async () => {
+    await button(page, 'Attach quick note').click();
+    await page.getByLabel('Search quick notes').fill('Original');
+    await page.getByText('Sources', { exact: true }).click();
+    await page.getByLabel('Relationship').fill('research');
+    await expect(page.getByRole('dialog').locator('pre')).toHaveText('Sources\nOriginal');
+    await button(page, 'Attach copy').click();
+  };
+  await attach();
+  const note = page.getByLabel('Note Markdown');
+  await expect(note).toHaveValue('Sources\nOriginal');
+  await note.fill('Independent copy');
+  await button(page, 'Save note').click();
+  await expect(button(page, 'Save note')).toBeDisabled();
+  await attach();
+  await expect(page.getByText(/That note already exists/)).toBeVisible();
+  await button(page, 'Cancel').click();
+  await expect(note).toHaveValue('Independent copy');
+  await button(page, 'Close related notes').click();
+  await button(page, 'Notes').click();
+  await page.locator('aside').getByText('Sources', { exact: true }).click();
+  await expect(quick).toHaveValue('Sources\nOriginal');
+});

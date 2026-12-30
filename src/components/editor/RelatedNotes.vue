@@ -7,13 +7,47 @@
     </q-toolbar>
     <div class="q-px-md q-pb-sm text-caption mm-text-2 ellipsis">{{ baseName(parent) }}</div>
     <q-separator />
-    <q-form class="row items-center q-pa-sm q-gutter-x-xs" @submit="create">
+    <q-form class="row items-center q-pa-sm q-gutter-x-xs" @submit="create(label)">
       <q-input v-model="label" dense outlined class="col" label="New note name" placeholder="Research" />
       <q-btn flat round icon="add" color="primary" aria-label="Add related note" type="submit"
         :disable="busy || !label.trim()" />
     </q-form>
+    <q-btn flat dense no-caps icon="attach_file" label="Attach quick note" :disable="busy" @click="pick" />
+    <q-dialog v-model="picking" :persistent="busy" @hide="available = []; chosen = null">
+      <q-card style="width: 500px; max-width: 95vw">
+        <q-card-section>
+          <div class="text-h6">Attach to {{ baseName(parent) }}</div>
+          <div class="text-caption mm-text-2">The original stays in Notes. Later edits to either copy are independent.</div>
+        </q-card-section>
+        <template v-if="chosen">
+          <q-card-section class="q-pt-none">
+            <q-input v-model="relation" outlined dense label="Relationship" :disable="busy" />
+            <div class="q-my-sm text-caption" style="overflow-wrap: anywhere">{{ destination || 'Enter a valid name without path or reserved characters.' }}</div>
+            <pre class="scroll q-ma-none" style="max-height: 35vh; white-space: pre-wrap; overflow-wrap: anywhere">{{ chosen.content }}</pre>
+          </q-card-section>
+        </template>
+        <template v-else>
+          <q-input v-model="query" class="q-px-md" outlined dense label="Search quick notes" />
+          <q-list separator class="scroll" style="max-height: 40vh">
+            <q-item v-for="item in matches" :key="item.id" clickable @click="choose(item)">
+              <q-item-section>
+                <q-item-label class="ellipsis">{{ noteTitle(item.content) }}</q-item-label>
+                <q-item-label caption class="ellipsis">{{ item.content.slice(0, 120) }}</q-item-label>
+              </q-item-section>
+            </q-item>
+            <div v-if="!matches.length" class="q-pa-md mm-text-2">{{ available.length ? 'No matches.' : 'Write a quick note in Notes first.' }}</div>
+          </q-list>
+        </template>
+        <q-card-actions align="right">
+          <q-btn flat label="Cancel" :disable="busy" v-close-popup />
+          <q-btn v-if="chosen" flat label="Back" :disable="busy" @click="chosen = null" />
+          <q-btn v-if="chosen" color="primary" label="Attach copy" :loading="busy" :disable="!destination" @click="create(relation, chosen.content)" />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
     <div v-if="!notes.length" class="q-pa-md mm-text-2">
-      Add a note here or create {{ baseName(parent).slice(0, -3) }}.research.md alongside this document.
+      <template v-if="browserMode">Add a note or attach a copy from Notes.</template>
+      <template v-else>Add a note here or create {{ baseName(parent).slice(0, -3) }}.research.md alongside this document.</template>
     </div>
     <q-list dense class="scroll" style="max-height: 30%">
       <q-item v-for="item in notes" :key="item.path" clickable :active="selected === item.path" @click="select(item.path)">
@@ -41,7 +75,8 @@
 import { computed, ref, watch } from 'vue';
 import { Notify } from 'quasar';
 import { browserMode, host } from '@/boot/host';
-import { db } from '@/services/db';
+import { matchingNotes, noteTitle } from '@/services/notes';
+import { db, type QuickNote } from '@/services/db';
 import { baseName } from '@/services/drop';
 import { folderPrefix, notePath, relatedNotes } from '@/services/related';
 import { useDocumentsStore } from '@/stores/documents';
@@ -62,6 +97,29 @@ const dirty = (path: string) => {
   return doc && docs.isDirty(doc);
 };
 const report = (error: unknown) => Notify.create({ type: 'negative', message: String(error) });
+const picking = ref(false);
+const available = ref<QuickNote[]>([]);
+const chosen = ref<QuickNote | null>(null);
+const query = ref('');
+const relation = ref('');
+const matches = computed(() => matchingNotes(available.value, query.value));
+const destination = computed(() => {
+  try { return baseName(notePath(props.parent, relation.value)); }
+  catch { return ''; }
+});
+async function pick() {
+  busy.value = true;
+  try {
+    available.value = await db.notes.toArray();
+    query.value = '';
+    picking.value = true;
+  } catch (error) { report(error); }
+  finally { busy.value = false; }
+}
+function choose(item: QuickNote) {
+  chosen.value = item;
+  relation.value = noteTitle(item.content).replace(/[\\/:*?"<>|\x00-\x1f]/g, '-').slice(0, 100);
+}
 let revision = 0;
 async function refresh() {
   const id = ++revision;
@@ -70,8 +128,13 @@ async function refresh() {
     const files = browserMode
       ? await db.library.where('path').startsWith(folder).primaryKeys()
       : (await ws.readDir(folder)).filter(f => !f.isDir).map(f => f.path);
-    if (revision === id) paths.value = files;
-  } catch (error) { report(error); }
+    if (revision !== id) return false;
+    paths.value = files;
+    return true;
+  } catch (error) {
+    report(error);
+    return false;
+  }
 }
 watch(() => ws.treeRev, refresh, { immediate: true });
 
@@ -84,18 +147,19 @@ function openNote() {
   docs.activeId = selected.value;
   emit('close');
 }
-async function create() {
+async function create(name: string, content = '') {
   if (busy.value) return;
   busy.value = true;
   try {
-    const path = notePath(props.parent, label.value);
-    await refresh();
+    const path = notePath(props.parent, name);
+    if (!await refresh()) return;
     if (paths.value.includes(path) || docs.get(path)) throw new Error('That note already exists.');
     if (!relatedNotes(props.parent, [...paths.value, path]).some(n => n.path === path)) {
       throw new Error('This name belongs to a more specific document. Choose another name.');
     }
-    await host.call('fs:writeFile', { path, content: '', expected: null });
-    label.value = '';
+    await host.call('fs:writeFile', { path, content, expected: null });
+    if (picking.value) picking.value = false;
+    else label.value = '';
     await refresh();
     await select(path);
   } catch (error) { report(error); }

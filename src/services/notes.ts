@@ -47,3 +47,15 @@ export async function writeNote(previous: QuickNote | null, next: QuickNote | nu
     else await db.notes.delete(id);
   });
 }
+
+export async function dailyNote(now = new Date()) {
+  const day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  const id = 'daily:' + day;
+  return db.transaction('rw', db.notes, async () => {
+    const existing = await db.notes.get(id);
+    if (existing) return existing;
+    const note = { id, content: '# ' + day + '\n\n', pinned: false, updatedAt: now.getTime() };
+    await db.notes.add(note);
+    return note;
+  });
+}

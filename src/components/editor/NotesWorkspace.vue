@@ -4,6 +4,9 @@
       <q-toolbar>
         <q-btn v-if="small" flat round icon="list" aria-label="Show notes" @click="listing = !listing" />
         <q-toolbar-title>Notes</q-toolbar-title>
+        <q-btn flat dense icon="today" :label="small ? '' : 'Today'" aria-label="Today's note" :disable="blocked" @click="today">
+          <q-tooltip>Today's note</q-tooltip>
+        </q-btn>
         <q-btn flat dense icon="add" label="New note" :disable="blocked" @click="select(null)" />
         <q-btn flat round icon="close" aria-label="Close notes" :disable="pending > 0" @click="close" />
       </q-toolbar>
@@ -32,6 +35,9 @@
         <section v-show="!small || !listing" class="col column no-wrap q-px-md" style="min-width: 0">
           <q-toolbar class="q-px-none">
             <span class="col text-caption mm-text-2">{{ error ? 'Unsaved' : pending ? 'Saving…' : current ? 'Saved locally' : 'Quick capture' }}</span>
+            <q-btn flat dense round icon="playlist_add" aria-label="Add task" :disable="blocked" @click="addTask">
+              <q-tooltip>Add task</q-tooltip>
+            </q-btn>
             <template v-if="current">
               <q-btn flat round icon="push_pin" :color="current.pinned ? 'primary' : undefined"
                 :aria-label="current.pinned ? 'Unpin note' : 'Pin note'" :disable="blocked" @click="edit(current.content, !current.pinned)" />
@@ -47,6 +53,13 @@
               @update:model-value="edit(String($event ?? ''))" />
           </div>
           <div class="q-py-sm scroll" style="max-height: 32%">
+            <template v-if="current && tasks.length">
+              <div class="text-caption mm-text-2">Checklist · {{ tasks.filter(t => t.checked).length }} of {{ tasks.length }} complete</div>
+              <div v-for="task in tasks" :key="task.offset">
+                <q-checkbox :model-value="task.checked" :label="task.label" :disable="blocked"
+                  @update:model-value="edit(toggleTask(current.content, task))" />
+              </div>
+            </template>
             <q-chip v-for="tag in tags" :key="tag" clickable dense @click="search = '#' + tag; listing = true">#{{ tag }}</q-chip>
             <template v-for="group in groups" :key="group.label">
               <div v-if="group.items.length" class="text-caption mm-text-2">{{ group.label }}</div>
@@ -66,7 +79,8 @@
 import { computed, nextTick, ref, shallowRef } from 'vue';
 import { Dialog, useQuasar, type QInput } from 'quasar';
 import { db, type QuickNote } from '@/services/db';
-import { linkedNotes, matchingNotes, noteTags, noteTitle, writeNote } from '@/services/notes';
+import { checklist, toggleTask } from '@/services/markdown';
+import { dailyNote, linkedNotes, matchingNotes, noteTags, noteTitle, writeNote } from '@/services/notes';
 import { useDocumentsStore } from '@/stores/documents';
 
 const opened = defineModel<boolean>({ required: true });
@@ -80,6 +94,7 @@ const editorKey = ref(0);
 const notes = shallowRef<QuickNote[]>([]);
 const current = shallowRef<QuickNote | null>(null);
 const filtered = computed(() => matchingNotes(notes.value, search.value));
+const tasks = computed(() => checklist(current.value?.content ?? ''));
 const tags = computed(() => noteTags(current.value?.content ?? ''));
 const groups = computed(() => {
   if (!current.value) return [];
@@ -96,6 +111,27 @@ function select(note: QuickNote | null) {
   current.value = note;
   listing.value = false;
   void nextTick(() => editor.value?.focus());
+}
+async function today() {
+  loading.value = true;
+  try {
+    const note = await dailyNote();
+    notes.value = [note, ...notes.value.filter(n => n.id !== note.id)];
+    search.value = '';
+    select(note);
+  } catch (e) { $q.notify({ type: 'negative', message: String(e) }); }
+  finally { loading.value = false; }
+}
+function addTask() {
+  Dialog.create({
+    title: 'Add task', prompt: { model: '', isValid: (s: string) => !!s.trim() },
+    cancel: true, ok: 'Add',
+  }).onOk((value: string) => {
+    const text = current.value?.content ?? '';
+    const newline = text.includes('\r\n') ? '\r\n' : '\n';
+    const separator = text && !text.endsWith('\n') ? newline : '';
+    edit(text + separator + '- [ ] ' + value.trim());
+  });
 }
 async function load() {
   search.value = error.value = '';
