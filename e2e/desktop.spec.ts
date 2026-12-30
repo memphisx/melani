@@ -1,3 +1,4 @@
+import { strFromU8, unzipSync } from 'fflate';
 import { test, expect } from '@playwright/test';
 import { _electron } from 'playwright';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -16,6 +17,7 @@ test('Electron opens a real file, saves edits and protects a later external revi
   try {
     await app.evaluate(({ dialog }, file) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: file + '.docx' });
       dialog.showMessageBoxSync = () => 1;
     }, path);
     const page = await app.firstWindow();
@@ -41,6 +43,13 @@ test('Electron opens a real file, saves edits and protects a later external revi
     await page.keyboard.insertText('My revision');
     await button('Save').click();
     await expect.poll(() => readFile(path, 'utf8')).toContain('My revision');
+    await button('Export…').click();
+    await page.getByRole('menuitem', { name: 'Word document (.docx)' }).click();
+    await expect(page.getByText('Exported example.md.docx')).toBeVisible();
+    const exported = strFromU8(unzipSync(await readFile(path + '.docx'))['word/document.xml']!);
+    expect(exported).toContain('My revision');
+    expect(exported).not.toContain('Source B');
+    expect(await readFile(path, 'utf8')).toContain('My revision');
     await writeFile(path, 'External revision');
     await editor.click();
     await page.keyboard.insertText('more');

@@ -40,7 +40,7 @@ npm run build
 Run `npm run dev:web` for development. Run `npm run build:web` to build the static site in `dist/spa`. Serve it from the root of an HTTPS origin or localhost. Keep the same origin and browser profile to retain access to local documents. The workflow uploads a browser artifact for manual and release builds. It does not deploy a site.
 
 - **Import file** or drop Markdown or text to create an independent browser copy. Files with identical names have independent IDs.
-- **Save in browser** stores edits in IndexedDB. **Browser library** reopens saved copies and lists recoverable drafts. Clearing site data or losing the browser profile can remove everything. Use **Download Markdown** for a portable backup. HTML and ODT exports are also available.
+- **Save in browser** stores edits in IndexedDB. **Browser library** reopens saved copies and lists recoverable drafts. Clearing site data or losing the browser profile can remove everything. Use **Download Markdown** for a portable backup. Word, HTML and ODT exports are also available.
 - Folder browsing, local image paths, CLI tools, assistants, MCP and native PDF export are desktop-only. The browser edition has no accounts, sync or hosted backend.
 
 ### Install and work offline
@@ -59,6 +59,28 @@ Serve the unmodified build at the root of a dedicated origin. The offline
 download checks file integrity, so disable HTML rewriting or script injection
 by proxies. Updates take effect after all Melani windows on that origin close.
 The Android APK already bundles the editor and needs no offline setup.
+
+## Document export
+
+Choose **Export…** for a separate copy of the active document, including unsaved
+edits. Related notes stay separate. Conversion runs locally, including offline.
+
+| Format | Desktop | Browser | Android APK |
+|---|---|---|---|
+| Word (.docx), OpenDocument Text (.odt), HTML | Yes | Yes | Yes |
+| PDF | Direct export | Print dialog where supported | No |
+
+Word export preserves editable headings, emphasis, lists, tables, checklists
+as symbols, code, quotations and web links. Inline base64 PNG, JPEG and GIF
+images are embedded when the browser can decode them. Local paths and remote
+images appear as text references in Word and ODT. ODT uses labels for inline images.
+Word export never fetches remote images.
+
+Use **Page layout** to choose paper size. Put `<!-- pagebreak -->` on its own
+line between paragraphs for a page break in printed and office documents.
+Markdown footnotes become numbered references with a Notes section at the end.
+In the browser, choose **Print / Save as PDF…** and select the PDF destination
+if your browser or operating system offers one.
 
 ## Notes workspace
 

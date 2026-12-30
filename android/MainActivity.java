@@ -97,7 +97,8 @@ public final class MainActivity extends Activity {
     public final class Exporter {
         @JavascriptInterface public void save(String name, String data) {
             String lower = name.toLowerCase(Locale.ROOT);
-            String type = lower.endsWith(".odt") ? "application/vnd.oasis.opendocument.text"
+            String type = lower.endsWith(".docx") ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                : lower.endsWith(".odt") ? "application/vnd.oasis.opendocument.text"
                 : lower.endsWith(".html") ? "text/html" : lower.endsWith(".zip") ? "application/zip"
                 : lower.endsWith(".json") ? "application/json"
                 : lower.endsWith(".txt") ? "text/plain" : "text/markdown";

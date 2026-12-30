@@ -1,3 +1,4 @@
+import { strFromU8, unzipSync } from 'fflate';
 import { expect, test } from '@playwright/test';
 
 test('Android host uses the device library and exports Unicode Markdown through the picker bridge', async ({ page }) => {
@@ -29,4 +30,12 @@ test('Android host uses the device library and exports Unicode Markdown through 
   await expect(button('Save note')).toBeDisabled();
   await button('Close related notes').click();
   await expect(button('Download Markdown')).toBeVisible();
+  await page.locator('.mm-bottombar').getByLabel('More').click();
+  await page.getByText('Export…', { exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Word document (.docx)' }).click();
+  await expect.poll(() => files.length).toBe(2);
+  expect(files[1]?.name).toBe('note.docx');
+  const xml = strFromU8(unzipSync(Buffer.from(files[1]!.content, 'base64'))['word/document.xml']!);
+  expect(xml).toContain('Μελάνι');
+  expect(xml).not.toContain('Πηγές');
 });

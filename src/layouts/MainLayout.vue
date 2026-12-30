@@ -78,7 +78,7 @@ import { NARROW_AT, type WinAction, type WinView } from '@/components/window/typ
 import ChatPanel from '@/components/chat/ChatPanel.vue';
 import NotesWorkspace from '@/components/editor/NotesWorkspace.vue';
 import LibraryDialog from '@/components/history/LibraryDialog.vue';
-import { androidMode, download, libraryLabel } from '@/services/browser';
+import { androidMode, download, libraryLabel, printDocument } from '@/services/browser';
 import HistoryDialog from '@/components/history/HistoryDialog.vue';
 import TrashDialog from '@/components/history/TrashDialog.vue';
 import SettingsDialog from '@/components/settings/SettingsDialog.vue';
@@ -174,25 +174,37 @@ function pageMenu(): MenuItem[] {
 }
 function exportMenu(): MenuItem[] {
   return [
-    ...(browserMode ? [] : [{ id: 'pdf', label: 'PDF document (.pdf)', icon: 'picture_as_pdf', run: () => exportDoc('pdf') }]),
+    ...(androidMode ? [] : [{ id: 'pdf', label: browserMode ? 'Print / Save as PDF…' : 'PDF document (.pdf)',
+      icon: 'picture_as_pdf', run: () => exportDoc('pdf') }]),
+    { id: 'docx', label: 'Word document (.docx)', icon: 'description', run: () => exportDoc('docx') },
     { id: 'odt', label: 'OpenDocument Text (.odt)', icon: 'article', run: () => exportDoc('odt') },
     { id: 'html', label: 'Web page (.html)', icon: 'language', run: () => exportDoc('html') },
   ];
 }
-async function exportDoc(kind: 'pdf' | 'odt' | 'html') {
+async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html') {
   const d = docs.active;
   if (!d) return;
   const base = d.name.replace(/\.(md|markdown|mdx|txt)$/i, '');
   const dir = d.path ? d.path.slice(0, d.path.length - d.name.length) : ws.root ? ws.root + '/' : '';
-  const NAMES = { pdf: 'PDF document', odt: 'OpenDocument Text', html: 'Web page' };
-  const out = await host.call('dialog:saveAs', { defaultPath: `${dir}${base}.${kind}`, filters: [{ name: NAMES[kind], extensions: [kind] }] });
-  if (!out) return;
+  const NAMES = { docx: 'Word document', pdf: 'PDF document', odt: 'OpenDocument Text', html: 'Web page' };
+  const content = d.content;
   const { paperSize, pageLayout } = settings.s;
   try {
+    if (browserMode && kind === 'pdf') {
+      printDocument(toHtml(content, base, paperSize, pageLayout === 'full'));
+      return;
+    }
+    const out = await host.call('dialog:saveAs', { defaultPath: `${dir}${base}.${kind}`, filters: [{ name: NAMES[kind], extensions: [kind] }] });
+    if (!out) return;
+    if (out === d.path || docs.get(out)) throw new Error('Choose a separate file to keep the open document intact.');
     const baseDir = dir ? { baseDir: dir.replace(/[\\/]$/, '') } : {};
-    if (kind === 'odt') await host.call('fs:writeBytes', { path: out, data: toOdt(d.content, paperSize) });
-    else if (kind === 'pdf') await host.call('export:pdf', { html: toHtml(d.content, base, paperSize, pageLayout === 'full'), path: out, ...baseDir });
-    else await host.call('fs:writeFile', { path: out, content: toHtml(d.content, base, paperSize, pageLayout === 'full') });
+    if (kind === 'docx' || kind === 'odt') {
+      const data = kind === 'docx'
+        ? await (await import('@/services/word')).toDocx(content, base, paperSize)
+        : toOdt(content, paperSize);
+      await host.call('fs:writeBytes', { path: out, data });
+    } else if (kind === 'pdf') await host.call('export:pdf', { html: toHtml(content, base, paperSize, pageLayout === 'full'), path: out, ...baseDir });
+    else await host.call('fs:writeFile', { path: out, content: toHtml(content, base, paperSize, pageLayout === 'full') });
     if (!androidMode) $q.notify({ message: `Exported ${out.split(/[\\/]/).pop()}`, type: 'positive' });
   } catch (err) {
     $q.notify({ message: `Export failed: ${String(err)}`, type: 'negative' });

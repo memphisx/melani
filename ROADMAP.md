@@ -57,8 +57,8 @@ item before sending. A filename match alone grants no assistant access.
 
 ## v0.5 · Document exchange and project tools
 
-Desktop already exports PDF, ODT and HTML. Browser and Android offer ODT and
-HTML. Add Word (.docx) export and PDF support on browser and Android. Test
+All editions export Word (.docx), ODT and HTML. Desktop also exports PDF.
+The browser uses the print dialog for PDF where available. Add Android PDF support. Test
 headings, lists, tables, images, links, Unicode and page breaks with sample
 documents. Check exported files in Word and LibreOffice.
 

@@ -2,7 +2,7 @@
  * Export a Markdown document as HTML (for PDF printing) or OpenDocument Text (.odt).
  * Both walk the same mdast tree (CommonMark + GFM), so they agree on what they support.
  */
-import { parseMarkdown as parse } from './markdown';
+import { exportTree as parse, pageBreak } from './exportTree';
 import { strToU8, zipSync } from 'fflate';
 import type { Nodes, Parent } from 'mdast';
 
@@ -37,7 +37,8 @@ function html(n: Nodes): string {
     case 'link': return `<a href="${esc(n.url)}">${kids()}</a>`;
     case 'image': return `<img src="${esc(n.url)}" alt="${esc(n.alt ?? '')}">`;
     case 'table': return `<table>${n.children.map((r, i) => `<tr>${r.children.map((c) => `<${i ? 'td' : 'th'}>${c.children.map((x) => html(x as Nodes)).join('')}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>`;
-    case 'html': return esc(n.value);
+    case 'footnoteDefinition': return '';
+    case 'html': return pageBreak.test(n.value) ? '<div style="break-before:page"></div>' : esc(n.value);
     default: return kids();
   }
 }
@@ -68,7 +69,8 @@ function odtInline(n: Nodes): string {
     case 'inlineCode': return `<text:span text:style-name="C">${esc(n.value)}</text:span>`;
     case 'break': return '<text:line-break/>';
     case 'link': return `<text:a xlink:type="simple" xlink:href="${esc(n.url)}">${kids()}</text:a>`;
-    case 'image': return esc(`[${n.alt || 'image'}: ${n.url}]`);
+    case 'html': return esc(n.value);
+    case 'image': return /^data:/i.test(n.url) ? esc(n.alt || '[image]') : esc(`[${n.alt || 'image'}: ${n.url}]`);
     default: return kids();
   }
 }
@@ -81,8 +83,8 @@ function odtBlock(n: Nodes, ctx: Ctx): string {
     case 'heading': return `<text:h text:style-name="Heading_20_${n.depth}" text:outline-level="${n.depth}">${inl()}</text:h>`;
     case 'code': return n.value.split('\n').map((l) => `<text:p text:style-name="Code">${esc(l).replace(/ {2,}/g, (s) => `<text:s text:c="${s.length}"/>`) || ''}</text:p>`).join('');
     case 'blockquote': return n.children.map((c) => odtBlock(c as Nodes, ctx).replace(/text:style-name="Text_20_body"/g, 'text:style-name="Quote"')).join('');
-    case 'list': return `<text:list text:style-name="${n.ordered ? 'LO' : 'LU'}">${n.children.map((li) =>
-      `<text:list-item>${li.children.map((c, i) => {
+    case 'list': return `<text:list text:style-name="${n.ordered ? 'LO' : 'LU'}">${n.children.map((li, index) =>
+      `<text:list-item${index === 0 && n.ordered && n.start && n.start > 1 ? ' text:start-value="' + n.start + '"' : ''}>${li.children.map((c, i) => {
         const b = odtBlock(c as Nodes, ctx);
         return i === 0 && typeof li.checked === 'boolean' ? b.replace(/(<text:p[^>]*>)/, `$1${li.checked ? '☑' : '☐'} `) : b;
       }).join('') || '<text:p/>'}</text:list-item>`).join('')}</text:list>`;
@@ -92,7 +94,7 @@ function odtBlock(n: Nodes, ctx: Ctx): string {
       return `<table:table table:style-name="T"><table:table-column table:number-columns-repeated="${cols}"/>${n.children.map((r, i) =>
         `<table:table-row>${r.children.map((c) => `<table:table-cell table:style-name="TC" office:value-type="string"><text:p text:style-name="${i ? 'Table_20_Contents' : 'Table_20_Heading'}">${c.children.map((x) => odtInline(x as Nodes)).join('')}</text:p></table:table-cell>`).join('')}</table:table-row>`).join('')}</table:table>`;
     }
-    case 'html': return `<text:p text:style-name="Text_20_body">${esc(n.value)}</text:p>`;
+    case 'html': return pageBreak.test(n.value) ? '<text:p text:style-name="PageBreak"/>' : `<text:p text:style-name="Text_20_body">${esc(n.value)}</text:p>`;
     default: return '';
   }
 }
@@ -108,6 +110,7 @@ export function toOdt(md: string, paper: PaperSize): Uint8Array {
 ${head(1, '20pt')}${head(2, '16pt')}${head(3, '13pt')}${head(4, '11pt')}${head(5, '11pt')}${head(6, '11pt')}
 <style:style style:name="Code" style:family="paragraph"><style:paragraph-properties fo:background-color="#f3f3f3" fo:padding-left="0.2cm"/><style:text-properties fo:font-family="'Liberation Mono', Menlo, monospace" fo:font-size="9.5pt"/></style:style>
 <style:style style:name="Quote" style:family="paragraph"><style:paragraph-properties fo:margin-left="0.6cm" fo:margin-bottom="0.25cm" fo:border-left="0.06cm solid #cccccc" fo:padding-left="0.3cm"/><style:text-properties fo:color="#555555"/></style:style>
+<style:style style:name="PageBreak" style:family="paragraph"><style:paragraph-properties fo:break-before="page"/></style:style>
 <style:style style:name="HR" style:family="paragraph"><style:paragraph-properties fo:border-bottom="0.03cm solid #bbbbbb" fo:margin-bottom="0.3cm"/></style:style>
 <style:style style:name="Table_20_Contents" style:display-name="Table Contents" style:family="paragraph"/>
 <style:style style:name="Table_20_Heading" style:display-name="Table Heading" style:family="paragraph"><style:text-properties fo:font-weight="bold"/></style:style>

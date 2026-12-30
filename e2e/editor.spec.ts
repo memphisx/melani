@@ -1,3 +1,4 @@
+import { strFromU8, unzipSync } from 'fflate';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
@@ -253,4 +254,52 @@ test('attaching a quick note makes a separate related file and rejects duplicate
   await button(page, 'Notes').click();
   await page.locator('aside').getByText('Sources', { exact: true }).click();
   await expect(quick).toHaveValue('Sources\nOriginal');
+});
+
+test('Word export embeds inline images and keeps the Markdown intact', async ({ page }, info) => {
+  const png = await readFile('scripts/melani-192.png');
+  const source = [
+    '# Μελάνι & Ink', 'Some **bold** and *italic* text. See [reference][r].[^a]',
+    '- [x] First\n- [ ] Second', '| Name | Value |\n|---|---|\n| A | 2 |',
+    '![Logo](data:image/png;base64,' + png.toString('base64') + ')',
+    '<!-- pagebreak -->', 'Next page', '[r]: https://example.org/?a=1&b=2', '[^a]: More details.',
+  ].join('\n\n');
+  const picker = page.waitForEvent('filechooser');
+  await button(page, 'Import file').last().click();
+  await (await picker).setFiles({ name: 'sample.md', mimeType: 'text/markdown', buffer: Buffer.from(source) });
+  await expect(page.locator('.ProseMirror')).toContainText('Μελάνι');
+  const ready = page.waitForEvent('download');
+  await button(page, 'Export…').click();
+  await page.getByRole('menuitem', { name: 'Word document (.docx)' }).click();
+  const word = await ready;
+  expect(word.suggestedFilename()).toBe('sample.docx');
+  await word.saveAs(info.outputPath('sample.docx'));
+  const parts = unzipSync(await readFile(await word.path()));
+  const image = Object.keys(parts).find(key => key.startsWith('word/media/') && key.endsWith('.png'));
+  expect(image).toBeTruthy();
+  expect(Buffer.from(parts[image!]!).equals(png)).toBe(true);
+  expect(strFromU8(parts['word/document.xml']!)).toContain('More details.');
+  expect(await download(page)).toBe(source);
+});
+
+test('browser print uses only the rendered document and cleans up after printing', async ({ page }) => {
+  await button(page, 'New file').last().click();
+  await page.locator('.ProseMirror').click();
+  await page.keyboard.insertText('Print this draft');
+  // Capture the print frame before the browser hands off to the system dialog.
+  await page.evaluate(() => {
+    document.addEventListener('load', event => {
+      const frame = event.target;
+      if (!(frame instanceof HTMLIFrameElement) || !frame.contentWindow) return;
+      const target = frame.contentWindow;
+      target.print = () => {
+        document.body.dataset.printed = target.document.body.textContent ?? '';
+        target.dispatchEvent(new Event('afterprint'));
+      };
+    }, true);
+  });
+  await button(page, 'Export…').click();
+  await page.getByRole('menuitem', { name: 'Print / Save as PDF…' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-printed', 'Print this draft');
+  await expect(page.locator('iframe[title="Print document"]')).toHaveCount(0);
 });

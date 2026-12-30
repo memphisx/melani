@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
+import { toDocx } from '@/services/word';
 import { toHtml, toOdt } from '@/services/export';
 
 const MD = '# Title\n\nSome **bold** and *it* & <x>\n\n- [x] done\n- two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```\ncode  here\n```\n';
@@ -23,4 +24,47 @@ describe('export', () => {
     expect(content).toContain('☑');
     expect(strFromU8(files['styles.xml']!)).toContain('fo:page-width="21cm"');
   });
+});
+
+
+const references = 'See [source][ref] and [^one]. Again [^one].\n\n<!-- pagebreak -->\n\n4. Fourth\n\n[ref]: https://example.org/?a=1&b=2\n\n[^one]: Footnote **text**.';
+
+it('keeps reference links, endnotes, page breaks and list starts in HTML and ODT', () => {
+  const html = toHtml(references, 'Test', 'A4', false);
+  expect(html).toContain('href="https://example.org/?a=1&amp;b=2"');
+  expect(html).toContain('break-before:page');
+  expect(html).toContain('<ol start="4">');
+  const odt = strFromU8(unzipSync(toOdt(references, 'Letter'))['content.xml']!);
+  expect(odt).toContain('xlink:href="https://example.org/?a=1&amp;b=2"');
+  expect(odt).toContain('text:style-name="PageBreak"');
+  expect(odt).toContain('text:start-value="4"');
+  for (const text of [html, odt]) {
+    expect(text.match(/Footnote/g)).toHaveLength(1);
+    expect(text.match(/\[1\]/g)).toHaveLength(3);
+  }
+});
+
+it('creates editable Word headings, native lists, links, tables and page breaks', async () => {
+  const files = unzipSync(await toDocx(MD + '\n' + references + '\n\nΚαλημέρα 📖', 'A & B', 'Letter'));
+  const xml = strFromU8(files['word/document.xml']!);
+  expect(xml).toContain('Heading1');
+  expect(xml).toContain('Καλημέρα 📖');
+  expect(xml).toContain('☑');
+  expect(xml).toContain('<w:tbl>');
+  expect(xml).toContain('<w:numPr>');
+  expect(xml).toContain('w:type="page"');
+  expect(xml).toContain('w:w="12240"');
+  expect(xml).toContain('w:h="15840"');
+  expect(xml.match(/Footnote/g)).toHaveLength(1);
+  expect(strFromU8(files['word/_rels/document.xml.rels']!)).toContain('https://example.org/?a=1&amp;b=2');
+  expect(strFromU8(files['word/numbering.xml']!)).toContain('w:start w:val="4"');
+  expect(strFromU8(files['docProps/core.xml']!)).toContain('A &amp; B');
+});
+
+it('keeps external image references readable and never embeds them as external relationships', async () => {
+  const files = unzipSync(await toDocx('![Map](map.png)\n\n![Cover](https://example.org/cover.png)', 'Title', 'A5'));
+  const xml = strFromU8(files['word/document.xml']!);
+  expect(xml).toContain('Map: map.png');
+  expect(xml).toContain('Cover: https://example.org/cover.png');
+  expect(strFromU8(files['word/_rels/document.xml.rels']!)).not.toContain('cover.png');
 });

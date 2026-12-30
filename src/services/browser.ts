@@ -24,7 +24,9 @@ export function download(name: string, content: string | Uint8Array) {
     android.save(baseName(name), chunks.join(''));
     return;
   }
-  const url = URL.createObjectURL(new Blob([typeof content === 'string' ? content : new Uint8Array(content)]));
+  const type = /\.docx$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    : /\.odt$/i.test(name) ? 'application/vnd.oasis.opendocument.text' : '';
+  const url = URL.createObjectURL(new Blob([typeof content === 'string' ? content : new Uint8Array(content)], { type }));
   const link = document.createElement('a');
   link.href = url;
   link.download = baseName(name);
@@ -105,3 +107,28 @@ export const browserBridge: HostBridge = {
   },
   on: () => () => {},
 };
+
+/** Print the rendered document without any of the application chrome or side panels. */
+export function printDocument(html: string) {
+  const frame = document.createElement('iframe');
+  frame.title = 'Print document';
+  frame.setAttribute('aria-hidden', 'true');
+  frame.setAttribute('sandbox', 'allow-same-origin allow-modals');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  const cleanup = () => frame.remove();
+  frame.onload = () => {
+    try {
+      const target = frame.contentWindow;
+      if (!target) throw new Error('Print preview is unavailable.');
+      target.addEventListener('afterprint', cleanup, { once: true });
+      target.print();
+    } catch (error) {
+      cleanup();
+      Notify.create({ type: 'negative', message: String(error) });
+    }
+  };
+  frame.srcdoc = html;
+  document.body.append(frame);
+  // Some mobile browsers never dispatch afterprint when the dialog is dismissed.
+  window.setTimeout(cleanup, 120000);
+}

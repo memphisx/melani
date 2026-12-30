@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { strFromU8, unzipSync } from 'fflate';
 import { expect, test, type Page } from '@playwright/test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -33,6 +35,12 @@ test('offline editor cold starts, saves changes and removes only its own cache',
   await expect(offline.getByText('Ready offline')).toBeVisible();
   await button(offline, 'Open').click();
   await expect(offline.locator('.ProseMirror')).toContainText('Written offline');
+  const downloading = offline.waitForEvent('download');
+  await button(offline, 'Export…').click();
+  await offline.getByRole('menuitem', { name: 'Word document (.docx)' }).click();
+  const word = await downloading;
+  expect(word.suggestedFilename()).toMatch(/\.docx$/);
+  expect(strFromU8(unzipSync(await readFile(await word.path()))['word/document.xml']!)).toContain('Written offline');
   await context.setOffline(false);
   await library(offline);
   await button(offline, 'Remove offline app').click();
