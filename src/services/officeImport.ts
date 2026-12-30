@@ -31,7 +31,10 @@ export function convertOffice(name: string, bytes: Uint8Array) {
     }
     if (deck) {
       if (!/^ppt\/(presentation\.xml|_rels\/presentation\.xml\.rels|slides\/(?:slide\d+\.xml|_rels\/slide\d+\.xml\.rels)|notesSlides\/notesSlide\d+\.xml|media\/[^/]+\.(?:jpe?g|png|gif))$/i.test(file.name)) return false;
-    } else if (!wanted.has(file.name)) return false;
+    } else if (!wanted.has(file.name)) {
+      const media = word ? /^word\/media\/[^/]+\.(png|gif|jpe?g)$/i : /^Pictures\/[^/]+\.(png|gif|jpe?g)$/i;
+      if (!media.test(file.name)) return false;
+    }
     total += file.originalSize;
     if (total > xmlLimit) throw new Error('The document is too large to preview.');
     return true;
@@ -62,7 +65,15 @@ export function convertOffice(name: string, bytes: Uint8Array) {
   }
   const links = new Map<string, string>();
   const rels = xml('word/_rels/document.xml.rels');
-  if (rels) for (const rel of all(rels, 'Relationship')) links.set(attr(rel, 'Id'), attr(rel, 'Target'));
+  const pictures = new Map<string, string>();
+  if (rels) for (const rel of all(rels, 'Relationship')) {
+    const target = attr(rel, 'Target');
+    links.set(attr(rel, 'Id'), target);
+    if (attr(rel, 'TargetMode') === 'External' || !attr(rel, 'Type').endsWith('/image')) continue;
+    const path = target.startsWith('/') ? target.slice(1) : 'word/' + target.replace(/^\.\//, '');
+    if (/^word\/media\/[^/]+$/i.test(path)) pictures.set(attr(rel, 'Id'), path);
+  }
+  let imageBytes = 0;
   const numbers = xml('word/numbering.xml');
   const formats = new Map<string, Element>();
   if (numbers) {
@@ -82,9 +93,20 @@ export function convertOffice(name: string, bytes: Uint8Array) {
       case 's': return ' '.repeat(Math.min(256, Math.max(1, Number(attr(node, 'c')) || 1)));
       case 'br': case 'cr': case 'line-break':
         return attr(node, 'type') === 'page' ? '\n\n<!-- pagebreak -->\n\n' : '  \n';
-      case 'drawing': case 'pict': case 'frame': case 'image': case 'object':
-        warn('Images and embedded objects are replaced with labels.');
-        return escape('[' + (attr(all(node, 'docPr')[0], 'descr') || attr(node, 'name') || 'Image') + ']');
+      case 'drawing': case 'pict': case 'frame': case 'image': case 'object': {
+        const alt = (attr(all(node, 'docPr')[0], 'descr') || child(node, 'title')?.textContent || attr(node, 'name') || 'Image')
+          .replace(/[\r\n]+/g, ' ');
+        const href = attr(node.localName === 'image' ? node : child(node, 'image'), 'href').replace(/^\.\//, '');
+        const file = word ? pictures.get(attr(all(node, 'blip')[0], 'embed')) : /^Pictures\/[^/]+$/i.test(href) ? href : undefined;
+        const data = file ? parts[file] : undefined;
+        if (file && data?.length) {
+          imageBytes += data.length;
+          if (imageBytes > xmlLimit) throw new Error('Too much embedded image data to preview.');
+          return embeddedImage(file, data, alt);
+        }
+        warn('Images and embedded objects without supported local data are replaced with labels.');
+        return escape('[' + alt + ']');
+      }
       case 'del': case 'moveFrom': case 'annotation': case 'note':
         warn('Deleted text, annotations and embedded notes are omitted.');
         return '';
@@ -180,6 +202,13 @@ export function convertOffice(name: string, bytes: Uint8Array) {
   return { markdown, warnings: [...warnings] };
 }
 
+function embeddedImage(file: string, data: Uint8Array, alt: string) {
+  let raw = '';
+  for (let i = 0; i < data.length; i += 8192) raw += String.fromCharCode(...data.subarray(i, i + 8192));
+  const type = file.split('.').pop()!.toLowerCase().replace('jpg', 'jpeg');
+  return '![' + escape(alt) + '](data:image/' + type + ';base64,' + btoa(raw) + ')';
+}
+
 function importSlides(xml: (path: string) => Document | undefined, parts: Record<string, Uint8Array>) {
   const presentation = xml('ppt/presentation.xml');
   if (!presentation) throw new Error(invalid);
@@ -224,17 +253,14 @@ function importSlides(xml: (path: string) => Document | undefined, parts: Record
     for (const picture of all(slide, 'pic')) {
       const embed = all(picture, 'blip')[0]?.getAttributeNS(relNS, 'embed');
       const file = embed && rels.get(embed);
-      const data = file && parts[file];
+      const data = file ? parts[file] : undefined;
       if (!file || !data || !/^ppt\/media\/.+\.(png|gif|jpe?g)$/i.test(file)) {
         warnings.add('Unsupported or linked images were omitted.');
         continue;
       }
       imageBytes += data.length;
       if (imageBytes > xmlLimit) throw new Error('Too much embedded image data to preview.');
-      let raw = '';
-      for (let i = 0; i < data.length; i += 8192) raw += String.fromCharCode(...data.subarray(i, i + 8192));
-      const type = file.split('.').pop()!.toLowerCase().replace('jpg', 'jpeg');
-      content.push('![Slide image](data:image/' + type + ';base64,' + btoa(raw) + ')');
+      content.push(embeddedImage(file, data, 'Slide image'));
     }
     const notesPath = [...rels.values()].find(p => /^ppt\/notesSlides\/notesSlide\d+\.xml$/.test(p));
     const notes = notesPath && xml(notesPath);

@@ -241,7 +241,7 @@ async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slide
     } else if (kind === 'docx' || kind === 'odt') {
       const data = kind === 'docx'
         ? await (await import('@/services/word')).toDocx(content, base, paperSize)
-        : toOdt(content, paperSize);
+        : await toOdt(content, paperSize);
       await host.call('fs:writeBytes', { path: out, data });
     } else if (ext === 'pdf') await host.call('export:pdf', { html: render(), path: out, ...baseDir });
     else await host.call('fs:writeFile', { path: out, content: toHtml(content, base, paperSize, pageLayout === 'full') });

@@ -13,8 +13,8 @@ describe('export', () => {
     expect(h).toContain('&amp; &lt;x&gt;');
     expect(h).toContain('<th>a</th>');
   });
-  it('builds an ODT package: mimetype first and stored', () => {
-    const zip = toOdt(MD, 'A4');
+  it('builds an ODT package: mimetype first and stored', async () => {
+    const zip = await toOdt(MD, 'A4');
     expect(strFromU8(zip.slice(30, 38))).toBe('mimetype');
     const files = unzipSync(zip);
     expect(strFromU8(files.mimetype!)).toBe('application/vnd.oasis.opendocument.text');
@@ -29,12 +29,12 @@ describe('export', () => {
 
 const references = 'See [source][ref] and [^one]. Again [^one].\n\n<!-- pagebreak -->\n\n4. Fourth\n\n[ref]: https://example.org/?a=1&b=2\n\n[^one]: Footnote **text**.';
 
-it('keeps reference links, endnotes, page breaks and list starts in HTML and ODT', () => {
+it('keeps reference links, endnotes, page breaks and list starts in HTML and ODT', async () => {
   const html = toHtml(references, 'Test', 'A4', false);
   expect(html).toContain('href="https://example.org/?a=1&amp;b=2"');
   expect(html).toContain('break-before:page');
   expect(html).toContain('<ol start="4">');
-  const odt = strFromU8(unzipSync(toOdt(references, 'Letter'))['content.xml']!);
+  const odt = strFromU8(unzipSync(await toOdt(references, 'Letter'))['content.xml']!);
   expect(odt).toContain('xlink:href="https://example.org/?a=1&amp;b=2"');
   expect(odt).toContain('text:style-name="PageBreak"');
   expect(odt).toContain('text:start-value="4"');

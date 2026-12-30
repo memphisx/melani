@@ -4,6 +4,7 @@
  */
 import { exportTree as parse, pageBreak } from './exportTree';
 import { strToU8, zipSync } from 'fflate';
+import { inlineImage } from './inlineImage';
 import type { Nodes, Parent } from 'mdast';
 
 export type PaperSize = 'A4' | 'Letter' | 'Legal' | 'A5';
@@ -58,9 +59,9 @@ img { max-width: 100%; } a { color: #1a5fb4; }
 }
 
 // ── ODT ──
-type Ctx = { list: number };
-function odtInline(n: Nodes): string {
-  const kids = () => ('children' in n ? (n as Parent).children.map((c) => odtInline(c as Nodes)).join('') : '');
+type Ctx = { frames: Map<Nodes, string> };
+function odtInline(n: Nodes, ctx: Ctx): string {
+  const kids = () => ('children' in n ? (n as Parent).children.map((c) => odtInline(c as Nodes, ctx)).join('') : '');
   switch (n.type) {
     case 'text': return esc(n.value).replace(/\n/g, '<text:line-break/>');
     case 'strong': return `<text:span text:style-name="B">${kids()}</text:span>`;
@@ -70,12 +71,12 @@ function odtInline(n: Nodes): string {
     case 'break': return '<text:line-break/>';
     case 'link': return `<text:a xlink:type="simple" xlink:href="${esc(n.url)}">${kids()}</text:a>`;
     case 'html': return esc(n.value);
-    case 'image': return /^data:/i.test(n.url) ? esc(n.alt || '[image]') : esc(`[${n.alt || 'image'}: ${n.url}]`);
+    case 'image': return ctx.frames.get(n) ?? (/^data:/i.test(n.url) ? esc(n.alt || '[image]') : esc(`[${n.alt || 'image'}: ${n.url}]`));
     default: return kids();
   }
 }
 function odtBlock(n: Nodes, ctx: Ctx): string {
-  const inl = () => ('children' in n ? (n as Parent).children.map((c) => odtInline(c as Nodes)).join('') : '');
+  const inl = () => ('children' in n ? (n as Parent).children.map((c) => odtInline(c as Nodes, ctx)).join('') : '');
   const blocks = (p: Parent) => p.children.map((c) => odtBlock(c as Nodes, ctx)).join('');
   switch (n.type) {
     case 'root': return blocks(n);
@@ -92,17 +93,37 @@ function odtBlock(n: Nodes, ctx: Ctx): string {
     case 'table': {
       const cols = Math.max(...n.children.map((r) => r.children.length));
       return `<table:table table:style-name="T"><table:table-column table:number-columns-repeated="${cols}"/>${n.children.map((r, i) =>
-        `<table:table-row>${r.children.map((c) => `<table:table-cell table:style-name="TC" office:value-type="string"><text:p text:style-name="${i ? 'Table_20_Contents' : 'Table_20_Heading'}">${c.children.map((x) => odtInline(x as Nodes)).join('')}</text:p></table:table-cell>`).join('')}</table:table-row>`).join('')}</table:table>`;
+        `<table:table-row>${r.children.map((c) => `<table:table-cell table:style-name="TC" office:value-type="string"><text:p text:style-name="${i ? 'Table_20_Contents' : 'Table_20_Heading'}">${c.children.map((x) => odtInline(x as Nodes, ctx)).join('')}</text:p></table:table-cell>`).join('')}</table:table-row>`).join('')}</table:table>`;
     }
     case 'html': return pageBreak.test(n.value) ? '<text:p text:style-name="PageBreak"/>' : `<text:p text:style-name="Text_20_body">${esc(n.value)}</text:p>`;
     default: return '';
   }
 }
 
-const NS = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.3"';
+const NS = 'xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.3"';
 
-export function toOdt(md: string, paper: PaperSize): Uint8Array {
+export async function toOdt(md: string, paper: PaperSize): Promise<Uint8Array> {
+  const root = parse(md);
   const p = PAPER[paper];
+  const frames = new Map<Nodes, string>();
+  const pictures: Record<string, Uint8Array> = {};
+  const entries: string[] = [];
+  const pixels = 96 / 2.54;
+  async function prepare(node: Nodes) {
+    if (node.type === 'image') {
+      const image = await inlineImage(node.url, (parseFloat(p.w) - 4) * pixels, (parseFloat(p.h) - 4) * pixels);
+      if (!image) return;
+      const path = 'Pictures/image-' + (frames.size + 1) + '.' + image.type;
+      const { width, height } = image.transformation;
+      pictures[path] = image.data;
+      entries.push(`<manifest:file-entry manifest:full-path="${path}" manifest:media-type="${image.mime}"/>`);
+      frames.set(node, `<draw:frame text:anchor-type="as-char" svg:width="${width / pixels}cm" svg:height="${height / pixels}cm">
+<draw:image xlink:href="${path}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>
+<svg:title>${esc(node.alt ?? '')}</svg:title></draw:frame>`);
+    }
+    if ('children' in node) for (const child of node.children) await prepare(child);
+  }
+  await prepare(root);
   const head = (lvl: number, size: string) => `<style:style style:name="Heading_20_${lvl}" style:display-name="Heading ${lvl}" style:family="paragraph" style:default-outline-level="${lvl}"><style:paragraph-properties fo:margin-top="0.4cm" fo:margin-bottom="0.2cm" fo:keep-with-next="always"/><style:text-properties fo:font-size="${size}" fo:font-weight="bold"/></style:style>`;
   const styles = `<?xml version="1.0" encoding="UTF-8"?><office:document-styles ${NS}><office:styles>
 <style:default-style style:family="paragraph"><style:text-properties style:font-name="Liberation Sans" fo:font-family="'Liberation Sans', Arial, sans-serif" fo:font-size="11pt"/></style:default-style>
@@ -127,16 +148,17 @@ ${head(1, '20pt')}${head(2, '16pt')}${head(3, '13pt')}${head(4, '11pt')}${head(5
 <style:style style:name="T" style:family="table"><style:table-properties table:align="left"/></style:style>
 <style:style style:name="TC" style:family="table-cell"><style:table-cell-properties fo:border="0.03cm solid #bbbbbb" fo:padding="0.1cm"/></style:style>
 <text:list-style style:name="LU">${listLevels(false)}</text:list-style><text:list-style style:name="LO">${listLevels(true)}</text:list-style>
-</office:automatic-styles><office:body><office:text>${odtBlock(parse(md), { list: 0 })}</office:text></office:body></office:document-content>`;
+</office:automatic-styles><office:body><office:text>${odtBlock(root, { frames })}</office:text></office:body></office:document-content>`;
   const manifest = `<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">
 <manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/>
 <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
-<manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/></manifest:manifest>`;
+<manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>${entries.join('')}</manifest:manifest>`;
   // `mimetype` must be first and stored uncompressed.
   return zipSync({
     mimetype: [strToU8('application/vnd.oasis.opendocument.text'), { level: 0 }],
     'content.xml': strToU8(content),
     'styles.xml': strToU8(styles),
     'META-INF/manifest.xml': strToU8(manifest),
+    ...pictures,
   });
 }

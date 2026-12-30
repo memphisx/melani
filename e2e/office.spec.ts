@@ -28,7 +28,7 @@ for (const ext of ['docx', 'odt']) {
   test(ext + ' previews Markdown before saving an independent copy with history', async ({ page }) => {
     await start(page);
     const name = 'Report.' + ext;
-    const input = ext === 'docx' ? await toDocx(source, 'Title', 'A4') : toOdt(source, 'A4');
+    const input = ext === 'docx' ? await toDocx(source, 'Title', 'A4') : await toOdt(source, 'A4');
     await choose(page, name, input);
     const preview = page.getByLabel('Markdown preview');
     for (const text of ['# Title α', '**this**', '[more](<https://example.org/>)', '- [x] Checked', '| Count | 42 |', '<!-- pagebreak -->']) {
@@ -110,7 +110,7 @@ test('Android picker imports an ODT while offline and records later edits', asyn
   await page.addInitScript(() => { Object.assign(window, { MelaniAndroid: { save() {} } }); });
   await start(page);
   await context.setOffline(true);
-  await choose(page, 'Μέρος.odt', toOdt('Greek text', 'A4'));
+  await choose(page, 'Μέρος.odt', await toOdt('Greek text', 'A4'));
   await expect(page.getByLabel('Markdown preview')).toHaveText('Greek text');
   await button(page, 'Create Markdown copy').click();
   await button(page, 'Save').click();
@@ -129,14 +129,14 @@ test('Android picker imports an ODT while offline and records later edits', asyn
 
 test('review a reimport against both a draft and a saved copy before cancelling', async ({ page }) => {
   await start(page);
-  await choose(page, 'Report.odt', toOdt('Original', 'A4'));
+  await choose(page, 'Report.odt', await toOdt('Original', 'A4'));
   await button(page, 'Create Markdown copy').click();
   await button(page, 'Save').click();
   const rich = page.locator('.ProseMirror');
   await rich.click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('Pending');
-  await choose(page, 'Report.odt', toOdt('Revised', 'A4'));
+  await choose(page, 'Report.odt', await toOdt('Revised', 'A4'));
   await page.getByText('Markdown preview', { exact: true }).click();
   await page.getByRole('option', { name: /Current draft/ }).click();
   const diff = page.getByLabel('Import changes');

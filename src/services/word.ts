@@ -3,6 +3,7 @@ import {
   PageBreak, Paragraph, Tab, Table, TableCell, TableRow, TextRun, WidthType,
   type IParagraphOptions, type IRunOptions, type NumberingDefinition, type ParagraphChild,
 } from 'docx';
+import { inlineImage } from './inlineImage';
 import type { Nodes } from 'mdast';
 import { PAPER, type PaperSize } from './export';
 import { exportTree, pageBreak, xmlText } from './exportTree';
@@ -20,18 +21,10 @@ function textRuns(value: string, style: IRunOptions): TextRun[] {
 
 // Only embed image bytes already in the document. Never fetch an external URL.
 async function image(url: string, alt: string, width: number, height: number) {
-  const match = /^data:image\/(png|jpeg|gif);base64,/i.exec(url);
-  if (match) {
-    try {
-      const data = Uint8Array.from(atob(url.slice(match[0].length)), c => c.charCodeAt(0));
-      const bitmap = await createImageBitmap(new Blob([data]));
-      const scale = Math.min(1, width / bitmap.width, height / bitmap.height);
-      const transformation = { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) };
-      bitmap.close();
-      const type = match[1]!.toLowerCase();
-      return new ImageRun({ type: type === 'jpeg' ? 'jpg' : type === 'gif' ? 'gif' : 'png', data, transformation,
-        altText: { name: alt, title: alt, description: alt } });
-    } catch { /* Keep a readable label for unsupported or malformed images. */ }
+  const decoded = await inlineImage(url, width, height);
+  if (decoded) {
+    const { type, data, transformation } = decoded;
+    return new ImageRun({ type, data, transformation, altText: { name: alt, title: alt, description: alt } });
   }
   return new TextRun(/^data:/i.test(url) ? '[' + alt + ']' : '[' + alt + ': ' + url + ']');
 }

@@ -258,7 +258,7 @@ test('attaching a quick note makes a separate related file and rejects duplicate
   await expect(quick).toHaveValue('Sources\nOriginal');
 });
 
-test('Word export embeds inline images and keeps the Markdown intact', async ({ page }, info) => {
+test('Office export embeds inline images and keeps the Markdown intact', async ({ page }, info) => {
   const png = await readFile('scripts/melani-192.png');
   const source = [
     '# Μελάνι & Ink', 'Some **bold** and *italic* text. See [reference][r].[^a]',
@@ -281,6 +281,22 @@ test('Word export embeds inline images and keeps the Markdown intact', async ({ 
   expect(image).toBeTruthy();
   expect(Buffer.from(parts[image!]!).equals(png)).toBe(true);
   expect(strFromU8(parts['word/document.xml']!)).toContain('More details.');
+  const downloading = page.waitForEvent('download');
+  await button(page, 'Export…').click();
+  await page.getByRole('menuitem', { name: 'OpenDocument Text (.odt)' }).click();
+  const odtFile = await downloading;
+  const odt = unzipSync(await readFile(await odtFile.path()));
+  expect(Buffer.from(odt['Pictures/image-1.png']!).equals(png)).toBe(true);
+  expect(strFromU8(odt['META-INF/manifest.xml']!)).toContain('image/png');
+  expect(strFromU8(odt['content.xml']!)).toContain('<svg:title>Logo</svg:title>');
+  for (const exported of [word, odtFile]) {
+    const choose = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: /^Import file/ }).last().click();
+    await (await choose).setFiles({ name: exported.suggestedFilename(), mimeType: 'application/octet-stream',
+      buffer: await readFile(await exported.path()) });
+    await expect(page.getByLabel('Markdown preview')).toContainText('![Logo](data:image/png;base64,' + png.toString('base64') + ')');
+    await button(page, 'Cancel').click();
+  }
   expect(await download(page)).toBe(source);
 });
 
