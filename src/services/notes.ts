@@ -1,3 +1,4 @@
+import { splitTarget } from './wiki';
 import type { Edit } from './replacements';
 import { db, type QuickNote } from './db';
 
@@ -12,7 +13,7 @@ export function noteTags(text: string) {
 }
 
 export function noteLinks(text: string) {
-  return [...new Set([...text.matchAll(/\[\[([^\[\]\n]+)\]\]/g)].map(m => m[1]!.trim()).filter(Boolean))];
+  return [...new Set([...text.matchAll(/\[\[([^\[\]\n]+)\]\]/g)].map(m => splitTarget(m[1]!).name).filter(Boolean))];
 }
 
 export function matchingNotes(notes: QuickNote[], search: string) {

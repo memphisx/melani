@@ -1,5 +1,6 @@
 import { db, type QuickNote } from './db';
 import { parseMarkdown } from './markdown';
+import { splitTarget } from './wiki';
 import { noteTitle } from './notes';
 
 const fold = (value: string) => value.normalize().toLowerCase();
@@ -25,11 +26,13 @@ function references(content: string, title: string) {
     if (node.type !== 'text' || start === undefined) return;
     const raw = content.slice(start, node.position?.end.offset);
     for (const match of raw.matchAll(/\[\[([^\[\]\r\n]+)\]\]/g)) {
-      const label = match[1]!;
+      const rawLabel = match[1]!;
+      const label = splitTarget(rawLabel).name;
+      if (!label) continue;
       if (fold(label.trim()) !== title) continue;
       const before = raw.slice(0, match.index);
       if ((/\\+$/.exec(before)?.[0].length ?? 0) % 2) continue;
-      const from = start + match.index + 2 + label.length - label.trimStart().length;
+      const from = start + match.index + 2 + rawLabel.length - rawLabel.trimStart().length;
       ranges.push({ from, to: from + label.trim().length });
     }
   }

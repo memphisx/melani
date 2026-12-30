@@ -1,5 +1,5 @@
 <template>
-  <q-dialog v-model="opened" maximized :persistent="pending > 0 || !!error" @before-show="load" @show="editor?.focus()">
+  <q-dialog v-model="opened" maximized :persistent="pending > 0 || !!error" @before-show="load" @show="focusInitial">
     <q-card class="column no-wrap">
       <q-toolbar>
         <q-btn v-if="small" flat round icon="list" aria-label="Show notes" @click="listing = !listing" />
@@ -117,7 +117,7 @@ import { checklist, toggleTask } from '@/services/markdown';
 import { dailyNote, linkedNotes, matchingNotes, noteTags, noteTitle, writeNote } from '@/services/notes';
 import { useDocumentsStore } from '@/stores/documents';
 
-const props = defineProps<{ initialId: string }>();
+const props = defineProps<{ initialId: string; initialOffset: number }>();
 const opened = defineModel<boolean>({ required: true });
 const docs = useDocumentsStore();
 const $q = useQuasar();
@@ -197,6 +197,17 @@ function addTask() {
     edit(text + separator + '- [ ] ' + value.trim());
   });
 }
+function focusInitial() {
+  editor.value?.focus();
+  if (!props.initialOffset || current.value?.id !== props.initialId) return;
+  const input = editor.value?.getNativeElement() as HTMLTextAreaElement | undefined;
+  input?.setSelectionRange(props.initialOffset, props.initialOffset);
+  if (input) {
+    const lines = input.value.slice(0, props.initialOffset).split('\n').length - 1;
+    const pane = input.closest('.scroll');
+    if (pane) pane.scrollTop = Math.max(0, lines * parseFloat(getComputedStyle(input).lineHeight) - 60);
+  }
+}
 async function load() {
   search.value = error.value = '';
   loading.value = true;
@@ -209,7 +220,7 @@ async function load() {
   catch (e) { error.value = String(e); }
   finally {
     loading.value = false;
-    void nextTick(() => editor.value?.focus());
+    void nextTick(focusInitial);
   }
 }
 

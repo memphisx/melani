@@ -124,3 +124,11 @@ it('rolls back a quick note batch when a later note has changed', async () => {
   await replaceNoteText([first]);
   expect(await db.notes.get('a')).toMatchObject({ pinned: true, content: 'Edited' });
 });
+
+it('retains wiki section and paragraph suffixes when renaming a note', async () => {
+  const referring = { ...b, content: 'Report\n![[Project#Purpose]] [[Project#^id]]' };
+  await db.notes.bulkPut([a, referring]);
+  expect(linkedNotes([a, referring], a).incoming).toEqual([referring]);
+  await renameNote(previewRename([a, referring], a), 'Project plan', true);
+  expect((await db.notes.get(b.id))?.content).toBe('Report\n![[Project plan#Purpose]] [[Project plan#^id]]');
+});

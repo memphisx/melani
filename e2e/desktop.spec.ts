@@ -169,6 +169,9 @@ test('workspace finds unopened project files and prefers pending edits over disk
   await mkdir(join(dir, 'Research'));
   const path = join(dir, 'coast.md');
   await writeFile(path, 'Estuary #shore');
+  const reference = join(dir, 'reference.md');
+  await writeFile(reference, '# Observations\n\nLow water');
+  await writeFile(join(dir, 'index.md'), '![[reference#Observations]]\n\n![[private]]');
   await writeFile(join(dir, 'private.md'), 'Estuary #shore');
   const app = await _electron.launch({
     args: ['--user-data-dir=' + join(root, 'profile'), resolve('dist/electron/UnPackaged')],
@@ -195,6 +198,13 @@ test('workspace finds unopened project files and prefers pending edits over disk
     await folders.last().click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Pin folder' }).click();
     await expect(folders).toHaveText(['Research', 'Archive']);
+    await page.locator('.q-tree').getByText('index.md', { exact: true }).click();
+    const previews = page.locator('.ProseMirror .mm-embed');
+    await expect(previews.first()).toContainText('Low water');
+    await expect(previews.last()).toHaveText('Missing');
+    await writeFile(reference, '# Observations\n\nHigh water');
+    await expect(previews.first()).toContainText('High water');
+    await expect(page.locator('.mm-doctab__x.is-dirty')).toHaveCount(0);
     await expect(button('Close folder')).toBeVisible();
     await button('Workspace').click();
     const dialog = page.locator('.q-dialog--modal');

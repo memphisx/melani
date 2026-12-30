@@ -30,6 +30,9 @@
                 <q-item v-if="docs.active?.path" clickable v-close-popup="1" @click="toggleMark(keys[i]!)">
                   <q-item-section>{{ marked(i) ? 'Remove bookmark' : 'Bookmark section' }}</q-item-section>
                 </q-item>
+                <q-item v-if="docs.active?.path" clickable v-close-popup="1" @click="copyLink(row.label)">
+                  <q-item-section>Copy section link</q-item-section>
+                </q-item>
                 <q-item v-if="movable(i)" clickable v-close-popup="1" :disable="row.previous < 0" @click="move(i, row.previous)">
                   <q-item-section>Move section up</q-item-section>
                 </q-item>
@@ -48,7 +51,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
-import { useQuasar } from 'quasar';
+import { foldTitle, splitTarget } from '@/services/wiki';
+import { copyToClipboard, useQuasar } from 'quasar';
 import { useBookmarks } from '@/composables/bookmarks';
 import { bookmarkKeys, moveSection, sections } from '@/services/outline';
 import { useSettingsStore } from '@/stores/settings';
@@ -87,6 +91,19 @@ const visible = computed(() => {
     return skip ? [] : [{ row, i }];
   });
 });
+async function copyLink(heading: string) {
+  const name = docs.active?.name.replace(/\.(md|markdown|mdx|txt)$/i, '');
+  const label = name + '#' + heading;
+  if (!name || splitTarget(label).name !== name || /[\[\]\r\n]/.test(label) || heading.startsWith('^') ||
+      rows.value.filter(row => foldTitle(row.label) === foldTitle(heading)).length !== 1) {
+    $q.notify({ message: 'Use a unique heading and a filename that can be used in wiki links.' });
+    return;
+  }
+  try {
+    await copyToClipboard('[[' + label + ']]');
+    $q.notify({ message: 'Section link copied. Prefix it with ! to embed the section.' });
+  } catch { $q.notify({ message: 'Could not copy the section link.' }); }
+}
 function toggle(key: string) {
   if (!folded.value.delete(key)) folded.value.add(key);
 }

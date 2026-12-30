@@ -495,3 +495,81 @@ test('bookmarks persist across workspace and outline reopenings', async ({ page 
   await panel.getByText('Harbour', { exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.getSelection()?.anchorNode?.textContent)).toBe('Harbour');
 });
+
+test('wiki embeds use open drafts, remain read-only and navigate to sections and blocks', async ({ page }) => {
+  await start(page, '# Coast\n\n## North\n\nTide table ^tide\n\n## South\n\nOther text');
+  const rich = page.locator('.ProseMirror');
+  await rich.locator('p').first().click({ position: { x: 1, y: 6 } });
+  await page.keyboard.type('New ');
+  await expect(rich.locator('p').first()).toContainText('New Tide table');
+  const picker = page.waitForEvent('filechooser');
+  await action(page, 'Import file…');
+  const md = '# Plan\n\n![[Coast#North]]\n\n[[Coast#^tide]]\n\n![[Coast#Missing]]\n\n`![[Coast]]`\n\nEdit me';
+  await (await picker).setFiles({ name: 'Plan.md', mimeType: 'text/markdown', buffer: Buffer.from(md) });
+  const previews = rich.locator('.mm-embed');
+  await expect(previews).toHaveCount(2);
+  await expect(previews.first()).toContainText('New Tide table');
+  await expect(previews.first()).not.toContainText('Other text');
+  await expect(previews.first()).toHaveAttribute('contenteditable', 'false');
+  await expect(previews.last()).toContainText('Missing anchor');
+  await rich.locator('p').last().click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('!');
+  const ready = page.waitForEvent('download');
+  await button(page, 'Download Markdown').click();
+  const { readFile } = await import('node:fs/promises');
+  const exported = await readFile(await (await ready).path(), 'utf8');
+  expect(exported).toContain('![[Coast#North]]');
+  expect(exported).not.toContain('Tide table');
+  await rich.locator('[data-wiki="Coast#^tide"]').click();
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.anchorNode?.textContent)).toContain('New Tide table');
+  await page.getByRole('banner').getByText('Plan.md', { exact: true }).click();
+  await rich.locator('[data-wiki="Coast#North"]').click();
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.anchorNode?.textContent)).toBe('North');
+});
+
+test('wiki embeds can be followed from Workspace in Source view', async ({ page }) => {
+  await start(page, '# Outline\n\n![[#Detail]]\n\n[[#^sample]]\n\n## Detail\n\nSpecific paragraph ^sample');
+  await expect(page.locator('.mm-embed')).toContainText('Specific paragraph');
+  await page.getByRole('button', { name: /^View:/ }).click();
+  await page.getByText('Source', { exact: true }).last().click();
+  await action(page, 'Workspace');
+  await page.getByRole('tab', { name: 'Links', exact: true }).click();
+  await page.locator('.q-dialog').getByText('#^sample', { exact: true }).click();
+  await expect(page.locator('.cm-activeLine')).toContainText('Specific paragraph');
+});
+
+test('wiki embeds refresh after quick-note edits and jump to the marked paragraph on phones', async ({ page }) => {
+  await start(page, '# Research\n\n![[Sources#^entry]]');
+  const preview = page.locator('.ProseMirror .mm-embed');
+  await expect(preview).toHaveText('Missing');
+  await action(page, 'Notes');
+  const note = page.getByLabel('Note text', { exact: true });
+  const prefix = '# Sources\n\nBackground\n\n';
+  await note.fill(prefix + 'Original ^entry');
+  await expect(page.getByText('Saved locally')).toBeVisible();
+  await button(page, 'Close notes').click();
+  await expect(preview).toHaveText('Original');
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.locator('[data-wiki="Sources#^entry"]').click();
+  await expect(note).toHaveValue(prefix + 'Original ^entry');
+  await expect.poll(() => note.evaluate(el => (el as HTMLTextAreaElement).selectionStart)).toBe(prefix.length);
+  await note.fill(prefix + 'Revised ^entry');
+  await expect(page.getByText('Saved locally')).toBeVisible();
+  await button(page, 'Close notes').click();
+  await expect(preview).toHaveText('Revised');
+});
+
+test('outline copies a portable section link without changing the document', async ({ page }) => {
+  const copied: string[] = [];
+  await page.exposeFunction('captureLink', (text: string) => copied.push(text));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: Reflect.get(window, 'captureLink') } });
+  });
+  await start(page, '# Introduction\n\n## Long **journey**\n\nBody');
+  await action(page, 'Writing tools');
+  await button(page, 'Section options for Long journey').click();
+  await page.getByText('Copy section link', { exact: true }).click();
+  await expect.poll(() => copied).toEqual(['[[Chapter#Long journey]]']);
+  await expect(page.locator('.mm-doctab__x.is-dirty')).toHaveCount(0);
+});

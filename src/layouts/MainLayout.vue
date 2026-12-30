@@ -46,7 +46,7 @@
     <BookExport v-model="bookOpen" :name="docs.active?.name ?? ''" @export="options => exportDoc('epub', false, options)" />
     <Presentation v-model="slidesOpen" @export="exportDoc" />
     <Knowledge v-model="knowledgeOpen" @note="id => { noteId = id; notesOpen = true; }" />
-    <NotesWorkspace v-model="notesOpen" :initial-id="noteId" />
+    <NotesWorkspace v-model="notesOpen" :initial-id="noteId" :initial-offset="ui.linkedNote?.offset ?? 0" />
     <LibraryDialog v-model="ui.libraryOpen" />
     <HistoryDialog v-model="ui.historyOpen" />
     <TrashDialog v-model="ui.trashOpen" />
@@ -135,7 +135,12 @@ const related = ref(false);
 const knowledgeOpen = ref(false);
 const noteId = ref('');
 const notesOpen = ref(false);
-watch(notesOpen, open => { if (!open) noteId.value = ''; });
+watch(() => ui.linkedNote, target => {
+  if (target) { noteId.value = target.id; notesOpen.value = true; }
+});
+watch(notesOpen, open => {
+  if (!open) { noteId.value = ''; ui.linkedNote = undefined; ui.wikiRevision++; }
+});
 const slidesOpen = ref(false);
 function present() {
   if (!docs.active) {

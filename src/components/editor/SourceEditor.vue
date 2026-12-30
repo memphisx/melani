@@ -3,6 +3,8 @@
 </template>
 
 <script setup lang="ts">
+import { useUiStore } from '@/stores/ui';
+import { useDocumentsStore } from '@/stores/documents';
 import { referenceChanges } from "@/services/references";
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useSettingsStore } from '@/stores/settings';
@@ -27,7 +29,17 @@ const emit = defineEmits<{
 const settings = useSettingsStore();
 const $q = useQuasar();
 const host = ref<HTMLElement>();
+const ui = useUiStore();
+const docs = useDocumentsStore();
 let view: EditorView | null = null;
+function followJump() {
+  const target = ui.destination;
+  if (!view || !target || target.id !== docs.activeId) return;
+  ui.destination = undefined;
+  const start = props.modelValue.slice(0, target.range.start).replace(/\r\n/g, '\n').length;
+  revealRange(start, start);
+}
+watch(() => ui.destination, followJump, { flush: 'post' });
 const themeComp = new Compartment();
 
 // ---- annotation highlights ----
@@ -130,6 +142,7 @@ onMounted(() => {
     }),
   });
   pushMarks();
+  followJump();
 });
 watch(() => props.marks, pushMarks, { deep: true });
 

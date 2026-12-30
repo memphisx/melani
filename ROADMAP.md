@@ -134,7 +134,9 @@ separate views of backlinks, outgoing links and unlinked mentions.
 Workspace supports saved searches and starred documents and notes. The
 desktop file tree pins folders and the outline bookmarks sections.
 
-Next, embed documents or sections by reference and link to individual paragraphs.
+Wiki links navigate to documents, headings and marked paragraphs. Read-only
+text embeds display one level of referenced content in rich and split views.
+Exports keep the original references.
 
 ### Long-form projects
 

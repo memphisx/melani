@@ -6,12 +6,15 @@
 </template>
 
 <script setup lang="ts">
+import { useWikiEditor } from '@/composables/wikiEditor';
+import { useUiStore } from '@/stores/ui';
+import { useDocumentsStore } from '@/stores/documents';
 import { frontMatter } from '@/services/markdown';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useSettingsStore } from '@/stores/settings';
 import { documentStyle } from '@/services/documentStyle';
 import { PAPER } from '@/services/export';
-import { Editor, parserCtx, rootCtx, defaultValueCtx, editorViewOptionsCtx, editorViewCtx } from '@milkdown/kit/core';
+import { Editor, remarkStringifyOptionsCtx, parserCtx, rootCtx, defaultValueCtx, editorViewOptionsCtx, editorViewCtx } from '@milkdown/kit/core';
 import {
   commonmark,
   toggleStrongCommand, toggleEmphasisCommand, toggleInlineCodeCommand, wrapInHeadingCommand,
@@ -44,6 +47,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ 'update:modelValue': [string]; scroll: [number] }>();
 
+const ui = useUiStore();
+const docs = useDocumentsStore();
+const wiki = useWikiEditor(refreshMarks);
 const settings = useSettingsStore();
 // Page view: a sheet the width of the chosen paper (at 96 dpi), at least one page tall. Full width: the window's width.
 const pageStyle = computed(() => {
@@ -93,6 +99,7 @@ function buildDecos(doc: PMNode): DecorationSet {
       return false;
     });
   }
+  wiki.decorate(doc, decos);
   return DecorationSet.create(doc, decos);
 }
 const annotationPlugin = $prose(
@@ -103,7 +110,7 @@ const annotationPlugin = $prose(
         init: (_c, state) => buildDecos(state.doc),
         apply: (tr, old) => (tr.getMeta(markKey) || tr.docChanged ? buildDecos(tr.doc) : old),
       },
-      props: { decorations: (state) => markKey.getState(state) },
+      props: { handleDOMEvents: { click: (_view, e) => wiki.activate(e), keydown: (_view, e) => wiki.activate(e) }, decorations: (state) => markKey.getState(state) },
     }),
 );
 function refreshMarks() {
@@ -118,6 +125,11 @@ onMounted(async () => {
   editor = await Editor.make()
     .config((ctx) => {
       ctx.set(rootCtx, host.value!);
+      ctx.update(remarkStringifyOptionsCtx, options => {
+        const text = options.handlers!.text!;
+        return { ...options, handlers: { ...options.handlers, text: (node, parent, state, info) =>
+          text(node, parent, state, info).replace(/\\\[\\\[(?=[^\[\]\r\n]+\]\])/g, '[[') } };
+      });
       header = frontMatter(props.modelValue);
       lastMd = props.modelValue.slice(header.length);
       ctx.set(defaultValueCtx, lastMd);
@@ -171,11 +183,12 @@ onMounted(async () => {
     .use(annotationPlugin)
     .create();
   if (disposed) await editor.destroy();
-  else syncContent(props.modelValue);
+  else { syncContent(props.modelValue); followJump(); }
 });
 
 onBeforeUnmount(() => {
   disposed = true;
+  wiki.dispose();
   void editor?.destroy();
 });
 
@@ -288,6 +301,32 @@ function scrollToRatio(ratio: number) {
   if (s) s.scrollTop = ratio * (s.scrollHeight - s.clientHeight);
 }
 
+function followJump() {
+  const target = ui.destination;
+  if (!editor || props.readonly || !target || target.id !== docs.activeId) return;
+  ui.destination = undefined;
+  const { heading, block } = target.range;
+  if (heading !== undefined) return revealHeading(heading);
+  editor.action(ctx => {
+    const view = ctx.get(editorViewCtx);
+    let found = false;
+    view.state.doc.descendants((node, pos) => {
+      if (found || !node.isTextblock || node.type.spec.code) return;
+      if (block) {
+        const last = node.lastChild;
+        if (node.type.name !== 'paragraph' || !last?.isText || last.marks.length) return;
+        const id = /(?:^|\s)\^([\p{L}\p{N}_-]+)\s*$/u.exec(last.text!)?.[1];
+        if (id !== block) return;
+      }
+      found = true;
+      view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos + 1)).scrollIntoView());
+      view.focus();
+      (view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView({ block: 'center' });
+    });
+  });
+}
+watch(() => ui.destination, followJump, { flush: 'post' });
+
 function revealHeading(index: number) {
   editor?.action(ctx => {
     const view = ctx.get(editorViewCtx);
@@ -393,5 +432,11 @@ defineExpose({ ...handle, scrollToRatio, revealHeading });
     ul, ol { padding-left: 1.6em; margin: 0 0 0.8em; }
     li > p { margin: 0; }
   }
+}
+.mm-wiki { color: var(--hd-c-accent-text); text-decoration: underline; cursor: pointer; }
+.mm-embed {
+  display: block; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 18em; overflow: auto;
+  margin: .5em 0; padding: .6em 1em; border-inline-start: 3px solid var(--hd-accent);
+  background: var(--hd-c-surface-raised); color: var(--hd-c-fg-secondary);
 }
 </style>

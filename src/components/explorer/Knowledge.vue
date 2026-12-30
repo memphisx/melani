@@ -1,5 +1,5 @@
 <template>
-  <q-dialog v-model="opened" :persistent="working" :maximized="$q.screen.lt.sm" @before-show="load">
+  <q-dialog v-model="opened" :persistent="working" :maximized="$q.screen.lt.sm" @before-show="load" @hide="finishJump">
     <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : { width: '880px', maxWidth: '100vw', height: '82vh' }">
       <q-toolbar>
         <q-toolbar-title>Workspace</q-toolbar-title>
@@ -107,7 +107,7 @@
           <q-list separator>
             <q-item v-for="(issue, i) in issues.slice(0, issueLimit)" :key="i">
               <q-item-section>
-                <q-item-label class="text-weight-medium">[[{{ issue.label }}]] · {{ issue.candidates.length ? 'Multiple matches' : 'Missing' }}</q-item-label>
+                <q-item-label class="text-weight-medium">[[{{ issue.label }}]] · {{ issue.anchorProblem ?? (issue.candidates.length ? 'Multiple matches' : 'Missing') }}</q-item-label>
                 <q-item-label caption>{{ location(issue.source) }}</q-item-label>
                 <div>
                   <q-btn flat dense no-caps class="mm-accent-text" icon="edit" :label="issue.source.name" @click="open(issue.source)" />
@@ -124,6 +124,16 @@
           <q-item-section><q-item-label>{{ current.name }}</q-item-label><q-item-label caption>{{ location(current) }}</q-item-label></q-item-section>
           <q-item-section side><q-icon name="open_in_new" /></q-item-section>
         </q-item>
+        <q-list v-if="tab === 'Links' && fragments.length" dense separator>
+          <q-item v-for="item in fragments" :key="item.label" clickable :disable="!item.target"
+            @click="item.target && go(item.target)">
+            <q-item-section avatar><q-icon :name="item.embed ? 'article' : 'link'" /></q-item-section>
+            <q-item-section>
+              <q-item-label>{{ item.label }}</q-item-label>
+              <q-item-label v-if="item.problem" caption>{{ item.problem }}</q-item-label>
+            </q-item-section>
+          </q-item>
+        </q-list>
         <div v-if="tab === 'Graph'" class="row items-center q-col-gutter-sm q-my-sm">
           <div>
             <q-btn flat dense round icon="arrow_back" aria-label="Previous graph centre" :disable="!past.length" @click="travel(past, future)" />
@@ -169,11 +179,11 @@ import Collections from './Collections.vue';
 import WorkspaceReplace, { type Batch } from './WorkspaceReplace.vue';
 import type { Edit } from '@/services/replacements';
 import { computed, ref, shallowRef, watch } from 'vue';
-import { browserMode, host } from '@/boot/host';
+import { browserMode } from '@/boot/host';
 import { useDocumentsStore } from '@/stores/documents';
 import { useWorkspaceStore } from '@/stores/workspace';
-import { db } from '@/services/db';
-import { baseName } from '@/services/drop';
+import { followReference, workspacePages } from '@/composables/wiki';
+import { destinations } from '@/services/wiki';
 import { noteTitle, writeNote } from '@/services/notes';
 import { connections, indexEntry, linkIssues, matches, templates, type Page } from '@/services/knowledge';
 
@@ -218,6 +228,22 @@ const visibleTasks = computed(() => {
     (task.label + ' ' + page.name).normalize().toLowerCase().includes(needle));
 });
 watch([taskQuery, showDone], () => { taskLimit.value = 60; });
+const fragments = computed(() => {
+  const source = current.value;
+  if (!source) return [];
+  const resolve = destinations(pages.value);
+  return [...source.references].filter(([key]) => key.includes('#') || source.embeds.has(key))
+    .map(([key, label]) => ({ label, embed: source.embeds.has(key), ...resolve(source, label) }));
+});
+let pending: Parameters<typeof followReference>[0] | undefined;
+function go(target: Parameters<typeof followReference>[0]) {
+  pending = target;
+  opened.value = false;
+}
+function finishJump() {
+  if (pending) void followReference(pending);
+  pending = undefined;
+}
 const issues = computed(() => linkIssues(pages.value));
 const busy = ref(false);
 const error = ref('');
@@ -305,29 +331,11 @@ async function load() {
   taskQuery.value = '';
   showDone.value = false;
   taskView.value = 'List';
-  const index = new Map<string, Page>();
   try {
-    for (const d of docs.docs) index.set(d.id, indexEntry(d));
-    for (const note of await db.notes.toArray()) {
-      const id = 'note:' + note.id;
-      index.set(id, indexEntry({ id, note: true, name: noteTitle(note.content), content: note.content }));
-    }
-    if (browserMode) {
-      for (const { path, content } of await db.library.toArray()) {
-        if (!index.has(path)) index.set(path, indexEntry({ id: path, name: baseName(path), content }));
-      }
-    } else {
-      for (const path of await ws.listFiles()) {
-        if (run !== generation) return;
-        if (index.has(path)) continue;
-        try {
-          const content = await host.call('fs:readFile', { path });
-          index.set(path, indexEntry({ id: path, name: baseName(path), content }));
-        } catch { if (run === generation) error.value = 'Some project files could not be read.'; }
-      }
-    }
+    const data = await workspacePages(() => run !== generation);
     if (run !== generation) return;
-    pages.value = [...index.values()];
+    if (data.partial) error.value = 'Some project files could not be read.';
+    pages.value = data.pages;
     selected.value = docs.activeId ?? pages.value[0]?.id ?? '';
   } catch (e) { if (run === generation) error.value = String(e); }
   finally { if (run === generation) busy.value = false; }

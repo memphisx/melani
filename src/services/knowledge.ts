@@ -1,6 +1,7 @@
 import { properties } from './properties';
 import { checklist, parseMarkdown } from './markdown';
-import { noteLinks, noteTags } from './notes';
+import { destinations, splitTarget, wikiIndex } from './wiki';
+import { noteTags } from './notes';
 import type { Nodes } from 'mdast';
 
 export interface Entry { id: string; name: string; content: string; note?: boolean }
@@ -22,7 +23,7 @@ export function indexEntry(entry: Entry) {
   visit(tree);
   const prose = chunks.join('\n');
   const names = [...new Set([entry.note ? entry.name : stem(entry.name), heading].filter(Boolean).map(fold))];
-  const references = new Map(noteLinks(prose).map(label => [fold(label), label]));
+  const wiki = wikiIndex(tree);
   const template = !entry.note && /^.+\.template\.md$/i.test(entry.name);
   const fields = properties(entry.content).fields;
   const tags = new Set(noteTags(prose));
@@ -33,7 +34,7 @@ export function indexEntry(entry: Entry) {
       if (name) tags.add(name);
     }
   }
-  return { ...entry, fields, names, template, tasks: template ? [] : checklist(entry.content, tree), tags: [...tags], references, links: [...references.keys()],
+  return { ...entry, fields, names, template, tasks: template ? [] : checklist(entry.content, tree), tags: [...tags], ...wiki, links: [...wiki.references.keys()].map(k => splitTarget(k).name),
     plain: fold(prose.replace(/\[\[[^\[\]\n]+\]\]/g, ' ')), search: fold(entry.name + '\n' + entry.content) };
 }
 export type Page = ReturnType<typeof indexEntry>;
@@ -46,18 +47,12 @@ export function matches(page: Page, query: string) {
 // Build the title index once for the whole workspace. Multiple aliases on the
 // same page count as one destination. A reference to its own page is valid.
 export function linkIssues(pages: Page[]) {
-  const targets = new Map<string, Page[]>();
-  for (const page of pages) {
-    for (const name of page.names) {
-      if (!targets.has(name)) targets.set(name, []);
-      targets.get(name)!.push(page);
-    }
-  }
-  const issues: { source: Page; label: string; candidates: Page[] }[] = [];
+  const resolve = destinations(pages);
+  const issues: { source: Page; label: string; candidates: Page[]; anchorProblem?: string }[] = [];
   for (const source of pages) {
-    for (const [key, label] of source.references) {
-      const candidates = targets.get(key) ?? [];
-      if (candidates.length !== 1) issues.push({ source, label, candidates });
+    for (const label of source.references.values()) {
+      const { candidates, problem } = resolve(source, label);
+      if (problem) issues.push({ source, label, candidates, ...(candidates.length === 1 ? { anchorProblem: problem } : {}) });
     }
   }
   return issues;

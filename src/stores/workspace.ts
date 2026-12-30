@@ -12,6 +12,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const root = ref<string | null>(null);
   /** bumps whenever the tree structure changes so the explorer can refresh */
   const treeRev = ref(0);
+  const contentRev = ref(0);
   // Exact names apply at any depth. Paths are relative to the opened folder.
   const exclusions = computed(() => new Set(useSettingsStore().s.indexExclusions
     .split(/\r?\n/).map(line => line.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').normalize().toLowerCase()).filter(Boolean)));
@@ -45,15 +46,17 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       return;
     }
     watchId = id;
-    unlisten = host.on('watch:event', (e) => {
+    unlisten = host.on('watch:event', async (e) => {
       if (e.watchId !== watchId) return;
       const docs = useDocumentsStore();
       if (excluded(e.path) && !docs.get(e.path)) {
         if (e.type !== 'change') treeRev.value++;
         return;
       }
-      if (e.type === 'change' && MD_EXT.test(e.path)) void docs.onExternalChange(e.path);
-      else if (e.type === 'add' && MD_EXT.test(e.path)) {
+      if (e.type === 'change' && MD_EXT.test(e.path)) {
+        await docs.onExternalChange(e.path);
+        contentRev.value++;
+      } else if (e.type === 'add' && MD_EXT.test(e.path)) {
         void docs.onExternalChange(e.path);
         treeRev.value++;
       } else if (e.type === 'unlink' && MD_EXT.test(e.path)) {
@@ -108,5 +111,5 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return out;
   }
 
-  return { root, treeRev, openFolder, closeFolder, readDir, listFiles };
+  return { root, exclusions, contentRev, treeRev, openFolder, closeFolder, readDir, listFiles };
 });

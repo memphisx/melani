@@ -141,6 +141,35 @@ after the checkbox, leaving later occurrences in the task description alone.
 - [x] Send outline
 ```
 
+### Wiki links and embedded text
+
+Use a Markdown filename without its extension, the document's first heading
+or the title of a quick note. In a saved document's outline, open the menu
+beside a heading and choose **Copy section link**. Prefix the copied link
+with `!` to show its text in the rich editor or split preview.
+
+| Markdown | Destination |
+| --- | --- |
+| `[[Travel]]` | The document or note named Travel |
+| `[[Travel#Weather]]` | The Weather section in Travel |
+| `[[Travel#^wind]]` | A paragraph ending in ` ^wind` in Travel |
+| `[[#Weather]]` | A section in the current document |
+| `![[Travel]]` | A read-only preview of the whole document |
+| `![[Travel#Weather]]` | The heading and its subsections up to the next heading of equal or higher rank |
+| `![[Travel#^wind]]` | Just the marked paragraph |
+
+For example, end a paragraph with `The north wind peaks in July. ^wind`.
+Use letters, numbers, underscores and hyphens in paragraph IDs. Keep headings
+and IDs unique within each file. Select the link in rich view to open the
+original. In Source view, use **Workspace → Links** to jump to a target.
+**Check workspace links** flags missing or ambiguous names and anchors.
+
+Embeds use the same local index as Workspace, including unsaved tabs.
+Previews show plain text, omit front matter and leave nested references
+unexpanded. They do not load images or follow external URLs. Edit the
+original to change the preview. Markdown and document exports keep the
+reference text and do not publish the linked document's contents.
+
 ### Document properties and collections
 
 Open **Writing tools → Document properties** to add, update or remove text,
