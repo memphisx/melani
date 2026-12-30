@@ -125,8 +125,9 @@ heading depth and a separate reader navigation document.
 Writing tools edit typed YAML properties. Workspace collections save filters
 by property, tag and project folder on the local device.
 
-- Manage Markdown tasks in draggable Kanban boards and a calendar with daily
-  notes, due dates and scheduled tasks.
+Workspace tasks include a draggable Kanban board and a calendar with daily
+notes, deadlines and scheduled work. Both update Markdown checklists.
+
 - Embed documents or sections by reference and link to individual paragraphs.
 - Expand graph navigation, filtering and relationship exploration.
 - Pin documents, folders, searches and sections.

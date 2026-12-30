@@ -36,12 +36,15 @@
         <div class="q-px-md q-pt-md">
           <div class="row items-center justify-between">
             <div class="text-subtitle2">{{ done }} of {{ tasks.length }} complete</div>
-            <q-toggle v-model="showDone" label="Show completed" dense />
+            <q-select v-model="taskView" dense borderless :disable="working" aria-label="Task view" :options="['List', 'Board', 'Calendar']" />
+            <q-toggle v-if="taskView !== 'Board'" v-model="showDone" label="Show completed" dense />
           </div>
           <q-linear-progress rounded class="q-mt-sm" size="5px" :value="tasks.length ? done / tasks.length : 0" />
           <q-input v-model="taskQuery" dense aria-label="Filter tasks" placeholder="Filter by task or source" />
         </div>
-        <div class="col scroll q-pa-md">
+        <TaskPlanner v-if="taskView !== 'List'" v-model:working="working" :tasks="visibleTasks" :calendar="taskView === 'Calendar'"
+          @open="open" @refresh="refresh" @journal="id => { emit('note', id); opened = false; }" />
+        <div v-else class="col scroll q-pa-md">
           <p v-if="!busy && !tasks.length" class="mm-text-2">Start a checklist in a document or note with <code>- [ ] Write a draft</code>.</p>
           <p v-else-if="!busy && !visibleTasks.length" class="mm-text-2">No tasks match these filters.</p>
           <div v-else class="text-caption mm-text-2">Select a task to open its source and update the checklist.</div>
@@ -133,6 +136,7 @@
 </template>
 
 <script setup lang="ts">
+import TaskPlanner from './TaskPlanner.vue';
 import Collections from './Collections.vue';
 import WorkspaceReplace, { type Batch } from './WorkspaceReplace.vue';
 import type { Edit } from '@/services/replacements';
@@ -174,6 +178,7 @@ const current = computed(() => pages.value.find(p => p.id === selected.value));
 const query = ref('');
 const limit = ref(60);
 const issueLimit = ref(50);
+const taskView = ref('List');
 const showDone = ref(false);
 const taskQuery = ref('');
 const taskLimit = ref(60);
@@ -181,7 +186,7 @@ const tasks = computed(() => pages.value.flatMap(page => page.tasks.map(task => 
 const done = computed(() => tasks.value.filter(item => item.task.checked).length);
 const visibleTasks = computed(() => {
   const needle = taskQuery.value.trim().normalize().toLowerCase();
-  return tasks.value.filter(({ task, page }) => (showDone.value || !task.checked) &&
+  return tasks.value.filter(({ task, page }) => (taskView.value === 'Board' || showDone.value || !task.checked) &&
     (task.label + ' ' + page.name).normalize().toLowerCase().includes(needle));
 });
 watch([taskQuery, showDone], () => { taskLimit.value = 60; });
@@ -226,6 +231,7 @@ async function load() {
   issueLimit.value = 50;
   taskQuery.value = '';
   showDone.value = false;
+  taskView.value = 'List';
   const index = new Map<string, Page>();
   try {
     for (const d of docs.docs) index.set(d.id, indexEntry(d));

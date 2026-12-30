@@ -109,6 +109,25 @@ overall completion count and hides finished tasks by default. Filter by task
 or source name, then select a task to open its source. Edit the checklist
 there and reopen the workspace to refresh progress.
 
+Switch **List** to **Board** to drag tasks between To do, In progress and
+Done. You can also select a task and use **Task status**, including on
+phones. The board always shows all three columns. **Apply task** stages
+document edits in open tabs for review and saves quick notes immediately.
+
+Use **Scheduled** to plan a work day and **Due date** for the deadline.
+**Calendar** marks both dates. Select a day to see its agenda, then choose
+**Daily note** to open or create that day's local journal entry.
+Completed tasks are hidden in the calendar unless **Show completed** is on.
+
+Tasks stay in their original files. The board reads optional markers directly
+after the checkbox, leaving later occurrences in the task description alone.
+
+```md
+- [ ] Draft introduction
+- [ ] @doing @scheduled(2027-01-10) @due(2027-01-15) Review sources
+- [x] Send outline
+```
+
 ### Document properties and collections
 
 Open **Writing tools → Document properties** to add, update or remove text,

@@ -402,3 +402,63 @@ test('document properties survive rich edits and saved collections follow draft 
   expect(md).toContain('tags: [Coast] # editorial\n"status": "final"');
   expect(md).toContain('Start here');
 });
+
+test('task board moves and calendar dates update the original checklist draft', async ({ page }) => {
+  await start(page, '# Plan\n\n- [ ] Write chapter\n- [ ] Edit chapter');
+  await action(page, 'Workspace');
+  await page.getByRole('tab', { name: 'Tasks', exact: true }).click();
+  async function view(name: string) {
+    await page.getByLabel('Task view', { exact: true }).click();
+    await page.getByRole('option', { name, exact: true }).click();
+  }
+  await view('Board');
+  const column = (name: string) => page.getByRole('region', { name, exact: true });
+  await column('To do').getByText('Write chapter').dragTo(column('In progress'));
+  await expect(column('In progress')).toContainText('Write chapter');
+  await column('In progress').getByText('Write chapter').click();
+  const today = await page.evaluate(() => {
+    const d = new Date();
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+  });
+  await page.getByLabel('Due date').fill(today);
+  await button(page, 'Apply task').click();
+  await expect(column('In progress')).toContainText('Due ' + today);
+  await view('Calendar');
+  await expect(page.getByText('Write chapter', { exact: true })).toBeVisible();
+  await page.getByText('Write chapter', { exact: true }).click();
+  await page.getByLabel('Task status').click();
+  await page.getByRole('option', { name: 'Done', exact: true }).click();
+  await button(page, 'Apply task').click();
+  await expect(page.getByText('1 of 2 complete')).toBeVisible();
+  await button(page, 'Daily note').click();
+  await expect(page.getByLabel('Note text', { exact: true })).toHaveValue('# ' + today + '\n\n');
+  await button(page, 'Close notes').click();
+  const ready = page.waitForEvent('download');
+  await button(page, 'Download Markdown').click();
+  const { readFile } = await import('node:fs/promises');
+  expect(await readFile(await (await ready).path(), 'utf8')).toBe('# Plan\n\n- [x] @due(' + today + ') Write chapter\n- [ ] Edit chapter');
+});
+
+test('phone task board saves scheduled quick notes without editing the active document', async ({ page }) => {
+  await start(page, 'Unchanged');
+  await action(page, 'Notes');
+  await page.getByLabel('Note text', { exact: true }).fill('# Travel\n- [ ] Pack');
+  await expect(page.getByText('Saved locally')).toBeVisible();
+  await button(page, 'Close notes').click();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.locator('.mm-bottombar').getByLabel('More').click();
+  await page.locator('.mm-overlay-menu').getByText('Workspace', { exact: true }).click();
+  await page.getByRole('tab', { name: 'Tasks', exact: true }).click();
+  await page.getByLabel('Task view', { exact: true }).click();
+  await page.getByRole('option', { name: 'Board' }).click();
+  await page.getByText('Pack', { exact: true }).click();
+  await expect(button(page, 'Apply task')).toBeInViewport({ ratio: 1 });
+  await page.getByLabel('Scheduled', { exact: true }).fill('2028-01-10');
+  await button(page, 'Apply task').click();
+  await expect(page.getByText('Scheduled 2028-01-10')).toBeVisible();
+  await page.getByText('Pack', { exact: true }).click();
+  await button(page, 'Open source').click();
+  await expect(page.getByLabel('Note text', { exact: true })).toHaveValue('# Travel\n- [ ] @scheduled(2028-01-10) Pack');
+  await button(page, 'Close notes').click();
+  await expect(page.locator('.ProseMirror')).toHaveText('Unchanged');
+});

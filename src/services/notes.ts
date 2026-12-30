@@ -55,7 +55,7 @@ export async function dailyNote(now = new Date()) {
   return db.transaction('rw', db.notes, async () => {
     const existing = await db.notes.get(id);
     if (existing) return existing;
-    const note = { id, content: '# ' + day + '\n\n', pinned: false, updatedAt: now.getTime() };
+    const note = { id, content: '# ' + day + '\n\n', pinned: false, updatedAt: Date.now() };
     await db.notes.add(note);
     return note;
   });

@@ -1,0 +1,134 @@
+<template>
+  <div ref="pane" class="col scroll q-pa-md">
+    <div class="text-caption mm-text-2 q-mb-sm">Select a task to change its status or dates. Documents open as unsaved drafts. Quick notes save immediately.</div>
+    <div v-if="error" role="alert" class="text-negative">{{ error }}</div>
+    <div v-if="current" class="q-mb-md">
+      <div class="text-subtitle2" style="overflow-wrap:anywhere">{{ current.plan.title || 'Untitled task' }}</div>
+      <div class="text-caption ellipsis">{{ current.page.name }}</div>
+      <div class="row q-col-gutter-sm">
+        <q-select v-model="draft.column" class="col-12 col-sm" dense label="Task status" :options="columns" />
+        <q-input v-model="draft.scheduled" class="col-6 col-sm" dense stack-label type="date" label="Scheduled" />
+        <q-input v-model="draft.due" class="col-6 col-sm" dense stack-label type="date" label="Due date" />
+      </div>
+      <div class="row items-center justify-end q-mt-sm">
+        <q-btn flat no-caps label="Open source" :disable="working" @click="emit('open', current.page)" />
+        <q-space />
+        <q-btn flat no-caps label="Cancel" :disable="working" @click="current = null" />
+        <q-btn flat no-caps class="mm-accent-text" label="Apply task" :disable="working" @click="apply(current, draft)" />
+      </div>
+      <q-separator class="q-mt-sm" />
+    </div>
+    <div v-if="calendar" class="row q-col-gutter-md">
+      <div class="col-12 col-sm-auto">
+        <q-date v-model="day" minimal flat mask="YYYY-MM-DD" :events="events" no-unset
+          style="max-width:100%;min-width:0" />
+      </div>
+      <div class="col-12 col-sm">
+        <div class="row items-center justify-between">
+          <div class="text-subtitle2">{{ day }}</div>
+          <q-btn flat no-caps class="mm-accent-text" label="Daily note" icon="edit_note" :disable="working" @click="journal" />
+        </div>
+        <p v-if="!agenda.length" class="mm-text-2">No scheduled tasks or deadlines for this day.</p>
+        <q-list separator>
+          <q-item v-for="item in agenda" :key="item.id" clickable :disable="working" @click="edit(item)">
+            <q-item-section>
+              <q-item-label>{{ item.plan.title || 'Untitled task' }}</q-item-label>
+              <q-item-label caption>{{ dates(item.plan) }} · {{ item.page.name }}</q-item-label>
+            </q-item-section>
+          </q-item>
+        </q-list>
+      </div>
+    </div>
+    <div v-else class="row q-col-gutter-md">
+      <section v-for="column in columns" :key="column" class="col-12 col-sm" :aria-label="column"
+        @dragover.prevent @drop.prevent="drop(column)">
+        <div class="text-subtitle2 q-mb-sm">{{ column }} · {{ groups[column].length }}</div>
+        <q-list bordered separator class="rounded-borders" style="min-height:64px">
+          <q-item v-for="item in groups[column].slice(0, limit)" :key="item.id" clickable :disable="working"
+            draggable="true" @dragstart="drag($event, item)" @dragend="dragged = null" @click="edit(item)">
+            <q-item-section>
+              <q-item-label style="overflow-wrap:anywhere">{{ item.plan.title || 'Untitled task' }}</q-item-label>
+              <q-item-label caption class="ellipsis">{{ item.page.name }}</q-item-label>
+              <q-item-label v-if="dates(item.plan)" caption>{{ dates(item.plan) }}</q-item-label>
+            </q-item-section>
+          </q-item>
+        </q-list>
+        <q-btn v-if="groups[column].length > limit" flat no-caps label="Show more" @click="limit += 60" />
+      </section>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, shallowRef } from 'vue';
+import { date } from 'quasar';
+import { useDocumentsStore } from '@/stores/documents';
+import { dailyNote, replaceNoteText } from '@/services/notes';
+import { changeTask, columns, taskPlan, type Plan, type Column } from '@/services/taskBoard';
+import type { Task } from '@/services/markdown';
+import type { Page } from '@/services/knowledge';
+import type { Edit } from '@/services/replacements';
+
+type Card = { page: Page; task: Task; plan: Plan; id: string };
+const props = defineProps<{ tasks: { page: Page; task: Task }[]; calendar: boolean }>();
+const emit = defineEmits<{ open: [page: Page]; refresh: [edits: Edit[]]; journal: [id: string] }>();
+const working = defineModel<boolean>('working', { required: true });
+const docs = useDocumentsStore();
+const pane = ref<HTMLElement>();
+const limit = ref(60);
+const error = ref('');
+const day = ref(date.formatDate(new Date(), 'YYYY-MM-DD'));
+const current = shallowRef<Card | null>(null);
+const draft = ref<Plan>({ column: 'To do', scheduled: '', due: '', title: '' });
+const dragged = shallowRef<Card | null>(null);
+const cards = computed(() => props.tasks.map(({ task, page }) => ({ page, task, plan: taskPlan(task), id: page.id + ':' + task.offset })));
+const groups = computed(() => {
+  const result: Record<Column, Card[]> = { 'To do': [], 'In progress': [], Done: [] };
+  for (const card of cards.value) result[card.plan.column].push(card);
+  return result;
+});
+const events = computed(() => [...new Set(cards.value.flatMap(c => [c.plan.scheduled, c.plan.due]).filter(Boolean).map(s => s.replaceAll('-', '/')))]);
+const agenda = computed(() => cards.value.filter(c => c.plan.scheduled === day.value || c.plan.due === day.value));
+function dates(plan: Plan) {
+  return [plan.scheduled && 'Scheduled ' + plan.scheduled, plan.due && 'Due ' + plan.due].filter(Boolean).join(' · ');
+}
+function edit(card: Card) {
+  if (pane.value) pane.value.scrollTop = 0;
+  current.value = card;
+  draft.value = { ...card.plan };
+  error.value = '';
+}
+function drag(event: DragEvent, card: Card) {
+  dragged.value = card;
+  event.dataTransfer?.setData('text/plain', card.plan.title);
+}
+function drop(column: Column) {
+  const card = dragged.value;
+  dragged.value = null;
+  if (card && card.plan.column !== column) void apply(card, { ...card.plan, column });
+}
+async function apply({ page, task }: Card, plan: Plan) {
+  if (working.value) return;
+  working.value = true;
+  error.value = '';
+  try {
+    const after = changeTask(page.content, task, plan);
+    if (after !== page.content) {
+      const edits = [{ id: page.id, before: page.content, after }];
+      if (page.note) await replaceNoteText(edits);
+      else await docs.stageReplacements(edits);
+      emit('refresh', edits);
+    }
+    current.value = null;
+  } catch (e) { error.value = (e as Error).message; }
+  finally { working.value = false; }
+}
+async function journal() {
+  working.value = true;
+  try {
+    const note = await dailyNote(new Date(day.value + 'T12:00:00'));
+    emit('journal', note.id);
+  } catch (e) { error.value = (e as Error).message; }
+  finally { working.value = false; }
+}
+</script>
