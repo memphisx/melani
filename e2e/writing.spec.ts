@@ -338,8 +338,16 @@ test('footnotes and citations survive rich editing and source reuse', async ({ p
   await page.getByRole('button', { name: /^View:/ }).click();
   await page.getByText('Source', { exact: true }).last().click();
   const source = page.locator('.cm-content');
-  await source.locator('.cm-line').first().click();
-  await page.keyboard.press('Home');
+  const first = source.locator('.cm-line').first();
+  await first.click({ position: { x: 1, y: 6 } });
+  await expect.poll(() => first.evaluate(line => {
+    const selection = window.getSelection();
+    if (!selection?.focusNode || !line.contains(selection.focusNode)) return -1;
+    const range = document.createRange();
+    range.selectNodeContents(line);
+    range.setEnd(selection.focusNode, selection.focusOffset);
+    return range.toString().length;
+  })).toBe(0);
   await open();
   await page.getByText('New footnote', { exact: true }).click();
   await page.getByRole('option', { name: /cite-1/ }).click();
