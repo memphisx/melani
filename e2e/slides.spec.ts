@@ -187,6 +187,7 @@ test('creating a reusable slide template leaves notes and other slides behind', 
 
 test('compact design menu adds a process slide and reorders without dragging', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
+  await expect(page.locator('.mm-bottombar')).toBeVisible();
   await action(page, 'New presentation');
   await button(page, 'Slide design').click();
   await page.getByText('Add from template', { exact: true }).click();

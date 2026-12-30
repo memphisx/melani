@@ -58,6 +58,14 @@ jobs:
       - run: xvfb-run -a npm run test:editor
       - name: Check editing and Office workflows in Firefox and WebKit
         run: xvfb-run -a npx playwright test -c playwright.compat.config.ts
+      - name: Retain failed Playwright error contexts
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-errors
+          path: test-results/**/error-context.md
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Check LibreOffice rendering and slide privacy
         run: |
           sudo apt-get update

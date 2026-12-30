@@ -90,10 +90,10 @@ async function apply() {
     }
     await host.call('fs:renameFiles', { moves: reviewed });
     for (const move of reviewed) docs.renamed(move.from, move.to);
-    shown.value = false;
     try { await renamePaths(reviewed); }
     catch (e) { Notify.create({ type: 'negative', message: 'Files renamed but local history could not be moved. ' + String(e) }); }
     ws.treeRev++;
+    shown.value = false;
   } catch (e) { error.value = String(e); }
   finally { busy.value = false; }
 }

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { strFromU8, unzipSync } from 'fflate';
 import { test, expect } from '@playwright/test';
 import { _electron } from 'playwright';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -159,13 +159,17 @@ test('desktop prints one audience page per slide', async () => {
   }
 });
 
+// Keep Electron's continuously changing profile outside watched test projects.
+// Otherwise profile writes refresh the tree and invalidate open menu targets.
 test('workspace finds unopened project files and prefers pending edits over disk content', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'mm-search-'));
+  const root = await mkdtemp(join(tmpdir(), 'mm-search-'));
+  const dir = join(root, 'project');
+  await mkdir(dir);
   const path = join(dir, 'coast.md');
   await writeFile(path, 'Estuary #shore');
   await writeFile(join(dir, 'private.md'), 'Estuary #shore');
   const app = await _electron.launch({
-    args: ['--user-data-dir=' + join(dir, 'profile'), resolve('dist/electron/UnPackaged')],
+    args: ['--user-data-dir=' + join(root, 'profile'), resolve('dist/electron/UnPackaged')],
   });
   try {
     await app.evaluate(({ dialog }, folder) => {
@@ -202,17 +206,19 @@ test('workspace finds unopened project files and prefers pending edits over disk
     expect(await readFile(path, 'utf8')).toBe('Estuary #shore');
   } finally {
     await app.close();
-    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+    await rm(root, { recursive: true, force: true, maxRetries: 3 });
   }
 });
 
 test('Electron previews a coordinated rename and remembers an explicit note parent', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'mm-rename-'));
+  const root = await mkdtemp(join(tmpdir(), 'mm-rename-'));
+  const dir = join(root, 'project');
+  await mkdir(dir);
   for (const name of ['book.md', 'book.review.md', 'book.review.a.md', 'taken.review.md']) {
     await writeFile(join(dir, name), 'Content of ' + name);
   }
   const app = await _electron.launch({
-    args: ['--user-data-dir=' + join(dir, 'profile'), resolve('dist/electron/UnPackaged')],
+    args: ['--user-data-dir=' + join(root, 'profile'), resolve('dist/electron/UnPackaged')],
   });
   try {
     await app.evaluate(({ dialog }, folder) => {
@@ -231,7 +237,10 @@ test('Electron previews a coordinated rename and remembers an explicit note pare
     await button('Related notes').click();
     await page.getByText('Automatic · book.review.md', { exact: true }).click();
     await page.locator('.q-menu').getByText('book.md', { exact: true }).click();
+    const parent = page.getByRole('region', { name: 'Related notes' }).locator('.q-select');
+    await expect(parent.getByText('book.md', { exact: true })).toBeVisible();
     await button('Close related notes').click();
+    await expect(parent).toBeHidden();
     await file('book.md').click({ button: 'right' });
     await page.getByRole('menuitem', { name: 'Rename…' }).click();
     const input = page.getByLabel('File name', { exact: true });
@@ -243,20 +252,23 @@ test('Electron previews a coordinated rename and remembers an explicit note pare
     await input.fill('guide.md');
     await expect(page.getByText('book.review.a.md → guide.review.a.md')).toBeVisible();
     await button('Rename').click();
+    await expect(input).toBeHidden();
     await expect(file('guide.review.a.md')).toBeVisible();
     await expect(page.locator('.mm-doctab__label')).toContainText('guide.review.a.md');
     await button('Related notes').click();
-    await expect(page.locator('.q-select')).toContainText('guide.md');
+    await expect(parent.getByText('guide.md', { exact: true })).toBeVisible();
     expect(await readFile(join(dir, 'guide.review.a.md'), 'utf8')).toBe('Content of book.review.a.md');
     expect(await readFile(join(dir, 'taken.review.md'), 'utf8')).toBe('Content of taken.review.md');
   } finally {
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true });
   }
 });
 
 test('desktop Git history compares a commit without replacing the working file', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'melani-commits-'));
+  const root = await mkdtemp(join(tmpdir(), 'melani-commits-'));
+  const dir = join(root, 'project');
+  await mkdir(dir);
   const path = join(dir, 'report.md');
   const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.org',
     '-c', 'commit.gpgSign=false', ...args], { cwd: dir });
@@ -265,7 +277,7 @@ test('desktop Git history compares a commit without replacing the working file',
   git('add', 'report.md');
   git('commit', '-qm', 'Original report');
   await writeFile(path, 'Working revision');
-  const app = await _electron.launch({ args: ['--user-data-dir=' + join(dir, 'profile'), resolve('dist/electron/UnPackaged')] });
+  const app = await _electron.launch({ args: ['--user-data-dir=' + join(root, 'profile'), resolve('dist/electron/UnPackaged')] });
   try {
     await app.evaluate(({ dialog }, file) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
@@ -289,6 +301,6 @@ test('desktop Git history compares a commit without replacing the working file',
     expect(await readFile(path, 'utf8')).toBe('Working revision');
   } finally {
     await app.close();
-    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+    await rm(root, { recursive: true, force: true, maxRetries: 3 });
   }
 });
