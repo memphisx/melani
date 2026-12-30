@@ -72,7 +72,9 @@ The Android APK already bundles the editor and needs no offline setup.
 
 ## PDF and scan reader
 
-Press **F1 → PDF and scan reader**. Choose a PDF, PNG, JPEG or WebP up to 32 MiB. Use the page controls and zoom to read beside your draft. PDF.js extracts available page text. For scans, choose **Recognise English text** to run Tesseract locally on the current page. Review the result and choose **Open text as new draft** before switching pages. Recognition replaces the text box, and layout, columns and handwriting may need correction.
+Press **F1 → PDF and scan reader**. Choose a PDF, PNG, JPEG or WebP up to 32 MiB. Use the page controls and zoom to read beside your draft. PDF.js extracts available page text. For scans, choose **Recognise English text** to run Tesseract locally on the current page. Recognition replaces the text box. Review the result for layout, columns and handwriting.
+
+Enter a page number and press Enter to jump. With the preview focused, use Page Up and Page Down to move between pages or Home and End to reach the first and last pages. Choose **Open text as new draft** for one page. For several pages, check **Include page in draft** on each one, then **Open selected pages**. Melani keeps your corrections when switching pages and combines selected text in page order with page breaks. Open a draft before closing the reader or changing files to keep your edits.
 
 **Page note** saves automatically on this device. Reopening the same bytes under a new filename retrieves the notes. Editing the PDF creates a different identity. Clear a note by deleting its text. **All notes as Markdown** creates a draft ordered by page. Save this draft for backup. Page notes are separate from library archives. Melani leaves the source file unchanged.
 
@@ -589,8 +591,7 @@ numbered across the book. Use unique reference-style link definitions.
 Open **Command palette** from the toolbar or press F1 or Shift+Ctrl+P
 (Shift+Command+P on macOS). Search, move with arrows and press Enter.
 Select the keyboard icon, choose an available command and press Ctrl or
-Command with a letter, number or comma, optionally adding Shift. Reset a
-binding with its reset icon. Assignments stay local. System and browser
+Command with a letter, number or comma, optionally adding Shift. Tab cancels recording and moves focus. Select a customised command with the arrow keys and use **Reset** to restore its default. Assignments stay local. System and browser
 shortcuts may take priority.
 
 ### Extensions
@@ -599,7 +600,7 @@ Choose **F1 → Manage extensions** to download an example, inspect templates an
 
 ## Document review
 
-Use F1 → Review to track net Markdown edits against a local accepted baseline. Saving writes the working text including pending edits. Accept updates the baseline and reject edits the working draft. Select text for threaded comments, replies and resolution. Exchange opens a review JSON file as a separate draft. Packages contain both texts and discussions, including resolved comments. Save new drafts before closing.
+Use F1 → Review to track net Markdown edits against a local accepted baseline. Saving writes the working text including pending edits. Accept updates the baseline and reject edits the working draft. Use **Previous changes** and **Next changes** to review edits in groups of 100. Select text for threaded comments, replies and resolution. Exchange opens a review JSON file as a separate draft. Packages contain both texts and discussions, including resolved comments. Save new drafts before closing.
 
 ### Compare and merge
 

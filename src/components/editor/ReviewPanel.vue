@@ -2,7 +2,7 @@
   <section class="column no-wrap fit" aria-label="Document review">
     <q-toolbar>
       <q-toolbar-title>Review</q-toolbar-title>
-      <q-btn round flat dense icon="close" aria-label="Close review" @click="emit('close')" />
+      <q-btn autofocus round flat dense icon="close" aria-label="Close review" @click="emit('close')" />
     </q-toolbar>
     <q-tabs v-model="tab" dense no-caps align="left" active-class="mm-active">
       <q-tab v-for="t in ['Changes','Comments','Exchange']" :key="t" :name="t" :label="t" />
@@ -15,8 +15,13 @@
           @update:model-value="v => persist({ baseline: v ? doc!.content : null })" />
         <div v-if="review.baseline === null" class="text-caption mm-text-2">Start tracking before editing. Changes are compared with the accepted text.</div>
         <template v-else>
-          <div class="text-caption">{{ diff.length }} pending changes · Saving writes the current draft.</div>
-          <div v-for="(change,i) in diff.slice(0,100)" :key="i" class="q-py-sm">
+          <div class="text-caption" role="status">{{ diff.length }} pending {{ diff.length === 1 ? 'change' : 'changes' }} · Saving writes the current draft.</div>
+          <div v-if="diff.length > batch" class="row items-center justify-between">
+            <q-btn dense round flat icon="chevron_left" aria-label="Previous changes" :disable="offset === 0 || busy" @click="offset -= batch" />
+            <span class="text-caption" aria-live="polite">{{ offset+1 }}–{{ Math.min(offset+batch,diff.length) }} of {{ diff.length }}</span>
+            <q-btn dense round flat icon="chevron_right" aria-label="Next changes" :disable="offset+batch >= diff.length || busy" @click="offset += batch" />
+          </div>
+          <div v-for="(change,i) in diff.slice(offset,offset+batch)" :key="i" class="q-py-sm" role="group" :aria-label="'Change '+(offset+i+1)+' of '+diff.length">
             <div class="text-caption">Line {{ doc.content.slice(0,change.newStart).split('\n').length }}</div>
             <div style="white-space:pre-wrap;overflow-wrap:anywhere"><del v-if="change.removed" class="text-negative">{{ change.removed }}</del><ins v-if="change.added" class="mm-accent-text">{{ change.added }}</ins></div>
             <q-btn flat dense no-caps label="Accept" :disable="busy" @click="persist({ baseline: decide(review.baseline!, change, true) })" />
@@ -65,7 +70,13 @@ const tab = ref('Changes'), message = ref(''), busy = ref(false);
 const replies = ref<Record<string,string>>({});
 const file = ref<File | null>(null);
 const diff = computed(() => review.value?.baseline != null && doc.value ? changes(review.value.baseline, doc.value.content) : []);
+const batch = 100;
+const offset = ref(0);
+watch(() => diff.value.length, length => {
+  offset.value = Math.min(offset.value, Math.floor(Math.max(0,length-1)/batch)*batch);
+});
 watch(() => docs.activeId, async id => {
+  offset.value = 0;
   review.value = undefined;
   message.value = '';
   replies.value = {};
