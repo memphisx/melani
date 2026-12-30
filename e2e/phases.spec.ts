@@ -161,3 +161,13 @@ test('mixed language spelling uses local Greek suggestions',async ({page}) => {
   await button(page,'καλημέρα').click();
   await expect(page.locator('.ProseMirror')).toContainText('Hello καλημέρα');
 });
+
+test('Word embeds typeset formulas and diagrams without changing Markdown',async ({page}) => {
+  await start(page,'Energy $x^2$\n\n```mermaid\ngraph LR\nA-->B\n```');
+  const ready = page.waitForEvent('download');
+  await button(page,'Export…').click();
+  await page.getByRole('menuitem',{name:'Word document (.docx)'}).click();
+  const doc = unzipSync(await readFile(await (await ready).path()));
+  expect(Object.keys(doc).filter(f => f.startsWith('word/media/') && f.endsWith('.png'))).toHaveLength(2);
+  await expect(page.locator('.ProseMirror')).toContainText('$x^2$');
+});

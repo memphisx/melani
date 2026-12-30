@@ -292,11 +292,16 @@ async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slide
   const dir = d.path ? d.path.slice(0, d.path.length - d.name.length) : ws.root ? ws.root + '/' : '';
   const ext = kind === 'slidesPdf' ? 'pdf' : kind;
   const NAMES = { epub: 'EPUB book', pptx: 'PowerPoint', docx: 'Word document', pdf: 'PDF document', odt: 'OpenDocument Text', html: 'Web page' };
-  const content = d.content;
+  let content = d.content;
   const paperSize = project?.book.paper ?? settings.s.paperSize;
   const pageLayout = settings.s.pageLayout;
   const style = project?.book.style ?? (settings.s.customStyle ? { ...settings.s.documentStyle } : undefined);
   try {
+    if (kind !== 'slidesPdf' && kind !== 'pptx' && /[$]|(?:```|~~~) *(?:mermaid|latex|math)/i.test(content)) {
+      const rendered = await (await import('@/services/publishVisuals')).publishVisuals(content);
+      content = rendered.content;
+      if (rendered.skipped) $q.notify({type:'warning',message:'Source kept for '+rendered.skipped+' previews that could not be rendered.'});
+    }
     const render = () => kind === 'slidesPdf' ? slidePages(slidesFromMarkdown(content))
       : toHtml(content, base, paperSize, pageLayout === 'full', style);
     if (browserMode && ext === 'pdf') {
