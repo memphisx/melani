@@ -52,3 +52,57 @@ test('Electron opens a real file, saves edits and protects a later external revi
     await rm(dir, { recursive: true, force: true, maxRetries: 3 });
   }
 });
+
+
+test('assistant note preview is opt-in and can be cancelled without sending', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'mm-preview-'));
+  const path = join(dir, 'story.md');
+  await writeFile(path, 'Draft');
+  await writeFile(join(dir, 'story.sources.md'), 'Selected source');
+  await writeFile(join(dir, 'story.private.md'), 'Excluded source');
+  const app = await _electron.launch({
+    args: ['--user-data-dir=' + join(dir, 'profile'), resolve('dist/electron/UnPackaged')],
+  });
+  try {
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
+      dialog.showMessageBoxSync = () => 1;
+    }, path);
+    const page = await app.firstWindow();
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await button('Continue').click();
+    await button('Continue').click();
+    await button('Start writing').click();
+    await button('Open file').waitFor();
+    await page.evaluate(() => {
+      const key = 'mm.settings.v2';
+      const stored = localStorage.getItem(key)!;
+      const prefix = stored.slice(0, stored.indexOf('{'));
+      localStorage.setItem(key, prefix + JSON.stringify({
+        onboarded: true, aiEnabled: true, enabledTypes: ['ollama'],
+        agents: [{ id: 'test', name: 'Test', enabled: true, type: 'ollama', url: '' }],
+        projectAgents: { __loose__: { allowed: ['test'], defaultId: 'test' } },
+      }));
+    });
+    await page.reload();
+    await button('Open file').click();
+    await expect(page.locator('.ProseMirror')).toContainText('Draft');
+    await button('Assistant').click();
+    const message = page.getByPlaceholder(/Ask the assistant/);
+    await message.fill('Review');
+    await button('Send with notes…').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('story.private.md')).toBeVisible();
+    await expect(button('Send with selected notes')).toBeDisabled();
+    await dialog.getByRole('checkbox', { name: 'story.sources.md' }).click();
+    await expect(dialog.locator('pre')).toContainText('Selected source');
+    await expect(dialog.locator('pre')).not.toContainText('Excluded source');
+    await dialog.getByRole('checkbox', { name: 'story.sources.md' }).click();
+    await expect(dialog.locator('pre')).toHaveCount(0);
+    await button('Cancel').click();
+    await expect(message).toHaveValue('Review');
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+});

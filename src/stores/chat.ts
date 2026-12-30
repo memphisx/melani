@@ -4,6 +4,7 @@ import type { AgentProvider, ChatEvent } from '@/services/agents/types';
 import { typeInfo } from '@/services/agents/types';
 import { createProvider } from '@/services/agents/registry';
 import { askConnect, confirmSwitch } from '@/services/agents/guard';
+import { withNoteContext, type NoteExcerpt } from '@/services/related';
 import { SYSTEM_PROMPT } from '@/services/agents/prompts';
 import { useWorkspaceStore } from './workspace';
 import { useDocumentsStore } from './documents';
@@ -94,10 +95,13 @@ export const useChatStore = defineStore('chat', () => {
     return d ? `\n\nThe active document is "${d.name}" (id: ${d.id}).` : '';
   }
 
-  async function send(text: string) {
+  async function send(text: string, notes: NoteExcerpt[] = []) {
     if (busy.value || !text.trim()) return;
+    const recipient = agentId.value;
+    const document = useDocumentsStore().activeId;
     const id = await ensureAgent();
-    if (!id) return;
+    if (!id || busy.value) return;
+    if (notes.length && (id !== recipient || agentId.value !== id || useDocumentsStore().activeId !== document)) return;
     const profile = settings.agent(id)!;
     const p = provider(id);
     const history = messages.value
@@ -135,7 +139,8 @@ export const useChatStore = defineStore('chat', () => {
     };
 
     try {
-      await p.send(text, { cwd: project.value, history, systemPrompt: SYSTEM_PROMPT + contextNote() }, onEvent);
+      // Keep attachments out of replayed conversation history.
+      await p.send(withNoteContext(text, notes), { cwd: project.value, history, systemPrompt: SYSTEM_PROMPT + contextNote() }, onEvent);
     } catch (e) {
       reply.error = (e as Error).message;
     } finally {

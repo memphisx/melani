@@ -58,6 +58,17 @@ changes outside a watched project. Renaming or deleting a file leaves siblings a
 Browser and Android notes belong to the saved library copy. Separate imports
 with matching filenames stay independent. Use library backup to transfer the whole group.
 
+### Sharing notes with an assistant
+
+On desktop, connect an assistant and type a message. Choose **Send with notes…**
+to select individual related files. Review the message and note text, including
+any unsaved edits, before choosing **Send with selected notes**. Cancel to keep
+your draft. Pressing Enter in ordinary chat sends the message without attachments.
+
+Melani leaves attached note bodies out of replayed chat history. Providers may
+retain session context and replies may quote your notes. This control governs
+attachments only. It does not restrict an agent’s existing file or tool access.
+
 ## Library backup and restore
 
 In the browser or Android library, choose **Back up library** after saving your

@@ -90,6 +90,7 @@
 
         <q-separator />
         <div class="q-pa-sm">
+          <NoteContext :message="draft" @send="notes => send(draft, notes)" />
           <q-input
             v-model="draft" outlined dense autogrow type="textarea" placeholder="Ask the assistant…  (Enter to send)"
             input-style="max-height: 160px" :disable="chat.busy"
@@ -111,6 +112,8 @@
 </template>
 
 <script setup lang="ts">
+import NoteContext from './NoteContext.vue';
+import type { NoteExcerpt } from '@/services/related';
 import { computed, nextTick, ref, watch } from 'vue';
 import type { QScrollArea } from 'quasar';
 import { useChatStore, type Block, type ChatMessage } from '@/stores/chat';
@@ -131,11 +134,11 @@ const scroll = ref<QScrollArea>();
 
 const suggestions = ['Summarise this document', 'Fix spelling and grammar', 'Suggest a better structure'];
 
-function send(text: string) {
+function send(text: string, notes: NoteExcerpt[] = []) {
   if (!text.trim()) return;
   draft.value = '';
   tab.value = 'chat';
-  void chat.send(text);
+  void chat.send(text, notes);
 }
 
 const textOf = (m: ChatMessage) => m.blocks.map((b) => (b.kind === 'text' ? b.text : '')).join('');
