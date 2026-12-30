@@ -1,4 +1,4 @@
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -14,12 +14,14 @@ export default defineConfig(() => ({
     extendViteConf(config) {
       config.plugins ??= [];
       config.plugins.push({
-        name: 'melani-offline-english',
+        name: 'melani-offline-languages',
         apply: 'build',
         buildStart() {
           // A .gz URL can be decoded by HTTP servers before the offline integrity check.
-          this.emitFile({ type:'asset', fileName:'assets/eng.traineddata',
-            source:gunzipSync(readFileSync('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz')) });
+          this.emitFile({ type:'asset', fileName:'assets/greek.bin',
+            source:gzipSync(readFileSync('node_modules/dictionary-el/index.dic')) });
+          for (const lang of ['eng','ell']) this.emitFile({ type:'asset', fileName:'assets/'+lang+'.traineddata',
+            source:gunzipSync(readFileSync('node_modules/@tesseract.js-data/'+lang+'/4.0.0_best_int/'+lang+'.traineddata.gz')) });
         },
       });
     },

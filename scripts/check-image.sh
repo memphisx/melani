@@ -43,6 +43,8 @@ done
 verify_file LICENSE.txt LICENSE
 verify_file source.zip dist/spa/source.zip
 verify_file assets/eng.traineddata dist/spa/assets/eng.traineddata
+verify_file assets/ell.traineddata dist/spa/assets/ell.traineddata
+verify_file assets/greek.bin dist/spa/assets/greek.bin
 asset=$(grep -Eo '/assets/[^"]+\.js' dist/spa/index.html | head -1)
 test -n "$asset"
 verify_file "${asset#/}" "dist/spa$asset"
