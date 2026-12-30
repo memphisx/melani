@@ -48,3 +48,16 @@ test('palette records and runs a custom shortcut', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+Shift+J');
   await expect(page.getByLabel('Search workspace')).toBeVisible();
 });
+
+test('review accepts a baseline and rejects an edit', async ({ page }) => {
+  await start(page);
+  await command(page,'Review');
+  await page.getByText('Track changes',{exact:true}).click();
+  await expect(page.getByText(/0 pending changes/)).toBeVisible();
+  await page.locator('.ProseMirror p').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' extra');
+  await button(page,'Reject').click();
+  await expect(page.locator('.ProseMirror')).not.toContainText('extra');
+  await page.keyboard.press('End');
+});

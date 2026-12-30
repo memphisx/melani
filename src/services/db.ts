@@ -1,3 +1,4 @@
+import type { Review } from './review';
 import Dexie, { type Table } from 'dexie';
 
 export type VersionSource = 'user' | 'agent' | 'external' | 'restore' | 'open';
@@ -74,6 +75,7 @@ class MMDatabase extends Dexie {
   library!: Table<LibraryEntry, string>;
   files!: Table<FileRecord, number>;
   versions!: Table<VersionRecord, number>;
+  reviews!: Table<Review, string>;
   annotations!: Table<AnnotationRecord, string>;
 
   constructor() {
@@ -86,6 +88,7 @@ class MMDatabase extends Dexie {
     this.version(2).stores({ drafts: "key, updatedAt", library: "path, updatedAt" });
     this.version(3).stores({ notes: 'id, updatedAt' });
     this.version(4).stores({ noteParents: 'path' });
+    this.version(5).stores({ reviews: 'path' });
   }
 }
 

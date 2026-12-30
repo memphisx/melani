@@ -146,12 +146,22 @@ const split = ref(50);
 const annos = useAnnotationsStore();
 const chat = useChatStore();
 
-const sourceMarks = computed(() =>
-  !settings.s.aiEnabled ? [] : annos.open.flatMap((a) => (a.range ? [{ id: a.id, ...a.range, focused: a.id === annos.focusedId }] : [])),
-);
-const wysiwygMarks = computed(() =>
-  !settings.s.aiEnabled ? [] : annos.open.map((a) => ({ id: a.id, text: a.exact, focused: a.id === annos.focusedId })),
-);
+import { resolveQuote } from '@/services/anchor';
+const sourceMarks = computed(() => [
+  ...ui.reviewThreads.flatMap(t => {
+    const text = docs.active?.content ?? '';
+    const range = resolveQuote(text, t);
+    const offset = (n: number) => text.slice(0,n).replaceAll('\r\n','\n').length;
+    return range ? [{ id: t.id, start: offset(range.start), end: offset(range.end), focused: false }] : [];
+  }),
+  ...(
+  !settings.s.aiEnabled ? [] : annos.open.flatMap((a) => (a.range ? [{ id: a.id, ...a.range, focused: a.id === annos.focusedId }] : []))),
+]);
+const wysiwygMarks = computed(() => [
+  ...ui.reviewThreads.map(t => ({ id: t.id, text: t.exact, focused: false })),
+  ...(
+  !settings.s.aiEnabled ? [] : annos.open.map((a) => ({ id: a.id, text: a.exact, focused: a.id === annos.focusedId }))),
+]);
 
 function addNote() {
   const sel = ui.activeEditor?.getSelection();

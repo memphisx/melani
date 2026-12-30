@@ -111,7 +111,12 @@ export async function renamePaths(moves: { from: string; to: string }[]) {
     const move = moves.find(({ from }) => p === from || p.startsWith(from + '/') || p.startsWith(from + '\\'));
     return move ? move.to + p.slice(move.from.length) : null;
   };
-  await db.transaction('rw', db.files, db.annotations, db.noteParents, async () => {
+  await db.transaction('rw', db.files, db.annotations, db.noteParents, db.reviews, async () => {
+    for (const review of await db.reviews.filter(r => moved(r.path) !== null).toArray()) {
+      const path = moved(review.path)!;
+      await db.reviews.delete(review.path);
+      await db.reviews.add({ ...review, path });
+    }
     const choices = await db.noteParents.toArray();
     for (const choice of choices) {
       const path = moved(choice.path);

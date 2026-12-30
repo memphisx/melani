@@ -149,8 +149,14 @@ export const useDocumentsStore = defineStore('documents', () => {
         // Move annotations only after a successful write, before the active document reloads them.
         try {
           await db.annotations.where('path').equals(id).modify({ path });
+          await db.transaction('rw', db.reviews, async () => {
+            const review = await db.reviews.get(id);
+            if (!review) return;
+            await db.reviews.add({ ...review, path });
+            await db.reviews.delete(id);
+          });
         } catch {
-          Notify.create({ type: 'warning', message: 'File saved, but annotations could not be moved to the new file.' });
+          Notify.create({ type: 'warning', message: 'File saved, but review data or annotations could not be moved to the new file.' });
         }
         d.path = d.id = path;
         d.name = basename(path);

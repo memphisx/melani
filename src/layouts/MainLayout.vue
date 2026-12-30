@@ -18,9 +18,10 @@
       <OpenEditors v-else />
     </q-drawer>
 
-    <q-drawer v-if="!ui.focusMode && (aiOn || related)" v-model="drawerOpen" side="right" bordered :width="Math.min(380, $q.screen.width)" :breakpoint="900" class="mm-side">
-      <RelatedNotes v-if="related && parent" :key="parent" :parent="parent" @close="related = false" />
-      <div v-if="aiOn" v-show="!related" class="fit"><slot name="chat"><ChatPanel /></slot></div>
+    <q-drawer v-if="!ui.focusMode && (aiOn || related || reviewOpen)" v-model="drawerOpen" side="right" bordered :width="Math.min(380, $q.screen.width)" :breakpoint="900" class="mm-side">
+      <ReviewPanel v-if="reviewOpen" @close="reviewOpen = false" />
+      <RelatedNotes v-else-if="related && parent" :key="parent" :parent="parent" @close="related = false" />
+      <div v-if="aiOn" v-show="!related && !reviewOpen" class="fit"><slot name="chat"><ChatPanel /></slot></div>
     </q-drawer>
 
     <!-- Narrow window: the phone pattern, actions in the N9 bottom toolbar. Wide: a quiet status line. -->
@@ -70,6 +71,7 @@ import { writingStats } from '@/services/writing';
 import { pickOffice } from '@/composables/office';
 import { db } from '@/services/db';
 import { browserMode } from '@/boot/host';
+import ReviewPanel from '@/components/editor/ReviewPanel.vue';
 import RelatedNotes from '@/components/editor/RelatedNotes.vue';
 import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue';
 import { useQuasar } from 'quasar';
@@ -136,6 +138,8 @@ const views: WinView[] = [
 ];
 
 const parent = computed(() => docs.active?.path && /\.md$/i.test(docs.active.path) ? docs.active.path : null);
+const reviewOpen = ref(false);
+watch(() => docs.activeId, id => { if (!id) reviewOpen.value = false; });
 const related = ref(false);
 const knowledgeOpen = ref(false);
 const noteId = ref('');
@@ -155,16 +159,18 @@ function present() {
   slidesOpen.value = true;
 }
 watch(parent, p => { if (!p) related.value = false; });
-watch(() => ui.rightOpen, open => { if (open) related.value = false; });
+watch(() => ui.rightOpen, open => { if (open) related.value = reviewOpen.value = false; });
 const drawerOpen = computed({
-  get: () => related.value || ui.rightOpen,
+  get: () => reviewOpen.value || related.value || ui.rightOpen,
   set: open => {
-    if (related.value) related.value = open;
+    if (reviewOpen.value) reviewOpen.value = open;
+    else if (related.value) related.value = open;
     else ui.rightOpen = open;
   },
 });
 
 function toggleRelated() {
+  reviewOpen.value = false;
   ui.rightOpen = false;
   related.value = !related.value;
 }
@@ -195,6 +201,8 @@ const rawActions = computed<WinAction[]>(() => ui.focusMode ? [
   { id: 'workspace', icon: 'hub', label: 'Workspace', run: () => (knowledgeOpen.value = true) },
   { id: 'presentation', icon: 'slideshow', label: docs.active ? 'Presentation' : 'New presentation', run: present },
   ...(browserMode ? [] : [{ id: 'trash', icon: 'restore_from_trash', label: 'Recover deleted files', run: () => (ui.trashOpen = true) }]),
+  ...(docs.active ? [{ id: 'review', icon: 'rate_review', label: 'Review', active: reviewOpen.value,
+    run: () => { related.value = ui.rightOpen = false; reviewOpen.value = !reviewOpen.value; } }] : []),
   { id: 'commands', icon: 'keyboard', label: 'Command palette', shortcut: '⇧⌘P', run: () => (palette.value = true) },
   { id: 'theme', icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', label: $q.dark.isActive ? 'Light theme' : 'Dark theme', run: toggleDark },
   { id: 'settings', icon: 'settings', label: 'Settings', shortcut: '⌘,', run: () => (ui.settingsOpen = true) },

@@ -22,6 +22,7 @@ export const useUiStore = defineStore('ui', () => {
   const rightOpen = ref(false);
   const cursor = ref({ line: 1, col: 1 });
   /** the editor that currently accepts formatting commands */
+  const reviewThreads = shallowRef<import("@/services/review").Thread[]>([]);
   const activeEditor = shallowRef<EditorHandle | null>(null);
   const destination = shallowRef<{ id: string; range: Destination }>();
   const linkedNote = shallowRef<{ id: string; offset: number }>();
@@ -54,5 +55,5 @@ export const useUiStore = defineStore('ui', () => {
   }
   /** set by the editor page */
   const addNote = shallowRef<() => void>(() => undefined);
-  return { destination, linkedNote, wikiRevision, writingOpen, focusMode, settingsPage, sidePane, addNote, pickerOpen, contextMenu, showContextMenu, leftOpen, rightOpen, cursor, activeEditor, historyOpen, libraryOpen, trashOpen, settingsOpen, quickOpen, wizardOpen };
+  return { reviewThreads, destination, linkedNote, wikiRevision, writingOpen, focusMode, settingsPage, sidePane, addNote, pickerOpen, contextMenu, showContextMenu, leftOpen, rightOpen, cursor, activeEditor, historyOpen, libraryOpen, trashOpen, settingsOpen, quickOpen, wizardOpen };
 });
