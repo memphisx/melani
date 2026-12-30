@@ -115,3 +115,33 @@ test('assistant note preview is opt-in and can be cancelled without sending', as
     await rm(dir, { recursive: true, force: true, maxRetries: 3 });
   }
 });
+
+test('desktop prints one audience page per slide', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'melani-deck-'));
+  const pdf = join(dir, 'Deck.pdf');
+  const app = await _electron.launch({
+    args: ['--user-data-dir=' + join(dir, 'profile'), resolve('dist/electron/UnPackaged')],
+  });
+  try {
+    await app.evaluate(({ dialog }, path) => {
+      dialog.showSaveDialog = async () => ({ canceled: false, filePath: path });
+      dialog.showMessageBoxSync = () => 1;
+    }, pdf);
+    const page = await app.firstWindow();
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await button('Continue').click();
+    await button('Continue').click();
+    await button('Start writing').click();
+    await button('New presentation').click();
+    await page.getByLabel('Presentation Markdown').fill('# Opening\n\n<!-- notes -->\n\nPrivate\n\n---\n\n# Closing');
+    await button('Export slides').click();
+    await page.getByText('Slide PDF (.pdf)', { exact: true }).click();
+    await expect(page.getByText('Exported Deck.pdf')).toBeVisible();
+    const data = (await readFile(pdf)).toString('latin1');
+    expect(data).toMatch(/^%PDF-/);
+    expect(data.match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
+  } finally {
+    await app.close();
+    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+});

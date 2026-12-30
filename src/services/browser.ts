@@ -25,7 +25,8 @@ export function download(name: string, content: string | Uint8Array) {
     android.save(baseName(name), chunks.join(''));
     return;
   }
-  const type = /\.docx$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  const type = /\.pptx$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+    : /\.docx$/i.test(name) ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
     : /\.odt$/i.test(name) ? 'application/vnd.oasis.opendocument.text' : '';
   const url = URL.createObjectURL(new Blob([typeof content === 'string' ? content : new Uint8Array(content)], { type }));
   const link = document.createElement('a');
@@ -41,7 +42,7 @@ export async function importFile(file: File) {
     return importOffice(file);
   }
   if (!/\.(md|mdx|markdown|txt)$/i.test(file.name)) {
-    Notify.create({ type: 'warning', message: 'Choose a Markdown, text, DOCX or ODT file.' });
+    Notify.create({ type: 'warning', message: 'Choose a Markdown, text, DOCX, ODT or PPTX file.' });
     return null;
   }
   try {
@@ -58,7 +59,7 @@ function pickFile() {
   return new Promise<string | null>((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.md,.mdx,.markdown,.txt,.docx,.odt';
+    input.accept = '.md,.mdx,.markdown,.txt,.docx,.odt,.pptx';
     input.onchange = () => resolve(input.files?.[0] ? importFile(input.files[0]) : null);
     input.oncancel = () => resolve(null);
     input.click();

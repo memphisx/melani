@@ -71,13 +71,12 @@ recovery available without Git.
 
 ## v0.6 · Presentations and distribution
 
-- Start with Markdown slide decks, slide preview, presenter mode and speaker
-  notes. Define a slide separator only in presentation mode so ordinary
-  Markdown horizontal rules keep their meaning.
-- Export PPTX and PDF slides. Import local PPTX as an editable Markdown copy
-  with the same source protection as documents. Start with titles, text,
-  images and speaker notes. Flag unsupported layouts, animations and embedded
-  objects. Exclude private research and speaker notes from audience PDFs.
+Markdown decks now support live preview, presenter mode, speaker notes and
+local PPTX import into independent copies. PowerPoint export includes notes
+only on request. Slide PDFs omit notes and use desktop export or browser print.
+
+- Verify exported slides in PowerPoint and LibreOffice, including image
+  placement, long titles and speaker notes.
 - Pursue desktop code signing, notarisation and verified updates.
 
 ## v0.7 · KlainMainLang prototype

@@ -43,6 +43,7 @@
       <router-view />
     </q-page-container>
 
+    <Presentation v-model="slidesOpen" @export="exportDoc" />
     <NotesWorkspace v-model="notesOpen" />
     <LibraryDialog v-model="ui.libraryOpen" />
     <HistoryDialog v-model="ui.historyOpen" />
@@ -55,7 +56,7 @@
     <div v-if="dragging" class="mm-dropzone" aria-hidden="true">
       <div class="mm-dropzone__card">
         <q-icon name="file_download" size="28px" />
-        <span>{{ browserMode ? 'Import Markdown, text, DOCX or ODT files' : 'Markdown opens in a tab · Word and ODT open a preview · other files are linked' }}</span>
+        <span>{{ browserMode ? 'Import Markdown, text, DOCX, ODT or PPTX files' : 'Markdown opens in a tab · Office files open a preview · other files are linked' }}</span>
       </div>
     </div>
   </q-layout>
@@ -78,6 +79,8 @@ import { useFileDrop } from '@/composables/fileDrop';
 import WindowBottomBar from '@/components/window/WindowBottomBar.vue';
 import { NARROW_AT, type WinAction, type WinView } from '@/components/window/types';
 import ChatPanel from '@/components/chat/ChatPanel.vue';
+import Presentation from '@/components/editor/Presentation.vue';
+import { slidePages, slidesFromMarkdown, starterDeck } from '@/services/slides';
 import NotesWorkspace from '@/components/editor/NotesWorkspace.vue';
 import LibraryDialog from '@/components/history/LibraryDialog.vue';
 import { androidMode, download, libraryLabel, printDocument } from '@/services/browser';
@@ -124,6 +127,14 @@ const views: WinView[] = [
 const parent = computed(() => docs.active?.path && /\.md$/i.test(docs.active.path) ? docs.active.path : null);
 const related = ref(false);
 const notesOpen = ref(false);
+const slidesOpen = ref(false);
+function present() {
+  if (!docs.active) {
+    docs.newUntitled();
+    docs.update(docs.activeId!, starterDeck);
+  }
+  slidesOpen.value = true;
+}
 watch(parent, p => { if (!p) related.value = false; });
 watch(() => ui.rightOpen, open => { if (open) related.value = false; });
 const drawerOpen = computed({
@@ -147,7 +158,7 @@ const actions = computed<WinAction[]>(() => [
   ...(browserMode && docs.active ? [{ id: 'download', icon: 'download', label: 'Download Markdown', run: () => docs.active && download(docs.active.name, docs.active.content) }] : []),
   { id: 'new', icon: 'add', label: 'New file', ...(browserMode ? {} : { shortcut: '⌘N' }), run: () => docs.newUntitled() },
   { id: 'open', icon: 'description', label: browserMode ? 'Import file…' : 'Open file…', shortcut: '⌘O', run: openFile },
-  ...(browserMode ? [] : [{ id: 'office', icon: 'file_open', label: 'Import Word or ODT…', run: pickOffice }]),
+  ...(browserMode ? [] : [{ id: 'office', icon: 'file_open', label: 'Import Office file…', run: pickOffice }]),
   { id: 'library', icon: browserMode ? 'library_books' : 'restore', label: browserMode ? libraryLabel : 'Recover drafts', run: () => (ui.libraryOpen = true) },
   { id: 'notes', icon: 'sticky_note_2', label: 'Notes', run: () => (notesOpen.value = true) },
   ...(browserMode ? [] : [{ id: 'folder', icon: 'folder_open', label: 'Open folder…', shortcut: '⇧⌘O', run: () => ws.openFolder() }]),
@@ -157,6 +168,7 @@ const actions = computed<WinAction[]>(() => [
   ] : []),
   ...(parent.value ? [{ id: 'related', icon: 'note_alt', label: 'Related notes', active: related.value, run: toggleRelated }] : []),
   ...(docs.active?.path ? [{ id: 'history', icon: 'history', label: 'File history', run: () => (ui.historyOpen = true) }] : []),
+  { id: 'presentation', icon: 'slideshow', label: docs.active ? 'Presentation' : 'New presentation', run: present },
   ...(browserMode ? [] : [{ id: 'trash', icon: 'restore_from_trash', label: 'Recover deleted files', run: () => (ui.trashOpen = true) }]),
   { id: 'theme', icon: $q.dark.isActive ? 'light_mode' : 'dark_mode', label: $q.dark.isActive ? 'Light theme' : 'Dark theme', run: toggleDark },
   { id: 'settings', icon: 'settings', label: 'Settings', shortcut: '⌘,', run: () => (ui.settingsOpen = true) },
@@ -181,23 +193,27 @@ function exportMenu(): MenuItem[] {
       icon: 'picture_as_pdf', run: () => exportDoc('pdf') }]),
     { id: 'docx', label: 'Word document (.docx)', icon: 'description', run: () => exportDoc('docx') },
     { id: 'odt', label: 'OpenDocument Text (.odt)', icon: 'article', run: () => exportDoc('odt') },
+    { id: 'pptx', label: 'PowerPoint (.pptx)', icon: 'slideshow', run: () => exportDoc('pptx') },
     { id: 'html', label: 'Web page (.html)', icon: 'language', run: () => exportDoc('html') },
   ];
 }
-async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html') {
+async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slidesPdf', includeNotes = false) {
   const d = docs.active;
   if (!d) return;
   const base = d.name.replace(/\.(md|markdown|mdx|txt)$/i, '');
   const dir = d.path ? d.path.slice(0, d.path.length - d.name.length) : ws.root ? ws.root + '/' : '';
-  const NAMES = { docx: 'Word document', pdf: 'PDF document', odt: 'OpenDocument Text', html: 'Web page' };
+  const ext = kind === 'slidesPdf' ? 'pdf' : kind;
+  const NAMES = { pptx: 'PowerPoint', docx: 'Word document', pdf: 'PDF document', odt: 'OpenDocument Text', html: 'Web page' };
   const content = d.content;
   const { paperSize, pageLayout } = settings.s;
   try {
-    if (browserMode && kind === 'pdf') {
-      printDocument(toHtml(content, base, paperSize, pageLayout === 'full'));
+    const render = () => kind === 'slidesPdf' ? slidePages(slidesFromMarkdown(content))
+      : toHtml(content, base, paperSize, pageLayout === 'full');
+    if (browserMode && ext === 'pdf') {
+      printDocument(render());
       return;
     }
-    const out = await host.call('dialog:saveAs', { defaultPath: `${dir}${base}.${kind}`, filters: [{ name: NAMES[kind], extensions: [kind] }] });
+    const out = await host.call('dialog:saveAs', { defaultPath: `${dir}${base}${kind === 'slidesPdf' ? '-slides' : ''}.${ext}`, filters: [{ name: NAMES[ext], extensions: [ext] }] });
     if (!out) return;
     if (out === d.path || docs.get(out)) throw new Error('Choose a separate file to keep the open document intact.');
     if (!browserMode && d.path) {
@@ -206,12 +222,16 @@ async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html') {
       if (source && normal(source) === normal(out)) throw new Error('Choose a new filename to keep the imported original intact.');
     }
     const baseDir = dir ? { baseDir: dir.replace(/[\\/]$/, '') } : {};
-    if (kind === 'docx' || kind === 'odt') {
+    if (kind === 'pptx') {
+      const { toPowerPoint } = await import('@/services/powerpoint');
+      const data = await toPowerPoint(slidesFromMarkdown(content), base, includeNotes);
+      await host.call('fs:writeBytes', { path: out, data });
+    } else if (kind === 'docx' || kind === 'odt') {
       const data = kind === 'docx'
         ? await (await import('@/services/word')).toDocx(content, base, paperSize)
         : toOdt(content, paperSize);
       await host.call('fs:writeBytes', { path: out, data });
-    } else if (kind === 'pdf') await host.call('export:pdf', { html: toHtml(content, base, paperSize, pageLayout === 'full'), path: out, ...baseDir });
+    } else if (ext === 'pdf') await host.call('export:pdf', { html: render(), path: out, ...baseDir });
     else await host.call('fs:writeFile', { path: out, content: toHtml(content, base, paperSize, pageLayout === 'full') });
     if (!androidMode) $q.notify({ message: `Exported ${out.split(/[\\/]/).pop()}`, type: 'positive' });
   } catch (err) {
@@ -240,6 +260,10 @@ function onKey(e: KeyboardEvent) {
     e.preventDefault();
     void fn();
   };
+  if (slidesOpen.value) {
+    if (k === 's') return handled(() => docs.save());
+    return;
+  }
   if (notesOpen.value) {
     if (k === 's') e.preventDefault();
     return;

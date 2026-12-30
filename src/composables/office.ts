@@ -20,7 +20,7 @@ export async function importOffice(file: File): Promise<string | null> {
 export function pickOffice() {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.docx,.odt';
+  input.accept = '.docx,.odt,.pptx';
   input.onchange = async () => {
     const file = input.files?.[0];
     if (!file) return;

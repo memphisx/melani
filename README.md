@@ -60,10 +60,10 @@ download checks file integrity, so disable HTML rewriting or script injection
 by proxies. Updates take effect after all Melani windows on that origin close.
 The Android APK already bundles the editor and needs no offline setup.
 
-## Import Word and OpenDocument files
+## Import Office files
 
-On desktop choose **Import Word or ODT**. In the browser or Android app use
-**Import file**. You can also drop a DOCX or ODT onto the editor. Files in a
+On desktop choose **Import Office file**. In the browser or Android app use
+**Import file**. You can also drop a DOCX, ODT or PPTX onto the editor. Files in a
 locally synced folder work like any other local file. No cloud account is needed.
 
 Review the Markdown preview and conversion warnings before choosing **Create
@@ -74,12 +74,52 @@ separate copy. The original is never used as the Markdown save destination.
 Desktop records the source path with local history to prevent exporting the
 copy back over that path. Clearing history removes that record.
 
-The importer handles common headings, emphasis, web links, lists, checklists,
+For Word and ODT, the importer handles common headings, emphasis, web links, lists, checklists,
 simple tables and page breaks. It replaces images with labels and can lose
 complex formatting, comments, tracked changes and other elements. Check the
-preview before relying on a conversion. Choose unencrypted DOCX or ODT files
-up to 32 MiB with up to 12 MiB of selected document XML. Old binary `.doc`
+preview before relying on a conversion. Choose unencrypted DOCX, ODT or PPTX files
+up to 32 MiB with up to 12 MiB of selected XML and media. Old binary `.doc` and `.ppt`
 files are unsupported.
+
+## Presentations
+
+Choose **New presentation** with no document open, or **Presentation** to
+preview the current Markdown file as a 16:9 deck. Use **Add slide** and
+**Add speaker notes**, or write the markers on their own lines.
+
+```markdown
+# Field notes
+
+- Two sites surveyed
+
+<!-- notes -->
+
+Mention the change in weather.
+
+<!-- slide -->
+
+# Next steps
+
+Return in spring.
+```
+
+The first heading becomes the slide title. A standalone `---` surrounded by
+blank lines also separates slides in presentation mode. It remains a horizontal
+rule in a normal document. Notes run to the next separator or the end of the file.
+
+Choose **Present** and navigate with the arrows or Page Up and Page Down.
+**Show notes** reveals notes on the same screen everyone sees. The Markdown
+source always includes notes. Document exports, slide PDFs and standard PPTX
+exports omit them. Choose **PowerPoint with speaker notes** to include them.
+
+**Export slides** offers editable PowerPoint files on desktop, browser and
+Android. Desktop can save slide PDFs directly. Browsers use the print dialog.
+Check the preview and split crowded slides before exporting.
+
+PowerPoint import extracts titles, text, speaker notes and supported embedded
+images into Markdown. **Insert slide image** embeds a PNG, JPEG or GIF up to 8 MiB in the Markdown file.
+Linked images appear as labels. Complex layouts, animations and embedded
+objects do not round-trip.
 
 ## Document export
 

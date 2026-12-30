@@ -1,4 +1,5 @@
 import type { Definition, FootnoteDefinition, Nodes, Root } from 'mdast';
+import { audienceMarkdown } from './slides';
 import { parseMarkdown } from './markdown';
 
 export const pageBreak = /^\s*<!--\s*pagebreak\s*-->\s*$/i;
@@ -6,7 +7,7 @@ export const xmlText = (s: string) => s.replace(/[\u0000-\u0008\u000b\u000c\u000
 
 // Expand reference-style links and collect footnotes once for all export formats.
 export function exportTree(markdown: string): Root {
-  const root = parseMarkdown(xmlText(markdown));
+  const root = parseMarkdown(xmlText(audienceMarkdown(markdown)));
   const definitions = new Map<string, Definition>();
   const notes = new Map<string, FootnoteDefinition>();
   const order = new Map<string, number>();

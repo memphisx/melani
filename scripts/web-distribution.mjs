@@ -11,7 +11,7 @@ function add(path) {
 for (const file of [
   'LICENSE', 'README.md', '.nvmrc', 'package.json', 'package-lock.json', 'index.html',
   'quasar.config.ts', 'tsconfig.json', 'scripts/web-distribution.mjs', 'scripts/icons.mjs',
-  'scripts/offline-worker.js', 'scripts/melani-192.png', 'public/docx-LICENSE.txt',
+  'scripts/offline-worker.js', 'scripts/melani-192.png', 'public/docx-LICENSE.txt', 'public/pptxgenjs-LICENSE.txt',
   'Dockerfile', 'docker/nginx.conf', '.dockerignore', 'scripts/check-image.sh',
   'scripts/android.sh', 'android/AndroidManifest.xml', 'android/MainActivity.java',
 ]) add(file);
@@ -45,7 +45,7 @@ if (!index.includes(links)) writeFileSync(site + 'index.html', index.replace('</
 
 const assets = [
   'index.html', 'manifest.webmanifest', 'melani.svg', 'melani-192.png', 'melani-512.png',
-  'LICENSE.txt', 'docx-LICENSE.txt', 'source.zip', ...readdirSync(site + 'assets').sort().map(name => 'assets/' + name),
+  'LICENSE.txt', 'docx-LICENSE.txt', 'pptxgenjs-LICENSE.txt', 'source.zip', ...readdirSync(site + 'assets').sort().map(name => 'assets/' + name),
 ].map(path => [path, 'sha256-' + createHash('sha256').update(readFileSync(site + path)).digest('base64')]);
 const worker = readFileSync('scripts/offline-worker.js', 'utf8');
 const version = createHash('sha256').update(JSON.stringify(assets)).update(worker).digest('hex');

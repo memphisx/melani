@@ -1,9 +1,10 @@
+import { notesMarker, slideSeparator } from './slides';
 import { strFromU8, unzipSync } from 'fflate';
 
-export const officeFile = /\.(docx|odt)$/i;
+export const officeFile = /\.(docx|odt|pptx)$/i;
 export const maxOfficeSize = 32 * 1024 * 1024;
 const xmlLimit = 12 * 1024 * 1024;
-const invalid = 'Choose an unencrypted DOCX or ODT document.';
+const invalid = 'Choose an unencrypted DOCX, ODT or PPTX document.';
 const children = (node: Element, tag: string) => Array.from(node.children).filter(c => c.localName === tag);
 const child = (node: Element | undefined, tag: string) => node && children(node, tag)[0];
 const all = (node: Document | Element, tag: string) => Array.from(node.getElementsByTagNameNS('*', tag));
@@ -15,6 +16,7 @@ const heading = (level: number) => '#'.repeat(Math.max(1, Math.min(6, level || 1
 
 export function convertOffice(name: string, bytes: Uint8Array) {
   if (!officeFile.test(name) || bytes.length > maxOfficeSize) throw new Error(invalid);
+  const deck = /\.pptx$/i.test(name);
   const word = /\.docx$/i.test(name);
   const main = word ? 'word/document.xml' : 'content.xml';
   const wanted = new Set(word
@@ -27,7 +29,9 @@ export function convertOffice(name: string, bytes: Uint8Array) {
     if (/^word\/(header|footer|comments|footnotes|endnotes)/.test(file.name) && file.originalSize > 0) {
       warn('Headers, footers, comments and separate note sections are omitted.');
     }
-    if (!wanted.has(file.name)) return false;
+    if (deck) {
+      if (!/^ppt\/(presentation\.xml|_rels\/presentation\.xml\.rels|slides\/(?:slide\d+\.xml|_rels\/slide\d+\.xml\.rels)|notesSlides\/notesSlide\d+\.xml|media\/[^/]+\.(?:jpe?g|png|gif))$/i.test(file.name)) return false;
+    } else if (!wanted.has(file.name)) return false;
     total += file.originalSize;
     if (total > xmlLimit) throw new Error('The document is too large to preview.');
     return true;
@@ -41,6 +45,7 @@ export function convertOffice(name: string, bytes: Uint8Array) {
     if (doc.getElementsByTagName('parsererror').length) throw new Error(invalid);
     return doc;
   }
+  if (deck) return importSlides(xml, parts);
   const doc = xml(main);
   if (!doc) throw new Error(invalid);
   const body = child(doc.documentElement, 'body');
@@ -173,4 +178,73 @@ export function convertOffice(name: string, bytes: Uint8Array) {
   const markdown = blocks(root).trimEnd();
   if (!markdown.trim()) throw new Error('No readable document text was found.');
   return { markdown, warnings: [...warnings] };
+}
+
+function importSlides(xml: (path: string) => Document | undefined, parts: Record<string, Uint8Array>) {
+  const presentation = xml('ppt/presentation.xml');
+  if (!presentation) throw new Error(invalid);
+  const warnings = new Set(['Slides use a simple layout. Themes, transitions, animations and embedded objects are not preserved.']);
+  const relNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  function relationships(path: string) {
+    const slash = path.lastIndexOf('/') + 1;
+    const rels = xml(path.slice(0, slash) + '_rels/' + path.slice(slash) + '.rels');
+    const targets = new Map<string, string>();
+    if (rels) for (const rel of all(rels, 'Relationship')) {
+      if (attr(rel, 'TargetMode') === 'External') continue;
+      const url = new URL(attr(rel, 'Target'), 'https://package.invalid/' + path);
+      if (url.origin === 'https://package.invalid') targets.set(attr(rel, 'Id'), url.pathname.slice(1));
+    }
+    return targets;
+  }
+  function shapeText(shape: Element) {
+    return all(shape, 'p').map(p => {
+      const prefix = all(p, 'buChar').length || all(p, 'buAutoNum').length ? '- ' : '';
+      return prefix + all(p, 't').map(t => t.textContent).join('');
+    }).join('\n').trim();
+  }
+  const targets = relationships('ppt/presentation.xml');
+  let imageBytes = 0;
+  const slides = all(presentation, 'sldId').map(id => {
+    const path = targets.get(id.getAttributeNS(relNS, 'id') ?? '');
+    if (!path || !/^ppt\/slides\/slide\d+\.xml$/.test(path)) throw new Error(invalid);
+    const slide = xml(path);
+    if (!slide) throw new Error(invalid);
+    const rels = relationships(path);
+    const content: string[] = [];
+    let title = '';
+    for (const shape of all(slide, 'sp')) {
+      const type = attr(all(shape, 'ph')[0], 'type');
+      if (['dt', 'ftr', 'sldNum'].includes(type)) continue;
+      const text = shapeText(shape);
+      if (!text) continue;
+      const name = attr(all(shape, 'cNvPr')[0], 'name');
+      if (!title && (['title', 'ctrTitle'].includes(type) || /^Title( |$)/i.test(name))) title = '# ' + escape(text);
+      else content.push(escape(text).replace(/^---$/gm, '\\---'));
+    }
+    for (const picture of all(slide, 'pic')) {
+      const embed = all(picture, 'blip')[0]?.getAttributeNS(relNS, 'embed');
+      const file = embed && rels.get(embed);
+      const data = file && parts[file];
+      if (!file || !data || !/^ppt\/media\/.+\.(png|gif|jpe?g)$/i.test(file)) {
+        warnings.add('Unsupported or linked images were omitted.');
+        continue;
+      }
+      imageBytes += data.length;
+      if (imageBytes > xmlLimit) throw new Error('Too much embedded image data to preview.');
+      let raw = '';
+      for (let i = 0; i < data.length; i += 8192) raw += String.fromCharCode(...data.subarray(i, i + 8192));
+      const type = file.split('.').pop()!.toLowerCase().replace('jpg', 'jpeg');
+      content.push('![Slide image](data:image/' + type + ';base64,' + btoa(raw) + ')');
+    }
+    const notesPath = [...rels.values()].find(p => /^ppt\/notesSlides\/notesSlide\d+\.xml$/.test(p));
+    const notes = notesPath && xml(notesPath);
+    if (notes) {
+      const body = all(notes, 'sp').filter(s => attr(all(s, 'ph')[0], 'type') === 'body')
+        .map(shapeText).filter(Boolean).join('\n');
+      if (body) content.push(notesMarker + '\n\n' + body.replace(/^---$/gm, '\\---').replace(/<!-- slide -->/g, '&lt;!-- slide --&gt;'));
+    }
+    return [title, ...content].filter(Boolean).join('\n\n');
+  });
+  if (!slides.some(Boolean)) throw new Error('No readable slides were found.');
+  return { markdown: slides.join(slideSeparator), warnings: [...warnings] };
 }

@@ -86,7 +86,7 @@ test('desktop imports a Word copy without replacing existing files, including la
     await button(page, 'Continue').click();
     await button(page, 'Start writing').click();
     const picker = page.waitForEvent('filechooser');
-    await button(page, 'Import Word or ODT').click();
+    await button(page, 'Import Office file').click();
     await (await picker).setFiles(original);
     await button(page, 'Create Markdown copy').click();
     await expect(page.getByText(/Existing files will not be replaced/)).toBeVisible();
