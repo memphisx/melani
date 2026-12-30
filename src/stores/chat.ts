@@ -5,7 +5,7 @@ import { typeInfo } from '@/services/agents/types';
 import { createProvider } from '@/services/agents/registry';
 import { askConnect, confirmSwitch } from '@/services/agents/guard';
 import { withNoteContext, type NoteExcerpt } from '@/services/related';
-import { SYSTEM_PROMPT } from '@/services/agents/prompts';
+import { SYSTEM_PROMPT, REVIEW_PROMPT } from '@/services/agents/prompts';
 import { useWorkspaceStore } from './workspace';
 import { useDocumentsStore } from './documents';
 import { useSettingsStore } from './settings';
@@ -30,6 +30,12 @@ export const useChatStore = defineStore('chat', () => {
   const agentId = ref<string | null>(null);
   const messages = ref<ChatMessage[]>([]);
   const busy = ref(false);
+  const draft = ref('');
+  function preview(prompt:string) {
+    draft.value = [draft.value.trim(),prompt].filter(Boolean).join('\n\n');
+  }
+  watch(() => settings.s.readOnlyTools, () => invalidate());
+  watch(() => ws.root, () => { draft.value = ''; });
   const instances = new Map<string, AgentProvider>();
 
   const project = computed(() => ws.root);
@@ -140,7 +146,7 @@ export const useChatStore = defineStore('chat', () => {
 
     try {
       // Keep attachments out of replayed conversation history.
-      await p.send(withNoteContext(text, notes), { cwd: project.value, history, systemPrompt: SYSTEM_PROMPT + contextNote() }, onEvent);
+      await p.send(withNoteContext(text, notes), { cwd: project.value, history, systemPrompt: (settings.s.readOnlyTools ? REVIEW_PROMPT : SYSTEM_PROMPT) + contextNote() }, onEvent);
     } catch (e) {
       reply.error = (e as Error).message;
     } finally {
@@ -172,5 +178,5 @@ export const useChatStore = defineStore('chat', () => {
     return a ? typeInfo(a.type) : { icon: 'smart_toy', color: 'grey' };
   };
 
-  return { agentId, current, connected, binding, messages, busy, selectAgent, ensureAgent, send, stop, newChat, invalidate, meta };
+  return { draft, preview, agentId, current, connected, binding, messages, busy, selectAgent, ensureAgent, send, stop, newChat, invalidate, meta };
 });

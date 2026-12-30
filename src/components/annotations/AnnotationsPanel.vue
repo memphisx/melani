@@ -4,7 +4,7 @@
       <q-btn-toggle v-model="filter" dense size="sm"
         :options="[{ label: 'Open', value: 'open' }, { label: 'Resolved', value: 'resolved' }]" />
       <q-space />
-      <q-btn v-if="annos.open.length && docs.active" dense color="primary" icon="auto_awesome" label="Apply all" @click="applyAll" />
+      <q-btn v-if="annos.open.length && docs.active" dense color="primary" icon="auto_awesome" label="Preview request" @click="applyAll" />
     </q-toolbar>
     <q-separator />
     <q-scroll-area class="col">
@@ -48,6 +48,8 @@ import { useDocumentsStore } from '@/stores/documents';
 import { useChatStore } from '@/stores/chat';
 import { annotationPrompt } from '@/services/agents/prompts';
 
+import { useSettingsStore } from '@/stores/settings';
+const settings = useSettingsStore();
 const annos = useAnnotationsStore();
 const docs = useDocumentsStore();
 const chat = useChatStore();
@@ -55,7 +57,7 @@ const filter = ref<'open' | 'resolved'>('open');
 const list = computed(() => annos.resolved.filter((a) => a.status === filter.value));
 
 function applyAll() {
-  if (docs.active) void chat.send(annotationPrompt(docs.active, annos.open));
+  if (docs.active) chat.preview(annotationPrompt(docs.active, annos.open, settings.s.readOnlyTools));
 }
 </script>
 

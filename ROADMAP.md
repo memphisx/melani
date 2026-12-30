@@ -165,26 +165,16 @@ The command palette supports custom shortcuts. The rich editor previews
 Mermaid and LaTeX. Writing tools checks US English with a local personal
 dictionary.
 
-Remaining work includes the following items.
-
-- **Medium** — Local OCR, PDF reading and annotations, improvements to the
-  existing assistant integrations below, and a plugin and extension architecture.
-- **Future** — Encrypted local workspaces.
+The PDF and scan reader provides local page notes, text extraction and
+English OCR. Encrypted local workspaces remain a future option.
 
 ## Desktop writing assistants
 
-Melani already supports Ollama, OpenAI-compatible APIs, Claude Code and
-Hermes CLI. Keep AI optional and use the existing assistant settings, chat
-panel and project permissions.
-
-- **Setup and reliability** — Show the selected model in the assistant menu,
-  flag unlisted models without replacing custom IDs, explain connection
-  failures and surface errors during streaming. Show the model and destination
-  in the related-note preview.
-- **Next** — Let writers customise the existing chat suggestions and preview
-  prompts before sending.
-- **Later** — Offer a review-only workflow that enforces read-only tool access
-  across HTTP and CLI assistants. Verify parity before exposing the option.
+Ollama, OpenAI-compatible APIs, Claude Code and Hermes CLI use the existing
+project permissions. The assistant menu and note preview identify the model.
+The composer supports custom suggestions and editable annotation requests.
+Read-only editor tools enforce the same operation list for HTTP and MCP calls.
+Independent CLI permissions remain outside Melani.
 
 ## v1.0 · Release readiness
 

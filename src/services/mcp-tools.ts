@@ -128,8 +128,17 @@ function visible(d: { id: string; path: string | null }) {
   return root ? !!d.path && insideProject(d.path) : true;
 }
 
-export async function runTool(name: string, args: Args, agentId: string): Promise<unknown> {
+const reviewTools = new Set(['list_documents','get_document','get_selection','list_annotations','get_annotation','list_project_files']);
+function permitted(name: string) {
+  return !useSettingsStore().s.readOnlyTools || reviewTools.has(name);
+}
+function checkTool(name:string, agentId:string) {
   authorize(agentId);
+  if (!permitted(name)) throw new Error('Melani editor tools are read-only. Suggest changes in chat.');
+}
+
+export async function runTool(name: string, args: Args, agentId: string): Promise<unknown> {
+  checkTool(name, agentId);
   return runAuthorized(name, args, agentId);
 }
 
@@ -193,19 +202,21 @@ async function runAuthorized(name: string, args: Args, agentId: string): Promise
         }
       }
       const next = d.content.slice(0, range.start) + replace + d.content.slice(range.end);
+      checkTool(name, agentId);
       await docs.replaceContent(d.id, next, 'agent', 'Assistant edit');
       return `Edited ${d.name} (${range.end - range.start} chars → ${replace.length} chars). Unsaved; the user will review.`;
     }
 
     case 'replace_document': {
       const d = targetDoc(args);
+      checkTool(name, agentId);
       await docs.replaceContent(d.id, String(args.content ?? ''), 'agent', 'Assistant rewrite');
       return `Replaced ${d.name}.`;
     }
 
     case 'resolve_annotation': {
       const { a } = await findAnnotation(String(args.annotationId));
-      authorize(agentId);
+      checkTool(name, agentId);
       await annos.patch(a.id, { status: 'resolved' });
       return 'Resolved.';
     }
@@ -225,7 +236,7 @@ async function runAuthorized(name: string, args: Args, agentId: string): Promise
         throw new Error('Choose a document from list_project_files or list_documents.');
       }
       if (ws.root !== root) throw new Error('Project changed.');
-      authorize(agentId);
+      checkTool(name, agentId);
       const d = await docs.open(p);
       return { id: d.id, name: d.name };
     }
@@ -262,5 +273,5 @@ export function revokeMcpCredential(agentId: string) {
 
 /** Same tools in OpenAI/Ollama function-calling format. */
 export const openAiTools = () =>
-  TOOL_DEFS.map((t) => ({ type: 'function' as const, function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
+  TOOL_DEFS.filter(t => permitted(t.name)).map((t) => ({ type: 'function' as const, function: { name: t.name, description: t.description, parameters: t.inputSchema } }));
 

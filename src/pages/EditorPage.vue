@@ -188,7 +188,7 @@ function addNote() {
 function applyNotes() {
   if (!doc.value) return;
   ui.rightOpen = true;
-  void chat.send(annotationPrompt(doc.value, annos.open));
+  chat.preview(annotationPrompt(doc.value, annos.open, settings.s.readOnlyTools));
 }
 ui.addNote = addNote;
 
@@ -197,7 +197,7 @@ const aiGroups = computed<ToolGroup[]>(() =>
   !settings.s.aiEnabled ? [] : [{
     id: 'ai', label: 'Assistant', priority: 4, tools: [
       { id: 'note', icon: 'add_comment', label: 'Note for assistant', keys: '⇧⌘M', run: addNote },
-      { id: 'apply', icon: 'auto_awesome', label: 'Apply notes', disabled: !annos.open.length, ...(annos.open.length ? { badge: annos.open.length } : {}), run: applyNotes },
+      { id: 'apply', icon: 'auto_awesome', label: 'Preview note request', disabled: !annos.open.length, ...(annos.open.length ? { badge: annos.open.length } : {}), run: applyNotes },
     ],
   }],
 );

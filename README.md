@@ -549,6 +549,12 @@ refresh the list. A **Local server** label describes the address Melani
 contacts. Check whether that server forwards requests before sharing
 private material.
 
+### Preview prompts and restrict editor tools
+
+In an empty chat choose **Edit suggestions** to save one reusable prompt per line on this device. Suggestions and **Preview note request** append to the editable message. Review the text, model and destination before pressing Enter or Send. Suggestions persist in settings, so avoid putting confidential passages in them.
+
+**Read-only editor tools** applies to every assistant in this installation. Melani allows listing and reading permitted documents, selections, annotations and project filenames. It refuses document edits, annotation resolution and opening additional files through its HTTP model and MCP tool handlers. The setting does not sandbox external CLIs, limit their independent file access or prevent content from being sent to a selected provider.
+
 ### Sharing notes with an assistant
 
 On desktop, connect an assistant and type a message. Choose **Send with notes…**
@@ -692,11 +698,11 @@ To port to another host (e.g. KlainMainLang with a WebKit SPA), implement `HostB
 - **Files**: open a file or a folder (explorer on the left, filtering, new file), tabs with unsaved markers, ⌘P quick-open, recent folders, reload or warn when a file changes on disk.
 - **Views**: Document (WYSIWYG), Side by side (editable source on the left, read-only preview on the right, synced scroll), Source.
 - **History** (IndexedDB): a version is recorded when a file is opened, saved, changed on disk, edited by an assistant or restored. Versions are stored as diff-match-patch patches with a full copy every 20 versions. History → diff/restore. *File → Recover deleted files* rewrites a deleted file from its last version. Settings → History & storage shows usage and can prune by age, clear a project or clear everything.
-- **Notes for the assistant**: select text, then *Note for assistant* (⇧⌘M). Notes are stored outside the .md file and anchored by quoted text plus surrounding context, so they survive edits. They are highlighted in both editors. *Apply notes* sends them to the assistant.
+- **Notes for the assistant**: select text, then *Note for assistant* (⇧⌘M). Notes are stored outside the .md file and anchored by quoted text plus surrounding context, so they survive edits. They are highlighted in both editors. *Preview note request* prepares an editable message.
 - **First run**: a setup wizard covers the theme (System, Light, or Dark in true AMOLED black), the default view, and whether to enable AI. If AI is on, it asks which assistant types to support and has you add named assistants. Run it again from Settings → General.
 - **AI is off by default.** While it is off, the assistant sidebar, notes and MCP are hidden and nothing is sent anywhere.
 - **Assistants are named profiles.** You can add several per type, for example *Claude — Personal* and *Claude — Work* (each with its own `CLAUDE_CONFIG_DIR`), or one Ollama server per machine. Manage them in Settings → Assistants. Each one has *Test connection* and shows whether its data stays on this machine or leaves it.
-  - **Claude Code**: runs the local `claude` CLI with stream-json input and output, keeps one process per conversation, and uses the editor's MCP server. Claude's own `Edit`/`Write` tools are disabled so every change goes through the editor.
+  - **Claude Code**: runs the local `claude` CLI with stream-json input and output, keeps one process per conversation, and uses the editor's MCP server. Melani disables Claude’s built-in `Edit` and `Write` tools. Review the CLI’s own permissions separately.
   - **Ollama**: `/api/chat` with streaming and tool calling. Tools run in-process.
   - **Hermes / OpenAI-compatible API**: streaming tool calls.
   - **Hermes Agent CLI**: `hermes chat -q`, with the MCP URL and token passed in env vars.

@@ -35,6 +35,8 @@ export interface Settings {
   typewriter: boolean;
   /** master switch — AI is off until the user opts in */
   aiEnabled: boolean;
+  readOnlyTools: boolean;
+  suggestions: string[];
   enabledTypes: AgentType[];
   agents: AgentProfile[];
   projectAgents: Record<string, ProjectAgentBinding>;
@@ -53,6 +55,8 @@ export interface DropConfig {
 }
 export const DEFAULT_DROP: DropConfig = { action: 'ask', folder: 'assets' };
 
+export const defaultSuggestions = ['Summarise this document', 'Fix spelling and grammar', 'Suggest a better structure'];
+
 /** Fresh defaults every time: arrays/objects must never be shared with live state. */
 const defaults = (): Settings => ({
   onboarded: false,
@@ -68,6 +72,8 @@ const defaults = (): Settings => ({
   wordGoal: 0,
   typewriter: false,
   aiEnabled: false,
+  readOnlyTools: false,
+  suggestions: [...defaultSuggestions],
   enabledTypes: [],
   agents: [],
   projectAgents: {},

@@ -53,10 +53,19 @@
               <q-icon name="auto_awesome" size="40px" color="primary" />
               <div class="text-subtitle1 q-mt-sm">How can I help with your document?</div>
               <div class="text-caption q-mt-xs">
-                Select text and use <b>Note for assistant</b> to leave instructions, then hit <b>Apply notes</b>.
+                Select text and use <b>Note for assistant</b> to leave instructions, then choose <b>Preview note request</b>.
               </div>
               <div class="column q-gutter-xs q-mt-md">
-                <q-btn v-for="s in suggestions" :key="s" dense size="sm" :label="s" @click="send(s)" />
+                <q-btn v-for="s in settings.s.suggestions" :key="s" dense flat no-caps :label="s" @click="chat.preview(s)" />
+                <q-btn v-if="!editing" dense flat no-caps icon="edit" label="Edit suggestions" @click="editSuggestions" />
+                <template v-else>
+                  <q-input v-model="promptList" autogrow dense label="One suggestion per line" maxlength="6000" />
+                  <div class="row justify-end">
+                    <q-btn flat no-caps dense label="Defaults" @click="promptList = defaultSuggestions.join('\n')" />
+                    <q-btn flat no-caps dense label="Cancel" @click="editing = false" />
+                    <q-btn flat no-caps dense class="mm-accent-text" label="Save suggestions" @click="saveSuggestions" />
+                  </div>
+                </template>
               </div>
             </div>
 
@@ -90,6 +99,9 @@
 
         <q-separator />
         <div class="q-pa-sm">
+          <div v-if="chat.current" class="text-caption mm-text-2 ellipsis">{{ destination(chat.current) }}{{ chat.current.model ? ' · ' + chat.current.model : '' }}</div>
+          <q-toggle dense v-model="settings.s.readOnlyTools" label="Read-only editor tools" :disable="chat.busy" class="q-my-sm" />
+          <div v-if="settings.s.readOnlyTools" class="text-caption mm-text-2">Applies to all Melani assistants. External CLI permissions are separate.</div>
           <NoteContext :message="draft" @send="notes => send(draft, notes)" />
           <q-input
             v-model="draft" outlined dense autogrow type="textarea" placeholder="Ask the assistant…  (Enter to send)"
@@ -98,7 +110,7 @@
           >
             <template #after>
               <q-btn v-if="chat.busy" round dense flat color="negative" icon="stop_circle" @click="chat.stop()" />
-              <q-btn v-else round dense flat color="primary" icon="send" :disable="!draft.trim()" @click="send(draft)" />
+              <q-btn v-else round dense flat color="primary" icon="send" aria-label="Send message" :disable="!draft.trim()" @click="send(draft)" />
             </template>
           </q-input>
         </div>
@@ -112,12 +124,14 @@
 </template>
 
 <script setup lang="ts">
+import { destination } from '@/services/agents/types';
+import { storeToRefs } from 'pinia';
 import NoteContext from './NoteContext.vue';
 import type { NoteExcerpt } from '@/services/related';
 import { computed, nextTick, ref, watch } from 'vue';
 import type { QScrollArea } from 'quasar';
 import { useChatStore, type Block, type ChatMessage } from '@/stores/chat';
-import { useSettingsStore } from '@/stores/settings';
+import { defaultSuggestions, useSettingsStore } from '@/stores/settings';
 import { useUiStore } from '@/stores/ui';
 import AgentMenuItem from '@/components/agents/AgentMenuItem.vue';
 import { useAnnotationsStore } from '@/stores/annotations';
@@ -129,10 +143,20 @@ const ui = useUiStore();
 const others = computed(() => settings.activeAgents.filter((a) => !chat.connected.some((c) => c.id === a.id)));
 const annos = useAnnotationsStore();
 const tab = ref<'chat' | 'notes'>('chat');
-const draft = ref('');
+const { draft } = storeToRefs(chat);
+watch(draft, value => { if (value) tab.value = 'chat'; });
 const scroll = ref<QScrollArea>();
 
-const suggestions = ['Summarise this document', 'Fix spelling and grammar', 'Suggest a better structure'];
+const editing = ref(false);
+const promptList = ref('');
+function editSuggestions() {
+  promptList.value = settings.s.suggestions.join('\n');
+  editing.value = true;
+}
+function saveSuggestions() {
+  settings.s.suggestions = [...new Set(promptList.value.split('\n').map(s => s.trim()).filter(Boolean))];
+  editing.value = false;
+}
 
 function send(text: string, notes: NoteExcerpt[] = []) {
   if (!text.trim()) return;

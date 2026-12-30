@@ -99,6 +99,13 @@ test('assistant note preview is opt-in and can be cancelled without sending', as
     await expect(page.locator('.ProseMirror')).toContainText('Draft');
     await button('Assistant').click();
     const message = page.getByPlaceholder(/Ask the assistant/);
+    await button('Edit suggestions').click();
+    await page.getByLabel('One suggestion per line').fill('Check the ending');
+    await button('Save suggestions').click();
+    await button('Check the ending').click();
+    await expect(message).toHaveValue('Check the ending');
+    await page.getByText('Read-only editor tools',{exact:true}).click();
+    await expect(page.getByText(/External CLI permissions/)).toBeVisible();
     await message.fill('Review');
     await button('Send with notes…').click();
     const dialog = page.getByRole('dialog');
