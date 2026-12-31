@@ -12,8 +12,24 @@ async function existing(path: string) {
   }
 }
 
+// One writer per destination in the Electron main process, including symlink aliases.
+const pending = new Map<string, Promise<void>>();
+export async function writeDocument(request: Req<'fs:writeFile'>) {
+  const path = await realpath(request.path).catch(() => request.path);
+  const key = process.platform === 'win32' ? path.toLowerCase() : path;
+  const previous = pending.get(key);
+  const current = (previous ?? Promise.resolve()).then(() => stage(request));
+  const settled = current.catch(() => {});
+  pending.set(key, settled);
+  try {
+    await current;
+  } finally {
+    if (pending.get(key) === settled) pending.delete(key);
+  }
+}
+
 /** Stage on the destination volume. Never truncate the previous revision. */
-export async function writeDocument({ path, content, expected }: Req<'fs:writeFile'>) {
+async function stage({ path, content, expected }: Req<'fs:writeFile'>) {
   const entry = await existing(path);
   const target = entry?.isSymbolicLink() ? await realpath(path) : path;
   const info = entry?.isSymbolicLink() ? await stat(target) : entry;

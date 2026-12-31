@@ -21,3 +21,10 @@ it('removes previously saved API keys and keeps profile edits session-only for k
   expect(storage.set.mock.lastCall?.[1].agents[0]).toMatchObject({ name: 'Edited', apiKey: '' });
   expect(JSON.stringify(storage.set.mock.calls)).not.toContain('unit-test-');
 });
+
+it('keeps existing preferences and project permissions while defaulting new options', () => {
+  setActivePinia(createPinia());
+  const previous = { onboarded:true, pageLayout:'full', typewriter:true, projectAgents:{book:{allowed:['local'], defaultId:'local'}} };
+  storage.getItem.mockReturnValue(previous);
+  expect(useSettingsStore().s).toMatchObject({...previous,checkUpdates:false,aiEnabled:false});
+});

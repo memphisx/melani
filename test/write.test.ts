@@ -1,5 +1,5 @@
 import { renameFiles } from '../src-electron/services/rename';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { vi, afterEach, beforeEach, expect, it } from 'vitest';
 import { mkdtemp, readFile, writeFile, readdir, rm, stat, symlink, chmod } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -55,4 +55,27 @@ it('leaves all sources intact if a later rename destination is taken', async () 
   expect(await readFile(taken, 'utf8')).toBe('other');
   expect(await readdir(dir)).not.toContain('next.md');
   expect((await stat(path)).nlink).toBe(1);
+});
+
+it('allows only one of many concurrent writers to replace the same revision', async () => {
+  const results = await Promise.allSettled(Array.from({length: 24}, (_, i) =>
+    writeDocument({path, expected: 'initial', content: String(i)})));
+  expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+  const expected = String(results.findIndex(r => r.status === 'fulfilled'));
+  expect(await readFile(path, 'utf8')).toBe(expected);
+  await writeDocument({path, expected, content: 'next'});
+  expect(await readdir(dir)).toEqual(['note.md']);
+});
+
+it('preserves the old revision and cleans staging when a flush runs out of space', async () => {
+  const { open } = await import('node:fs/promises');
+  const handle = await open(path, 'r');
+  const prototype = Object.getPrototypeOf(handle);
+  await handle.close();
+  const sync = vi.spyOn(prototype, 'sync').mockRejectedValueOnce(Object.assign(new Error('disk full'), { code: 'ENOSPC' }));
+  try {
+    await expect(writeDocument({path, expected:'initial', content:'lost'})).rejects.toMatchObject({code:'ENOSPC'});
+    expect(await readFile(path,'utf8')).toBe('initial');
+    expect(await readdir(dir)).toEqual(['note.md']);
+  } finally { sync.mockRestore(); }
 });
