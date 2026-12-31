@@ -185,6 +185,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { useUiStore } from '@/stores/ui';
 import { useBookmarks } from '@/composables/bookmarks';
 import TaskPlanner from './TaskPlanner.vue';
@@ -242,14 +243,14 @@ watch([remind,reminderKey,day], async ([enabled,,today],_,onCleanup)=>{
         if(opened.value)tab.value='Tasks';
         else {jumpToTasks=true;opened.value=true;}
       }}]});
-  } catch {if(!stale)Notify.create({message:'Could not check task reminders.',type:'warning'});}
+  } catch {if(!stale)Notify.create({message:translateNotice('Could not check task reminders.'),type:'warning'});}
 },{immediate:true});
 const pages = shallowRef<Page[]>([]);
 import TemplateLibrary from '@/components/editor/TemplateLibrary.vue';
 const personal=ref(LocalStorage.getItem<{name:string;text:string}[]>('melani.personal.templates')??[]);
 watch(personal,(items)=>{
   try{LocalStorage.set('melani.personal.templates',items);}
-  catch{Notify.create({type:'negative',message:'Device storage is full. Changes are only available until the workspace closes.'});}
+  catch{Notify.create({type:'negative',message:translateNotice('Device storage is full. Changes are only available until the workspace closes.')});}
 });
 const availableTemplates = computed(() => [
   ...personal.value.map(t=>({...t,key:'personal:'+t.name,origin:'On this device'})),

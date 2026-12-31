@@ -54,6 +54,7 @@
   </q-expansion-item>
 </template>
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { computed, ref, watch } from 'vue';
 import { LocalStorage, Notify } from 'quasar';
 import { styleSlide, type Slide } from '@/services/slides';
@@ -77,7 +78,7 @@ function persist(items: Design[]) {
     LocalStorage.set(key, items);
     library.value = items;
   } catch {
-    Notify.create({ message: 'Could not save design.', type: 'warning' });
+    Notify.create({ message: translateNotice('Could not save design.'), type: 'warning' });
   }
 }
 function save() {

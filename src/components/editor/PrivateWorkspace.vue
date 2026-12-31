@@ -95,6 +95,7 @@
   </EditorPopup>
 </template>
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import {Dialog} from 'quasar';
 import {saveRevision,openRevision,removePrivateHistory,revisionLabels} from '@/services/privateHistory';
@@ -176,7 +177,7 @@ async function recover(){
 }
 function erase(){
   const id=group.value;
-  Dialog.create({message:'Delete all local encrypted revisions of this workspace and turn off autosave?',cancel:true}).onOk(async()=>{
+  Dialog.create({message:translateNotice('Delete all local encrypted revisions of this workspace and turn off autosave?'),cancel:true}).onOk(async()=>{
     if(group.value!==id)return;
     clearTimeout(debounce);clearTimeout(idle);group.value='';saved=-1;
     await writing;

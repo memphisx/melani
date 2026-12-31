@@ -34,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { ref } from 'vue';
 import { date, Notify, useQuasar } from 'quasar';
 import { clearFile, latestContent, listDeleted, snapshot } from '@/services/history';
@@ -70,7 +71,7 @@ async function restore(path: string) {
 }
 
 function forget(path: string) {
-  $q.dialog({ title: 'Delete history?', message: 'This file can no longer be recovered.', cancel: true })
+  $q.dialog({ title: 'Delete history?', message: translateNotice('This file can no longer be recovered.'), cancel: true })
     .onOk(async () => {
       await clearFile(path);
       await load();

@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { Notify } from 'quasar';
 import { download } from '@/services/browser';
@@ -94,7 +95,7 @@ function restore() {
     await restoreLibrary(entries.value);
     show.value = false;
     emit('restored');
-    Notify.create({ type: 'positive', message: 'Library copies restored.' });
+    Notify.create({ type: 'positive', message: translateNotice('Library copies restored.') });
   });
 }
 </script>

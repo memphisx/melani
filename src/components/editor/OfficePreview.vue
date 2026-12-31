@@ -28,6 +28,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { ref, onMounted } from 'vue';
 import { Notify, useDialogPluginComponent } from 'quasar';
 import { browserMode, host } from '@/boot/host';
@@ -59,7 +60,7 @@ onMounted(async () => {
   try {
     const versions = await listVersions(original.path);
     options.value.push(...versions.map(v => ({ label: '#' + v.id + ' · ' + new Date(v.ts).toLocaleString(), value: v.id! })));
-  } catch { Notify.create({ type: 'warning', message: 'Local versions unavailable. You can still compare the current draft.' }); }
+  } catch { Notify.create({ type: 'warning', message: translateNotice('Local versions unavailable. You can still compare the current draft.') }); }
 });
 async function compare(id: number) {
   selected.value = id;
@@ -72,7 +73,7 @@ async function compare(id: number) {
   } catch {
     if (selected.value !== id) return;
     selected.value = 0;
-    Notify.create({ type: 'warning', message: 'Unable to read this revision.' });
+    Notify.create({ type: 'warning', message: translateNotice('Unable to read this revision.') });
   }
 }
 
@@ -95,7 +96,7 @@ async function create() {
       await snapshot(path, props.markdown, 'open', ws.root, 'Imported from ' + props.file.name);
       if (source) await db.files.where('path').equals(path).modify({ importedFrom: source });
     } catch {
-      Notify.create({ type: 'warning', message: 'Copy saved, but import history could not be recorded.' });
+      Notify.create({ type: 'warning', message: translateNotice('Copy saved, but import history could not be recorded.') });
     }
     onDialogOK(path);
   } catch (e) { error.value = String(e); }

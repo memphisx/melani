@@ -46,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { useQuasar } from 'quasar';
 import { computed, ref, watch } from 'vue';
 import { useDocumentsStore } from '@/stores/documents';
@@ -131,7 +132,7 @@ function apply(deleting: boolean) {
       message: deleting ? 'Image removed from the document' : 'Image updated',
       actions: [{ label: 'Undo', handler: () => {
         if (docs.get(doc.id) === doc && doc.content === after) docs.update(doc.id, before);
-        else $q.notify({ message: 'The document has changed since this edit.' });
+        else $q.notify({ message: translateNotice('The document has changed since this edit.') });
       } }],
     });
   } else ui.activeEditor?.insertImage(md);

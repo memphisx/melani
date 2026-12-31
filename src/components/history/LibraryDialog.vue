@@ -38,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import OfflineAccess from './OfflineAccess.vue';
 import LibraryBackup from './LibraryBackup.vue';
 import { ref } from 'vue';
@@ -61,7 +62,7 @@ async function load() {
     drafts.value = await db.drafts.orderBy('updatedAt').reverse().filter(d => d.session !== session).toArray();
     if (browserMode) files.value = await db.library.orderBy('updatedAt').reverse().toArray();
   } catch {
-    Notify.create({ type: 'warning', message: 'Local storage is unavailable. Download a copy of your work.' });
+    Notify.create({ type: 'warning', message: translateNotice('Local storage is unavailable. Download a copy of your work.') });
   }
 }
 async function open(path: string) {

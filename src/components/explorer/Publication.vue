@@ -54,6 +54,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { computed, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { host } from '@/boot/host';
@@ -117,7 +118,7 @@ async function save() {
     await host.call('fs:writeFile', { path: path.value, content, expected: original });
     original = content;
     error.value = '';
-    $q.notify({ message: 'Saved book.yaml' });
+    $q.notify({ message: translateNotice('Saved book.yaml') });
   } catch (e) { error.value = String(e); }
   finally { working.value = false; }
 }

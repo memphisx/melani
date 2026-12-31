@@ -38,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { computed } from 'vue';
 import type { AgentProfile } from '@/services/agents/types';
 import { destination, profileLocality } from '@/services/agents/types';
@@ -60,7 +61,7 @@ async function detect() {
   const found = await host.call('process:which', { cmd: p.value.type === 'claude' ? 'claude' : 'hermes' });
   reset();
   if (found) p.value.binary = found;
-  result.value = found ? { ok: true, message: `Found ${found}` } : { ok: false, message: 'Not found on PATH' };
+  result.value = found ? { ok: true, message: `Found ${found}` } : { ok: false, message: translateNotice('Not found on PATH') };
 }
 
 async function pickDir() {

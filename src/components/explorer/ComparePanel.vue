@@ -56,6 +56,7 @@
   </section>
 </template>
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { browserMode, host } from '@/boot/host';
 import type { GitRevision } from 'src-shared/host-api';
@@ -90,7 +91,7 @@ async function change(action:'create'|'switch'|'commit',value:string){
     await host.call('git:change',{path,action,value});
     if(path!==gitPath.value)return;
     destination.value=branchName.value=message.value='';
-    gitStatus.value='Local Git operation complete.';
+    gitStatus.value=translateNotice('Local Git operation complete.');
     await loadBranches();
     if(action==='switch')emit('close');
     else if(action==='commit')await history();
@@ -137,7 +138,7 @@ async function write(versions: Review['versions'], index: number) {
 function snapshot(branch: boolean) {
   if (!review.value || !left.value) return;
   const body = left.value.content;
-  if (review.value.versions.some(v => v.name === name.value.trim())) { error.value = 'Choose a unique name.'; return; }
+  if (review.value.versions.some(v => v.name === name.value.trim())) { error.value = translateNotice('Choose a unique name.'); return; }
   void write([{id:crypto.randomUUID(),name:name.value.trim(),body,base:body,branch}, ...review.value.versions],0);
 }
 function saveBranch() {

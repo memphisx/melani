@@ -175,6 +175,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { type QInput, useQuasar } from 'quasar';
 import { browserMode } from '@/boot/host';
@@ -211,10 +212,10 @@ function override(key:string,animation:Animation|'Default'){
 function attach(file:File|null){
   if(!file)return;
   const original=slide.value;
-  if(file.size>8388608||!/^audio\/(mpeg|ogg|wav|mp4|webm)$/.test(file.type))return $q.notify('Choose a supported audio clip up to 8 MiB.');
+  if(file.size>8388608||!/^audio\/(mpeg|ogg|wav|mp4|webm)$/.test(file.type))return $q.notify(translateNotice('Choose a supported audio clip up to 8 MiB.'));
   const reader=new FileReader();
   reader.onload=()=>{if(slide.value===original)playback({audio:String(reader.result)});};
-  reader.onerror=()=> $q.notify('Could not read audio.');
+  reader.onerror=()=> $q.notify(translateNotice('Could not read audio.'));
   reader.readAsDataURL(file);
 }
 const mixing=ref(false);
@@ -228,7 +229,7 @@ const index = ref(0);
 const { time, paused, pause, restart, audience, openAudience, closeAudience } = usePresenter(presenting, keys);
 function toggleAudience() {
   if (audience.value) closeAudience();
-  else if (!openAudience()) $q.notify({ type: 'warning', message: 'Allow pop-up windows to open the audience display.' });
+  else if (!openAudience()) $q.notify({ type: 'warning', message: translateNotice('Allow pop-up windows to open the audience display.') });
 }
 const strip = ref<HTMLElement>();
 const drag = ref<number | null>(null);
@@ -246,7 +247,7 @@ function reorder(from: number | null, to: number) {
   if (from === null || from === to || !slides.value[to]) return;
   const changed = moveSlide(markdown.value, slides.value, from, to);
   if (changed === markdown.value) {
-    $q.notify({ type: 'warning', message: 'Check for an unfinished Markdown block before moving this slide.' });
+    $q.notify({ type: 'warning', message: translateNotice('Check for an unfinished Markdown block before moving this slide.') });
     return;
   }
   write(changed);
@@ -302,7 +303,7 @@ watch([presenting,slide,opened],()=>{
   stopClip();
   if(!mixing.value && opened.value && presenting.value && options.value.audio){
     clip=new Audio(options.value.audio);
-    void clip.play().catch(()=>{if(clip)$q.notify('Audio playback unavailable.');});
+    void clip.play().catch(()=>{if(clip)$q.notify(translateNotice('Audio playback unavailable.'));});
   }
 });
 watch(slides, list => { index.value = Math.min(index.value, list.length - 1); });
@@ -345,13 +346,13 @@ function insertImage() {
   if (!file || !doc) return;
   picker.value!.value = '';
   if (!/^image\/(png|jpeg|gif)$/.test(file.type) || file.size > 8 * 1024 * 1024) {
-    $q.notify({ type: 'warning', message: 'Choose a PNG, JPEG or GIF up to 8 MiB.' });
+    $q.notify({ type: 'warning', message: translateNotice('Choose a PNG, JPEG or GIF up to 8 MiB.') });
     return;
   }
   const offset = slide.value.notesStart ?? slide.value.end;
   const original = doc.content;
   const reader = new FileReader();
-  const reportError = () => $q.notify({ type: 'negative', message: 'Could not read this image.' });
+  const reportError = () => $q.notify({ type: 'negative', message: translateNotice('Could not read this image.') });
   reader.onerror = reportError;
   reader.onload = async () => {
     const image = new Image();
@@ -359,7 +360,7 @@ function insertImage() {
     try { await image.decode(); }
     catch { reportError(); return; }
     if (!opened.value || doc !== docs.active || doc.content !== original) {
-      $q.notify({ type: 'warning', message: 'The deck changed. Insert the image again.' });
+      $q.notify({ type: 'warning', message: translateNotice('The deck changed. Insert the image again.') });
       return;
     }
     const before = original.slice(0, offset).trimEnd() + '\n\n![Image](' + image.src + ')\n\n';

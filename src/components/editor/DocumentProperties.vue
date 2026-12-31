@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { computed, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { useDocumentsStore } from '@/stores/documents';
@@ -71,7 +72,7 @@ function apply(remove: boolean) {
     if (after !== before) $q.notify({ message: remove ? 'Property removed' : 'Property applied', actions: [
       { label: 'Undo', handler: () => {
         if (docs.get(doc.id) === doc && doc.content === after) docs.update(doc.id, before);
-        else $q.notify({ message: 'The document has changed since this edit.' });
+        else $q.notify({ message: translateNotice('The document has changed since this edit.') });
       } },
     ] });
   } catch (e) { error.value = (e as Error).message; }

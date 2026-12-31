@@ -50,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { foldTitle, splitTarget } from '@/services/wiki';
 import { copyToClipboard, useQuasar } from 'quasar';
@@ -96,13 +97,13 @@ async function copyLink(heading: string) {
   const label = name + '#' + heading;
   if (!name || splitTarget(label).name !== name || /[\[\]\r\n]/.test(label) || heading.startsWith('^') ||
       rows.value.filter(row => foldTitle(row.label) === foldTitle(heading)).length !== 1) {
-    $q.notify({ message: 'Use a unique heading and a filename that can be used in wiki links.' });
+    $q.notify({ message: translateNotice('Use a unique heading and a filename that can be used in wiki links.') });
     return;
   }
   try {
     await copyToClipboard('[[' + label + ']]');
-    $q.notify({ message: 'Section link copied. Prefix it with ! to embed the section.' });
-  } catch { $q.notify({ message: 'Could not copy the section link.' }); }
+    $q.notify({ message: translateNotice('Section link copied. Prefix it with ! to embed the section.') });
+  } catch { $q.notify({ message: translateNotice('Could not copy the section link.') }); }
 }
 function toggle(key: string) {
   if (!folded.value.delete(key)) folded.value.add(key);
@@ -129,7 +130,7 @@ function move(from: number, to: number) {
   const before = content.value;
   const result = moveSection(before, from, to);
   if (!result) {
-    $q.notify({ message: 'Move sections within one heading level and parent. Decks and unfinished blocks cannot be reordered here.' });
+    $q.notify({ message: translateNotice('Move sections within one heading level and parent. Decks and unfinished blocks cannot be reordered here.') });
     return;
   }
   last.value = { before, after: result.content };

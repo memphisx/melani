@@ -65,6 +65,7 @@
   </q-expansion-item>
 </template>
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { ref } from 'vue';
 import { useSettingsStore } from '@/stores/settings';
 import { useWorkspaceStore } from '@/stores/workspace';
@@ -115,7 +116,7 @@ async function get(time: number) {
   else await refresh();
 }
 function remove(time: number) {
-  Dialog.create({ message: 'Delete this local backup?', cancel: true }).onOk(async () => {
+  Dialog.create({ message: translateNotice('Delete this local backup?'), cancel: true }).onOk(async () => {
     await copies.delete(time);
     await refresh();
   });
@@ -127,7 +128,7 @@ async function load() {
   try {
     if (file.size > 65536) throw Error('Preferences file is too large.');
     Object.assign(s, parsePreferences(await file.text()));
-    status.value = 'Preferences imported.';
+    status.value = translateNotice('Preferences imported.');
   } catch (e) {
     status.value = String(e);
   }

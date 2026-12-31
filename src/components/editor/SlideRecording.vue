@@ -17,6 +17,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { onBeforeUnmount, ref, watch, nextTick } from 'vue';
 import { Notify } from 'quasar';
 import { download } from '@/services/browser';
@@ -39,7 +40,7 @@ async function soundtrack(){
     source=mixer.createBufferSource();
     source.buffer=buffer;
     source.connect(bus);source.connect(mixer.destination);source.start();
-  }catch{Notify.create({type:'warning',message:'Could not decode the embedded audio.'});}
+  }catch{Notify.create({type:'warning',message:translateNotice('Could not decode the embedded audio.')});}
 }
 const supported =
   typeof MediaRecorder !== 'undefined' &&
@@ -113,7 +114,7 @@ async function capture() {
 }
 function fail() {
   stop();
-  Notify.create({ type: 'warning', message: 'Could not record the slide. Check browser support.' });
+  Notify.create({ type: 'warning', message: translateNotice('Could not record the slide. Check browser support.') });
 }
 async function start() {
   if(asking.value || active.value)return;

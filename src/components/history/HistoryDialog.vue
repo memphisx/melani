@@ -61,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { computed, ref, watch } from 'vue';
 import { date, Notify } from 'quasar';
 import { browserMode, host } from '@/boot/host';
@@ -186,7 +187,7 @@ async function restore() {
   restoring.value = true;
   try {
     await docs.replaceContent(doc.value.id, selectedContent.value, 'restore', 'Restored from #' + selected.value);
-    Notify.create({ type: 'positive', message: 'Version restored — save to write it to disk.' });
+    Notify.create({ type: 'positive', message: translateNotice('Version restored — save to write it to disk.') });
     emit('update:modelValue', false);
   } catch (error) { Notify.create({ type: 'negative', message: String(error) }); }
   finally { restoring.value = false; }

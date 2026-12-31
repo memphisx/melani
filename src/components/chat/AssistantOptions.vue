@@ -110,6 +110,7 @@
   </q-expansion-item>
 </template>
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { ref, shallowRef, computed, watch, onBeforeUnmount } from 'vue';
 import {
   afterApproval,
@@ -144,7 +145,7 @@ const maximum=computed(()=>Number(info.value.match(/(\d+) tokens maximum/)?.[1]?
 function savePersona(){
   const role=settings.s.roles[chat.current!.id],name=persona.value.trim();
   if(!role||!name)return;
-  if(settings.s.personas.some(p=>p.name===name)){error.value='Choose a unique name.';return;}
+  if(settings.s.personas.some(p=>p.name===name)){error.value=translateNotice('Choose a unique name.');return;}
   settings.s.personas.push({name,role});persona.value='';
 }
 const project=ref(false),progress=ref('');

@@ -262,6 +262,7 @@
 </template>
 
 <script setup lang="ts">
+import {tr as translateNotice} from '@/services/locale';
 import { tr } from '@/services/locale';
 import LocalCopies from "./LocalCopies.vue";
 import ReleaseCheck from './ReleaseCheck.vue';
@@ -364,7 +365,7 @@ function rerunWizard() {
 function factoryReset() {
   $q.dialog({
     title: 'Reset to factory settings?',
-    message: 'All preferences, assistants and project connections will be forgotten and the setup wizard will start.',
+    message: translateNotice('All preferences, assistants and project connections will be forgotten and the setup wizard will start.'),
     options: { type: 'checkbox', model: [], items: [{ label: 'Also delete all file history (deleted files become unrecoverable)', value: 'history' }] },
     cancel: true,
     ok: { label: 'Reset', color: 'negative' },
@@ -385,14 +386,14 @@ function confirm(title: string, message: string, fn: () => Promise<unknown>) {
     .onOk(async () => {
       await fn();
       await refreshUsage();
-      Notify.create({ type: 'positive', message: 'History cleared' });
+      Notify.create({ type: 'positive', message: translateNotice('History cleared') });
     });
 }
 
 async function prune() {
   await pruneOlderThan(s.historyRetentionDays);
   await refreshUsage();
-  Notify.create({ type: 'positive', message: 'Old versions removed' });
+  Notify.create({ type: 'positive', message: translateNotice('Old versions removed') });
 }
 </script>
 
