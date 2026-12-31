@@ -108,3 +108,15 @@ it('publishes each cited source once after ordinary notes in print, ODT and Word
     expect(output).not.toContain('Unused');
   }
 });
+
+it('writes real running page fields and safely escapes custom headers', async () => {
+  const style = { ...((await import('@/services/documentStyle')).defaultStyle()), header:'A & B </style>', footer:'Draft', pageNumbers:true };
+  const doc = unzipSync(await toDocx('Text','Title','A4',style));
+  expect(strFromU8(doc['word/header1.xml']!)).toContain('A &amp; B');
+  expect(strFromU8(doc['word/footer1.xml']!)).toContain('PAGE');
+  const odt = unzipSync(await toOdt('Text','A4',style));
+  expect(strFromU8(odt['styles.xml']!)).toContain('<text:page-number');
+  const html = toHtml('Text','Title','A4',false,style);
+  expect(html.match(/<\/style>/g)).toHaveLength(1);
+  expect(html).toContain('counter(page)');
+});

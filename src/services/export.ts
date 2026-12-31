@@ -57,8 +57,14 @@ export function html(n: Nodes, epub?: { anchors: Map<Nodes, string> }): string {
 export function toHtml(md: string, title: string, paper: PaperSize, fullWidth: boolean, custom?: DocumentStyle): string {
   const style = documentStyle(custom);
   const p = PAPER[paper];
+  const cssString = (s:string) => JSON.stringify(s.replace(/[\x00-\x1f]/g,' ')).replaceAll('<','\\3c ');
+  const running = [
+    style?.header ? `@top-center { content: ${cssString(style.header)}; }` : '',
+    style?.footer ? `@bottom-center { content: ${cssString(style.footer)}; }` : '',
+    style?.pageNumbers ? '@bottom-right { content: counter(page); }' : '',
+  ].join(' ');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-@page { size: ${p.w} ${p.h}; margin: ${style ? style.margin + 'mm' : '2cm'}; }
+@page { size: ${p.w} ${p.h}; margin: ${style ? style.margin + 'mm' : '2cm'}; ${running} }
 body { font: 11pt/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #222; ${fullWidth ? '' : 'max-width: 100%;'} }
 ${style ? `body { font: ${style.size}pt/${style.line} "${style.font}"; margin: 0; } p { margin: 0 0 ${style.gap}pt; }` : ''}
 h1 { font-size: 22pt; } h2 { font-size: 16pt; } h3 { font-size: 13pt; } h1, h2, h3 { page-break-after: avoid; }
@@ -158,7 +164,10 @@ ${head(1, '20pt')}${head(2, '16pt')}${head(3, '13pt')}${head(4, '11pt')}${head(5
 <style:style style:name="Table_20_Contents" style:display-name="Table Contents" style:family="paragraph"/>
 <style:style style:name="Table_20_Heading" style:display-name="Table Heading" style:family="paragraph"><style:text-properties fo:font-weight="bold"/></style:style>
 </office:styles><office:automatic-styles><style:page-layout style:name="PL"><style:page-layout-properties fo:page-width="${p.w}" fo:page-height="${p.h}" fo:margin-top="${margin}cm" fo:margin-bottom="${margin}cm" fo:margin-left="${margin}cm" fo:margin-right="${margin}cm"/></style:page-layout></office:automatic-styles>
-<office:master-styles><style:master-page style:name="Standard" style:page-layout-name="PL"/></office:master-styles></office:document-styles>`;
+<office:master-styles><style:master-page style:name="Standard" style:page-layout-name="PL">
+${style?.header ? '<style:header><text:p>'+esc(style.header)+'</text:p></style:header>' : ''}
+${style?.footer || style?.pageNumbers ? '<style:footer><text:p>'+esc(style.footer ?? '')+(style.pageNumbers ? ' <text:page-number text:select-page="current">1</text:page-number>' : '')+'</text:p></style:footer>' : ''}
+</style:master-page></office:master-styles></office:document-styles>`;
   const listLevels = (ordered: boolean) => Array.from({ length: 6 }, (_, i) => ordered
     ? `<text:list-level-style-number text:level="${i + 1}" style:num-format="1" style:num-suffix="."><style:list-level-properties text:space-before="${i * 0.6}cm" text:min-label-width="0.6cm"/></text:list-level-style-number>`
     : `<text:list-level-style-bullet text:level="${i + 1}" text:bullet-char="${'•◦▪'[i % 3]}"><style:list-level-properties text:space-before="${i * 0.6}cm" text:min-label-width="0.6cm"/></text:list-level-style-bullet>`).join('');

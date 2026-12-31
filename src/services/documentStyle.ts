@@ -5,6 +5,9 @@ export interface DocumentStyle {
   margin: number;
   line: number;
   gap: number;
+  header?: string;
+  footer?: string;
+  pageNumbers?: boolean;
 }
 export const defaultStyle = (): DocumentStyle => ({ font: 'Arial', size: 11, margin: 20, line: 1.5, gap: 8 });
 
@@ -15,6 +18,9 @@ export function documentStyle(value?: DocumentStyle | null) {
   const range = (n: number, min: number, max: number, fallback: number) =>
     Number.isFinite(n) && n >= min && n <= max ? n : fallback;
   return {
+    ...(typeof value.header === 'string' && value.header ? {header:value.header.slice(0,100)} : {}),
+    ...(typeof value.footer === 'string' && value.footer ? {footer:value.footer.slice(0,100)} : {}),
+    ...(value.pageNumbers === true ? {pageNumbers:true} : {}),
     font: fonts.includes(value.font) ? value.font : base.font,
     size: range(value.size, 8, 20, base.size),
     margin: range(value.margin, 5, 35, base.margin),

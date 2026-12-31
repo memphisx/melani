@@ -2,7 +2,7 @@ import { imageStyle } from './images';
 import { documentStyle, type DocumentStyle } from './documentStyle';
 import {
   AlignmentType, BorderStyle, Document, ExternalHyperlink, HeadingLevel, ImageRun, LevelFormat, Packer,
-  PageBreak, Paragraph, Tab, Table, TableCell, TableRow, TextRun, WidthType,
+  Footer, Header, PageNumber, PageBreak, Paragraph, Tab, Table, TableCell, TableRow, TextRun, WidthType,
   type IParagraphOptions, type IRunOptions, type NumberingDefinition, type ParagraphChild,
 } from 'docx';
 import { inlineImage } from './inlineImage';
@@ -121,7 +121,12 @@ export async function toDocx(markdown: string, title: string, paper: PaperSize, 
       run: { font: style.font, size: style.size * 2 },
       paragraph: { spacing: { after: style.gap * 20, line: Math.round(style.line * 240) } },
     } } } } : {}),
-    sections: [{ properties: { page: { size: { width, height },
+    sections: [{
+      ...(style?.header ? {headers:{default:new Header({children:[new Paragraph(xmlText(style.header))]})}} : {}),
+      ...(style?.footer || style?.pageNumbers ? {footers:{default:new Footer({children:[new Paragraph({
+        children:[new TextRun(xmlText(style.footer ?? '')), ...(style.pageNumbers ? [new TextRun({children:['  ', PageNumber.CURRENT]})] : [])],
+      })]})}} : {}),
+      properties: { page: { size: { width, height },
       margin: { top: margin, bottom: margin, left: margin, right: margin } } },
       children: children.length ? children : [new Paragraph('')] }],
   });

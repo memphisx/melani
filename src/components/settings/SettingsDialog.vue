@@ -88,6 +88,11 @@
                   </q-item-section>
                   <q-item-section side class="mm-settings__value">{{ s.documentStyle[field.key] }} {{ field.unit }}</q-item-section>
                 </q-item>
+                <q-item><q-item-section>
+                  <q-input dense v-model="s.documentStyle.header" maxlength="100" label="Export header" />
+                  <q-input dense v-model="s.documentStyle.footer" maxlength="100" label="Export footer" />
+                  <q-toggle v-model="s.documentStyle.pageNumbers" label="Number exported pages" />
+                </q-item-section></q-item>
               </template>
               <q-item>
                 <q-item-section>
