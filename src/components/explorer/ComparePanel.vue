@@ -1,41 +1,41 @@
 <template>
   <section class="col scroll q-pa-md">
-    <q-select dense v-model="left" :options="pages" :option-label="label" label="Left document" />
+    <q-select dense v-model="left" :options="pages" :option-label="label" :label="$t('Left document')" />
     <div v-if="left" class="row items-center q-gutter-xs q-my-sm">
-      <q-input dense class="col" v-model="name" label="Version name" />
-      <q-btn flat dense no-caps label="Checkpoint" :disable="!name.trim() || busy" @click="snapshot(false)" />
-      <q-btn flat dense no-caps label="Branch" :disable="!name.trim() || busy" @click="snapshot(true)" />
-      <q-btn v-if="gitPath" dense flat no-caps label="Git history" @click="history" />
+      <q-input dense class="col" v-model="name" :label="$t('Version name')" />
+      <q-btn flat dense no-caps :label="$t('Checkpoint')" :disable="!name.trim() || busy" @click="snapshot(false)" />
+      <q-btn flat dense no-caps :label="$t('Branch')" :disable="!name.trim() || busy" @click="snapshot(true)" />
+      <q-btn v-if="gitPath" dense flat no-caps :label="$t('Git history')" @click="history" />
     </div>
-    <q-expansion-item v-if="gitPath" label="Local Git" dense @before-show="loadBranches">
+    <q-expansion-item v-if="gitPath" :label="$t('Local Git')" dense @before-show="loadBranches">
       <div class="text-caption">{{ branches.find(item=>item.current)?.name || 'Detached or empty repository' }} · Local operations only</div>
       <div class="row items-center q-gutter-xs">
-        <q-input class="col" dense label="New Git branch" v-model="branchName" />
-        <q-btn dense flat no-caps label="Create branch" :disable="busy||!branchName.trim()" @click="change('create',branchName)" />
+        <q-input class="col" dense :label="$t('New Git branch')" v-model="branchName" />
+        <q-btn dense flat no-caps :label="$t('Create branch')" :disable="busy||!branchName.trim()" @click="change('create',branchName)" />
       </div>
       <div class="row items-center q-gutter-xs">
-        <q-select class="col" dense label="Local branch" v-model="destination" :options="branches.filter(b=>!b.current).map(b=>b.name)" />
-        <q-btn dense flat no-caps label="Switch branch" :disable="busy||!destination" @click="change('switch',destination)" />
+        <q-select class="col" dense :label="$t('Local branch')" v-model="destination" :options="branches.filter(b=>!b.current).map(b=>b.name)" />
+        <q-btn dense flat no-caps :label="$t('Switch branch')" :disable="busy||!destination" @click="change('switch',destination)" />
       </div>
       <div class="row items-center q-gutter-xs">
-        <q-input class="col" dense label="Git commit message" v-model="message" />
-        <q-btn dense flat no-caps label="Commit saved file" :disable="busy||!message.trim()" @click="change('commit',message)" />
+        <q-input class="col" dense :label="$t('Git commit message')" v-model="message" />
+        <q-btn dense flat no-caps :label="$t('Commit saved file')" :disable="busy||!message.trim()" @click="change('commit',message)" />
       </div>
       <div role="status" class="text-caption">{{gitStatus}}</div>
     </q-expansion-item>
-    <q-select v-if="commits.length" dense label="Compare Git revision" :options="commits"
+    <q-select v-if="commits.length" dense :label="$t('Compare Git revision')" :options="commits"
       :model-value="null" :option-label="c => c && c.commit.slice(0,8)+' '+c.subject" @update:model-value="revision" />
-    <q-select dense v-model="right" :options="choices" option-label="name" label="Right document or version" />
+    <q-select dense v-model="right" :options="choices" option-label="name" :label="$t('Right document or version')" />
     <template v-if="left && right">
       <div class="row q-col-gutter-sm">
         <pre class="col-6">{{ left.content }}</pre>
-        <q-input v-if="right.branch" class="col-6" autogrow type="textarea" v-model="draft" label="Branch text" />
+        <q-input v-if="right.branch" class="col-6" autogrow type="textarea" v-model="draft" :label="$t('Branch text')" />
         <pre v-else class="col-6">{{ right.content }}</pre>
       </div>
-      <q-btn v-if="right.branch" flat no-caps label="Save branch" :disable="busy || draft === right.content" @click="saveBranch" />
-      <q-btn flat no-caps label="Open right as draft" @click="open(other)" />
+      <q-btn v-if="right.branch" flat no-caps :label="$t('Save branch')" :disable="busy || draft === right.content" @click="saveBranch" />
+      <q-btn flat no-caps :label="$t('Open right as draft')" @click="open(other)" />
       <DiffView :before="left.content" :after="other" />
-      <q-select dense clearable v-model="base" :options="choices" option-label="name" label="Common ancestor for three-way merge" />
+      <q-select dense clearable v-model="base" :options="choices" option-label="name" :label="$t('Common ancestor for three-way merge')" />
       <template v-if="base">
         <div v-for="(part,i) in parts" :key="i">
           <pre v-if="!part.options.length">{{ part.text }}</pre>
@@ -45,10 +45,10 @@
               <q-btn dense flat no-caps :label="['Use left','Use ancestor','Use right'][j]" @click="part.text = option" />
               <pre>{{ option || '(deleted)' }}</pre>
             </div>
-            <q-input dense autogrow v-model="part.text" label="Resolution" />
+            <q-input dense autogrow v-model="part.text" :label="$t('Resolution')" />
           </template>
         </div>
-        <q-btn flat no-caps class="mm-accent-text" label="Open merged draft" :disable="parts.some(p => p.text == null)"
+        <q-btn flat no-caps class="mm-accent-text" :label="$t('Open merged draft')" :disable="parts.some(p => p.text == null)"
           @click="open(parts.map(p => p.text).join(''))" />
       </template>
     </template>

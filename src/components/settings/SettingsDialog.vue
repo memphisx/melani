@@ -45,7 +45,7 @@
           <!-- Appearance -->
           <template v-if="page === 'appearance'">
             <q-select v-model="s.language" dense emit-value map-options class="q-mb-md" :label="$t('Language')"
-                :options="[{label:'English',value:'en'}, {label:'Ελληνικά',value:'el'}]" />
+                :options="[{label:'English',value:'en'}, {label:'Ελληνικά',value:'el'},{label:'Deutsch',value:'de'}]" />
             <q-list>
               <q-item>
                 <q-item-section>
@@ -194,7 +194,7 @@
               <div class="mm-section"><span>Project indexing</span></div>
               <div class="q-px-md q-pb-md">
                 <q-input v-model="s.indexExclusions" type="textarea" rows="3" outlined dense
-                  label="Excluded names or relative paths" placeholder="private&#10;research/interviews&#10;draft.md" />
+                  :label="$t('Excluded names or relative paths')" placeholder="private&#10;research/interviews&#10;draft.md" />
                 <p class="text-caption mm-text-2 q-mt-sm">
                   One per line across all projects. Names match at any depth, paths start at the project root.
                   Excluded files stay in the explorer. Background history, workspace search, quick open and
@@ -227,7 +227,7 @@
                   <q-item-label caption>{{ $t('Every version of every file') }}</q-item-label>
                 </q-item-section>
                 <q-item-section side>
-                  <q-btn dense color="negative" label="Clear all"
+                  <q-btn dense color="negative" :label="$t('Clear all')"
                     @click="confirm('Clear all history?', 'Deleted files can no longer be recovered.', clearAll)" />
                 </q-item-section>
               </q-item>
@@ -244,7 +244,7 @@
                   <q-item-label>{{ $t('Setup wizard') }}</q-item-label>
                   <q-item-label caption>{{ $t('Walk through appearance and assistants again. Your settings are kept.') }}</q-item-label>
                 </q-item-section>
-                <q-item-section side><q-btn dense label="Run" @click="rerunWizard" /></q-item-section>
+                <q-item-section side><q-btn dense :label="$t('Run')" @click="rerunWizard" /></q-item-section>
               </q-item>
               <q-item>
                 <q-item-section>

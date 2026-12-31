@@ -2,37 +2,37 @@
   <div class="col scroll q-pa-md">
     <div v-if="error" class="text-negative" role="alert">{{ error }}</div>
     <div class="row items-center q-gutter-sm">
-      <q-input class="col" dense v-model="book.title" label="Book title" />
-      <q-btn flat no-caps icon="folder_open" label="Load book.yaml" @click="picker?.click()" />
+      <q-input class="col" dense v-model="book.title" :label="$t('Book title')" />
+      <q-btn flat no-caps icon="folder_open" :label="$t('Load book.yaml')" @click="picker?.click()" />
       <input hidden type="file" accept=".yaml,.yml" ref="picker" @change="loadFile" />
       <q-btn flat no-caps icon="save" :disable="working || blocked" :label="path ? 'Save book.yaml' : 'Download book.yaml'" @click="save" />
     </div>
-    <q-expansion-item label="Publication settings" dense header-class="q-px-none">
+    <q-expansion-item :label="$t('Publication settings')" dense header-class="q-px-none">
       <div class="row q-col-gutter-sm">
-        <q-input dense class="col-6" v-model="book.author" label="Author" />
-        <q-input dense type="number" min="0" class="col-6" v-model.number="book.goal" label="Project word goal" />
-        <q-select dense class="col-6" v-model="book.paper" label="Paper" :options="['A4','A5','Letter','Legal']" />
-        <q-select dense class="col-6" v-model="book.style.font" label="Font" :options="fonts" />
+        <q-input dense class="col-6" v-model="book.author" :label="$t('Author')" />
+        <q-input dense type="number" min="0" class="col-6" v-model.number="book.goal" :label="$t('Project word goal')" />
+        <q-select dense class="col-6" v-model="book.paper" :label="$t('Paper')" :options="['A4','A5','Letter','Legal']" />
+        <q-select dense class="col-6" v-model="book.style.font" :label="$t('Font')" :options="fonts" />
         <q-input v-for="field in fields" :key="field.key" class="col-6 col-sm-3" type="number" dense
           :min="field.min" :max="field.max" step="any" v-model.number="book.style[field.key]" :label="field.label" />
-        <q-input dense class="col-6" label="EPUB language" v-model="book.language" />
-        <q-select dense class="col-6" label="EPUB contents depth" v-model="book.depth" :options="[1,2,3,4,5,6]" />
-        <q-file dense clearable class="col-12" label="EPUB cover for this export" v-model="cover" accept="image/png,image/jpeg" />
-        <q-toggle v-model="book.titlePage" label="Include title page" />
+        <q-input dense class="col-6" :label="$t('EPUB language')" v-model="book.language" />
+        <q-select dense class="col-6" :label="$t('EPUB contents depth')" v-model="book.depth" :options="[1,2,3,4,5,6]" />
+        <q-file dense clearable class="col-12" :label="$t('EPUB cover for this export')" v-model="cover" accept="image/png,image/jpeg" />
+        <q-toggle v-model="book.titlePage" :label="$t('Include title page')" />
       </div>
     </q-expansion-item>
     <div class="row items-center justify-between">
       <span>{{ result.count }} chapters · {{ result.words }}{{ book.goal ? ' / ' + book.goal : '' }} words</span>
-      <q-toggle v-model="preview" label="Combined preview" />
+      <q-toggle v-model="preview" :label="$t('Combined preview')" />
     </div>
     <q-linear-progress v-if="book.goal > 0" rounded :value="Math.min(1,result.words / book.goal)" />
     <div v-if="library.duplicates.size" class="text-negative">Rename duplicate files to include them · {{ [...library.duplicates].join(', ') }}</div>
     <div v-if="result.missing.length" class="text-negative">Missing chapters · {{ result.missing.join(', ') }}</div>
     <div class="row items-center q-gutter-sm q-my-sm">
-      <q-select dense label="Format" v-model="format" :options="formats" emit-value map-options class="col" />
-      <q-btn flat no-caps class="mm-accent-text" icon="ios_share" label="Compile book" :disable="working || !result.content || !book.title.trim()" @click="publish" />
+      <q-select dense :label="$t('Format')" v-model="format" :options="formats" emit-value map-options class="col" />
+      <q-btn flat no-caps class="mm-accent-text" icon="ios_share" :label="$t('Compile book')" :disable="working || !result.content || !book.title.trim()" @click="publish" />
     </div>
-    <iframe v-if="preview" sandbox="" title="Combined manuscript" :srcdoc="html" style="width:100%;height:48vh;background:white;border:none" />
+    <iframe v-if="preview" sandbox="" :title="$t('Combined manuscript')" :srcdoc="html" style="width:100%;height:48vh;background:white;border:none" />
     <template v-else>
       <div class="text-caption mm-text-2">Save chapters as Markdown first. Drag to reorder or use the arrows. Only checked chapters are compiled. Save the manifest to keep changes.</div>
       <q-list separator>
@@ -40,7 +40,7 @@
           @dragstart="drag = i" @dragend="drag = -1" @dragover.prevent @drop.prevent="move(drag,i)">
           <q-item-section side><q-checkbox dense v-model="chapter.include" :aria-label="'Include ' + chapter.path" /></q-item-section>
           <q-item-section style="overflow-wrap:anywhere">{{ chapter.path }}
-            <q-input v-if="chapter.include" dense v-model="chapter.part" :aria-label="'Part for ' + chapter.path" placeholder="Part (optional)" />
+            <q-input v-if="chapter.include" dense v-model="chapter.part" :aria-label="'Part for ' + chapter.path" :placeholder="$t('Part (optional)')" />
           </q-item-section>
           <q-item-section side>
             <div class="row no-wrap">

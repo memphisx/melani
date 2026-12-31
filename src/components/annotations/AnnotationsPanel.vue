@@ -4,7 +4,7 @@
       <q-btn-toggle v-model="filter" dense size="sm"
         :options="[{ label: 'Open', value: 'open' }, { label: 'Resolved', value: 'resolved' }]" />
       <q-space />
-      <q-btn v-if="annos.open.length && docs.active" dense color="primary" icon="auto_awesome" label="Preview request" @click="applyAll" />
+      <q-btn v-if="annos.open.length && docs.active" dense color="primary" icon="auto_awesome" :label="$t('Preview request')" @click="applyAll" />
     </q-toolbar>
     <q-separator />
     <q-scroll-area class="col">

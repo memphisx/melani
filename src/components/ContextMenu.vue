@@ -5,7 +5,7 @@
   -->
   <template v-if="cm.open">
     <div class="mm-cmenu-scrim" @click="close" @contextmenu.prevent="close" />
-    <div ref="panel" class="mm-cmenu" role="menu" aria-label="Context menu" :style="pos" @keydown="onKey">
+    <div ref="panel" class="mm-cmenu" role="menu" :aria-label="$t('Context menu')" :style="pos" @keydown="onKey">
       <template v-for="it in cm.items" :key="it.id">
         <div v-if="it.divider" class="mm-cmenu__div" role="separator" />
         <button

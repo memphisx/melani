@@ -9,19 +9,19 @@
           <q-icon name="info" /> {{ warning }}
         </div>
       </q-card-section>
-      <q-select v-if="original" class="q-mx-md q-mb-sm" dense outlined label="Compare import with" emit-value map-options
+      <q-select v-if="original" class="q-mx-md q-mb-sm" dense outlined :label="$t('Compare import with')" emit-value map-options
         :options="options" :model-value="selected" @update:model-value="compare" />
       <q-separator />
       <q-card-section class="scroll">
-        <DiffView v-if="baseline !== null" :before="baseline" :after="markdown" aria-label="Import changes" />
+        <DiffView v-if="baseline !== null" :before="baseline" :after="markdown" :aria-label="$t('Import changes')" />
         <q-spinner v-else-if="selected" />
-        <pre v-else class="q-ma-none mm-mono" aria-label="Markdown preview" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ markdown }}</pre>
+        <pre v-else class="q-ma-none mm-mono" :aria-label="$t('Markdown preview')" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ markdown }}</pre>
       </q-card-section>
       <q-separator />
       <q-card-section v-if="error" class="text-negative" role="alert">{{ error }}</q-card-section>
       <q-card-actions align="right">
         <q-btn flat :label="$t('Cancel')" :disable="busy" @click="onDialogCancel" />
-        <q-btn color="primary" label="Create Markdown copy" :loading="busy" @click="create" />
+        <q-btn color="primary" :label="$t('Create Markdown copy')" :loading="busy" @click="create" />
       </q-card-actions>
     </q-card>
   </q-dialog>

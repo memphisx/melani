@@ -30,7 +30,7 @@ export interface Settings {
   journalTemplate:string;
   journalFrequency:string;
   personas:{name:string;role:string}[];
-  language: 'en' | 'el';
+  language: 'en' | 'el' | 'de';
   dark: DarkMode;
   fontSize: number;
   customStyle: boolean;

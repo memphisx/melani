@@ -21,24 +21,24 @@
               :options="pages.map((p, i) => ({ label: i + 1 + ' · ' + p.name, value: i }))"
               @update:model-value="(i) => (index = i)"
             />
-            <q-btn flat dense round icon="add" aria-label="Add private document" @click="add()" />
+            <q-btn flat dense round icon="add" :aria-label="$t('Add private document')" @click="add()" />
           </div>
-          <q-input dense label="Filename" v-model="page.name" maxlength="200" />
+          <q-input dense :label="$t('Filename')" v-model="page.name" maxlength="200" />
           <div class="row items-center">
             <q-toggle dense :label="$t('Rich editing')" v-model="rich" />
             <template v-if="rich">
               <q-btn v-for="tool in tools" :key="tool.id" flat round dense :icon="tool.icon" :aria-label="'Private '+tool.id" @mousedown.prevent @click="editor?.exec(tool.id)" />
             </template>
           </div>
-          <q-expansion-item dense label="Find in private workspace" icon="search">
-            <q-input dense label="Find text" v-model="needle" autocomplete="off" />
-            <q-input dense label="Replace with" v-model="substitute" autocomplete="off" />
+          <q-expansion-item dense :label="$t('Find in private workspace')" icon="search">
+            <q-input dense :label="$t('Find text')" v-model="needle" autocomplete="off" />
+            <q-input dense :label="$t('Replace with')" v-model="substitute" autocomplete="off" />
             <q-list dense v-if="needle">
               <q-item v-for="hit in hits" :key="hit.i" clickable @click="index=hit.i">
                 <q-item-section>{{hit.name}}</q-item-section><q-item-section side>{{hit.count}}</q-item-section>
               </q-item>
             </q-list>
-            <q-btn flat dense no-caps label="Replace in this document" :disable="!needle||!page.content.includes(needle)" @click="replaceCurrent" />
+            <q-btn flat dense no-caps :label="$t('Replace in this document')" :disable="!needle||!page.content.includes(needle)" @click="replaceCurrent" />
           </q-expansion-item>
           <div v-if="rich" style="height:38vh">
             <WysiwygEditor isolated :key="index" ref="editor" :font-size="15" :external-rev="changes" v-model="page.content" />
@@ -46,7 +46,7 @@
           <q-input v-else
             type="textarea"
             rows="12"
-            label="Private Markdown"
+            :label="$t('Private Markdown')"
             v-model="page.content"
             spellcheck="false"
             autocomplete="off"
@@ -57,7 +57,7 @@
           type="password"
           autocomplete="new-password"
           v-model="password"
-          label="Workspace password"
+          :label="$t('Workspace password')"
           :disable="busy || !!group"
         />
         <template v-if="!page">

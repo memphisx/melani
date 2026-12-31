@@ -1,5 +1,5 @@
 <template>
-  <q-expansion-item dense label="Master design">
+  <q-expansion-item dense :label="$t('Master design')">
     <div class="q-pa-sm">
       <q-input v-for="(_, k) in colours" :key="k" dense readonly :label="k" :model-value="colours[k]">
         <template #append>
@@ -14,12 +14,12 @@
         dense
         flat
         no-caps
-        label="Apply colours"
+        :label="$t('Apply colours')"
         @click="emit('change', styleSlide(markdown, slide, theme, slide.layout))"
       />
-      <q-btn dense flat no-caps label="Apply master to deck" @click="master" />
-      <q-input dense label="Design name" v-model="name" maxlength="45" />
-      <q-btn dense flat no-caps label="Save design" :disable="!name.trim()" @click="save" />
+      <q-btn dense flat no-caps :label="$t('Apply master to deck')" @click="master" />
+      <q-input dense :label="$t('Design name')" v-model="name" maxlength="45" />
+      <q-btn dense flat no-caps :label="$t('Save design')" :disable="!name.trim()" @click="save" />
       <q-list dense>
         <q-item v-for="item in library" :key="item.name">
           <q-item-section
@@ -36,20 +36,20 @@
               flat
               round
               icon="delete"
-              aria-label="Delete design"
+              :aria-label="$t('Delete design')"
               @click="persist(library.filter((x) => x !== item))"
           /></q-item-section>
         </q-item>
       </q-list>
     </div>
   </q-expansion-item>
-  <q-expansion-item dense label="Chart editor">
+  <q-expansion-item dense :label="$t('Chart editor')">
     <div class="q-pa-sm">
-      <q-select dense label="Graphic" v-model="chart" :options="options" emit-value map-options />
-      <q-select dense label="Chart type" v-model="kind" :options="['bars', 'flow']" />
-      <q-input dense autogrow label="One row per line" v-model="rows" />
+      <q-select dense :label="$t('Graphic')" v-model="chart" :options="options" emit-value map-options />
+      <q-select dense :label="$t('Chart type')" v-model="kind" :options="['bars', 'flow']" />
+      <q-input dense autogrow :label="$t('One row per line')" v-model="rows" />
       <div class="text-caption">Up to eight rows. For bars use Label: 42. For a flow use one step per line.</div>
-      <q-btn dense flat no-caps class="mm-accent-text" label="Apply chart" :disable="!valid" @click="apply" />
+      <q-btn dense flat no-caps class="mm-accent-text" :label="$t('Apply chart')" :disable="!valid" @click="apply" />
     </div>
   </q-expansion-item>
 </template>

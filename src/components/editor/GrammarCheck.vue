@@ -1,5 +1,5 @@
 <template>
-  <q-expansion-item dense label="Grammar" header-class="q-px-none" @hide="clear">
+  <q-expansion-item dense :label="$t('Grammar')" header-class="q-px-none" @hide="clear">
     <p class="text-caption">
       Check sends the entire Markdown draft to your local LanguageTool server on 127.0.0.1:8081. Review suggestions
       before applying them.
@@ -30,7 +30,7 @@
         :label="word || 'Delete'"
         @click="apply(word)"
       />
-      <q-btn dense flat no-caps label="Skip" @click="issues.shift()" />
+      <q-btn dense flat no-caps :label="$t('Skip')" @click="issues.shift()" />
     </div>
   </q-expansion-item>
 </template>

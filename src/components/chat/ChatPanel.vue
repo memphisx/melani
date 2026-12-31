@@ -1,7 +1,7 @@
 <template>
   <div class="column no-wrap fit">
     <q-tabs v-model="tab" dense align="justify" class="mm-chat-tabs">
-      <q-tab name="chat" icon="chat" label="Chat" />
+      <q-tab name="chat" icon="chat" :label="$t('Chat')" />
       <q-tab name="notes" icon="sticky_note_2" :label="`Notes`">
         <q-badge v-if="annos.open.length" color="primary" floating rounded>{{ annos.open.length }}</q-badge>
       </q-tab>
@@ -48,7 +48,7 @@
             <div v-if="!settings.activeAgents.length" class="text-center mm-text-2 q-pa-lg">
               <q-icon name="hub" size="40px" />
               <div class="text-subtitle1 q-mt-sm">No assistants configured</div>
-              <q-btn color="primary" class="q-mt-md" label="Add an assistant" @click="ui.settingsOpen = true" />
+              <q-btn color="primary" class="q-mt-md" :label="$t('Add an assistant')" @click="ui.settingsOpen = true" />
             </div>
             <div v-else-if="!chat.messages.length" class="text-center mm-text-2 q-pa-lg">
               <q-icon name="auto_awesome" size="40px" color="primary" />
@@ -58,13 +58,13 @@
               </div>
               <div class="column q-gutter-xs q-mt-md">
                 <q-btn v-for="s in settings.s.suggestions" :key="s" dense flat no-caps :label="s" @click="chat.preview(s)" />
-                <q-btn v-if="!editing" dense flat no-caps icon="edit" label="Edit suggestions" @click="editSuggestions" />
+                <q-btn v-if="!editing" dense flat no-caps icon="edit" :label="$t('Edit suggestions')" @click="editSuggestions" />
                 <template v-else>
-                  <q-input v-model="promptList" autogrow dense label="One suggestion per line" maxlength="6000" />
+                  <q-input v-model="promptList" autogrow dense :label="$t('One suggestion per line')" maxlength="6000" />
                   <div class="row justify-end">
-                    <q-btn flat no-caps dense label="Defaults" @click="promptList = defaultSuggestions.join('\n')" />
+                    <q-btn flat no-caps dense :label="$t('Defaults')" @click="promptList = defaultSuggestions.join('\n')" />
                     <q-btn flat no-caps dense :label="$t('Cancel')" @click="editing = false" />
-                    <q-btn flat no-caps dense class="mm-accent-text" label="Save suggestions" @click="saveSuggestions" />
+                    <q-btn flat no-caps dense class="mm-accent-text" :label="$t('Save suggestions')" @click="saveSuggestions" />
                   </div>
                 </template>
               </div>
@@ -102,18 +102,18 @@
         <q-separator />
         <div class="q-pa-sm">
           <div v-if="chat.current" class="text-caption mm-text-2 ellipsis">{{ destination(chat.current) }}{{ chat.current.model ? ' · ' + chat.current.model : '' }}</div>
-          <q-toggle dense v-model="settings.s.readOnlyTools" label="Read-only editor tools" :disable="chat.busy" class="q-my-sm" />
+          <q-toggle dense v-model="settings.s.readOnlyTools" :label="$t('Read-only editor tools')" :disable="chat.busy" class="q-my-sm" />
           <div v-if="settings.s.readOnlyTools" class="text-caption mm-text-2">Applies to all Melani assistants. External CLI permissions are separate.</div>
-          <q-btn v-if="docs.canUndoAssistant" flat dense no-caps icon="undo" label="Undo last assistant edit" :disable="chat.busy" @click="docs.undoAssistant" />
+          <q-btn v-if="docs.canUndoAssistant" flat dense no-caps icon="undo" :label="$t('Undo last assistant edit')" :disable="chat.busy" @click="docs.undoAssistant" />
           <NoteContext :message="draft" @send="notes => send(draft, notes)" />
           <q-input
-            v-model="draft" outlined dense autogrow type="textarea" placeholder="Ask the assistant…  (Enter to send)"
+            v-model="draft" outlined dense autogrow type="textarea" :placeholder="$t('Ask the assistant…  (Enter to send)')"
             input-style="max-height: 160px" :disable="chat.busy"
             @keydown.enter.exact.prevent="send(draft)"
           >
             <template #after>
-              <q-btn v-if="chat.busy" round dense flat color="negative" icon="stop_circle" aria-label="Stop assistant" @click="chat.stop()" />
-              <q-btn v-else round dense flat color="primary" icon="send" aria-label="Send message" :disable="!draft.trim()" @click="send(draft)" />
+              <q-btn v-if="chat.busy" round dense flat color="negative" icon="stop_circle" :aria-label="$t('Stop assistant')" @click="chat.stop()" />
+              <q-btn v-else round dense flat color="primary" icon="send" :aria-label="$t('Send message')" :disable="!draft.trim()" @click="send(draft)" />
             </template>
           </q-input>
         </div>

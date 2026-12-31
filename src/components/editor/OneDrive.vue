@@ -2,15 +2,15 @@
   <EditorPopup v-model="open" target=".mm-winbar__actions" label="OneDrive" maximized @hide="disconnect">
     <q-card class="column no-wrap" style="width:min(480px,95vw);max-height:80vh">
       <q-toolbar>
-        <q-toolbar-title>Import from OneDrive</q-toolbar-title>
+        <q-toolbar-title>{{ $t('Import from OneDrive') }}</q-toolbar-title>
         <q-btn flat round dense icon="close" :aria-label="$t('Close')" v-close-popup />
       </q-toolbar>
       <div class="scroll q-pa-md">
         <div class="text-caption">Microsoft sign-in grants read access to your files. Import creates a local copy. Closing this menu ends the connection here.</div>
         <template v-if="!drive">
-          <q-input dense label="Microsoft application (client) ID" v-model="clientId" :disable="busy" />
+          <q-input dense :label="$t('Microsoft application (client) ID')" v-model="clientId" :disable="busy" />
           <div class="text-caption">Registered SPA redirect URL</div><code style="overflow-wrap:anywhere">{{redirect}}</code>
-          <div><q-btn flat dense no-caps label="Sign in to Microsoft" :disable="!login||busy" @click="signIn" /></div>
+          <div><q-btn flat dense no-caps :label="$t('Sign in to Microsoft')" :disable="!login||busy" @click="signIn" /></div>
         </template>
         <template v-else>
           <q-btn dense flat no-caps icon="arrow_upward" :disable="!parents.length||busy" :label="parents.at(-1)?.name??'OneDrive'" @click="up" />
@@ -20,7 +20,7 @@
               <q-item-section>{{item.name}}</q-item-section>
             </q-item>
           </q-list>
-          <q-btn v-if="next" flat dense no-caps label="More files" :disable="busy" @click="run(()=>list(parents,true))" />
+          <q-btn v-if="next" flat dense no-caps :label="$t('More files')" :disable="busy" @click="run(()=>list(parents,true))" />
           <div v-if="!busy&&!next&&!entries.length" class="text-caption">No supported files here.</div>
         </template>
         <q-linear-progress v-if="busy" indeterminate />

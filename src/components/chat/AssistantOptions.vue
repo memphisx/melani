@@ -12,12 +12,12 @@
         autogrow
         maxlength="2000"
         v-model="settings.s.roles[chat.current.id]"
-        label="Role for this assistant"
-        placeholder="Copy editor for technical prose"
+        :label="$t('Role for this assistant')"
+        :placeholder="$t('Copy editor for technical prose')"
       />
-      <q-expansion-item dense label="Reusable personas">
-        <q-input dense label="Persona name" v-model="persona" maxlength="64" />
-        <q-btn dense flat no-caps label="Save current role" :disable="!persona.trim()||!settings.s.roles[chat.current.id]?.trim()" @click="savePersona" />
+      <q-expansion-item dense :label="$t('Reusable personas')">
+        <q-input dense :label="$t('Persona name')" v-model="persona" maxlength="64" />
+        <q-btn dense flat no-caps :label="$t('Save current role')" :disable="!persona.trim()||!settings.s.roles[chat.current.id]?.trim()" @click="savePersona" />
         <q-item dense v-for="(entry,i) in settings.s.personas" :key="entry.name">
           <q-item-section><q-btn flat dense no-caps :label="entry.name" @click="settings.s.roles[chat.current.id]=entry.role" /></q-item-section>
           <q-item-section side><q-btn dense round flat icon="delete" :aria-label="'Remove '+entry.name" @click="settings.s.personas.splice(i,1)" /></q-item-section>
@@ -28,7 +28,7 @@
         autogrow
         maxlength="4000"
         v-model="settings.s.instructions[scope]"
-        label="Instructions for this project"
+        :label="$t('Instructions for this project')"
       />
       <div class="text-caption">
         Included with each message. {{ estimate }} estimated tokens of conversation text, excluding tools and
@@ -39,22 +39,22 @@
         flat
         dense
         no-caps
-        label="Check model capabilities"
+        :label="$t('Check model capabilities')"
         @click="inspect"
       />
       <div role="status" class="text-caption">{{ info }}</div>
-      <q-linear-progress v-if="maximum" :value="Math.min(1,estimate/maximum)" aria-label="Estimated context usage" />
+      <q-linear-progress v-if="maximum" :value="Math.min(1,estimate/maximum)" :aria-label="$t('Estimated context usage')" />
       <LocalModels :profile="chat.current" />
-      <q-expansion-item v-if="ws.root" dense label="Project consistency">
-        <q-input dense maxlength="500" v-model="terms" label="Terms to compare, separated by commas" placeholder="e-mail, email, Email" />
-        <q-btn flat dense no-caps label="Compare usage" @click="checkTerms" :disable="!terms.trim()||!!request" />
+      <q-expansion-item v-if="ws.root" dense :label="$t('Project consistency')">
+        <q-input dense maxlength="500" v-model="terms" :label="$t('Terms to compare, separated by commas')" placeholder="e-mail, email, Email" />
+        <q-btn flat dense no-caps :label="$t('Compare usage')" @click="checkTerms" :disable="!terms.trim()||!!request" />
         <q-item v-for="entry in uses" :key="entry.path" dense clickable @click="docs.open(entry.path)">
           <q-item-section>{{entry.path.slice(scope.length+1)}}<q-item-label caption>{{entry.summary}}</q-item-label></q-item-section>
         </q-item>
       </q-expansion-item>
       <q-toggle
         dense
-        label="Preview assistant edits"
+        :label="$t('Preview assistant edits')"
         v-model="settings.s.previewEdits"
         :disable="chat.busy || settings.s.readOnlyTools"
       />
@@ -73,36 +73,36 @@
           flat
           dense
           no-caps
-          label="Accept edit"
+          :label="$t('Accept edit')"
           class="mm-accent-text"
           @click="apply(p)"
           :disable="saving || settings.s.readOnlyTools"
         />
-        <q-btn flat dense no-caps label="Reject edit" @click="remove(p)" :disable="saving" />
+        <q-btn flat dense no-caps :label="$t('Reject edit')" @click="remove(p)" :disable="saving" />
       </div>
       <div role="alert">{{ error }}</div>
-      <q-expansion-item dense label="Semantic search">
+      <q-expansion-item dense :label="$t('Semantic search')">
         <q-toggle v-if="ws.root" v-model="project" dense :label="$t('Search entire project')" />
         <div v-if="project && ws.root" class="text-caption">Sends the query and indexed Markdown files, including open edits, to local Ollama on 127.0.0.1:11434. Stores paths and vectors on this device. Index exclusions apply.</div>
         <div v-else class="text-caption">
           Search sends the active draft and query to Ollama on 127.0.0.1:11434. Insert a passage to review before
           sending.
         </div>
-        <q-toggle v-if="project && ws.root" dense v-model="background" label="Refresh changed documents in the background this session" />
-        <q-input dense label="Embedding model" v-model="model" />
+        <q-toggle v-if="project && ws.root" dense v-model="background" :label="$t('Refresh changed documents in the background this session')" />
+        <q-input dense :label="$t('Embedding model')" v-model="model" />
         <q-input dense :label="project ? 'Search project by meaning' : 'Search draft by meaning'" v-model="query" />
         <q-btn dense flat no-caps :label="request ? 'Stop search' : project ? 'Search project' : 'Search draft'" @click="request ? reset() : search()" />
         <q-btn v-if="project" dense flat no-caps :label="$t('Clear project index')" :disable="!!request" @click="forget" />
         <div role="status" class="text-caption">{{progress}}</div>
         <div v-if="project && hits.length">
           <div class="text-caption">Review the excerpts below. Only selected passages and relative paths go to {{chat.current.name}} when you ask.</div>
-          <q-btn dense flat no-caps label="Ask with selected sources" :disable="!selected.length||chat.busy" @click="ask" />
-          <q-btn dense flat no-caps label="Research draft" :disable="!selected.length" @click="research" />
+          <q-btn dense flat no-caps :label="$t('Ask with selected sources')" :disable="!selected.length||chat.busy" @click="ask" />
+          <q-btn dense flat no-caps :label="$t('Research draft')" :disable="!selected.length" @click="research" />
         </div>
         <div v-for="(hit, i) in hits" :key="i">
           <q-checkbox v-if="hit.path" dense v-model="selected" :val="i" :label="hit.path.slice(scope.length+1)" />
           <div class="change">{{ hit.text }}</div>
-          <q-btn dense flat no-caps label="Insert passage" @click="chat.preview(hit.path ? hit.path.slice(scope.length+1)+'\n'+hit.text : hit.text)"  />
+          <q-btn dense flat no-caps :label="$t('Insert passage')" @click="chat.preview(hit.path ? hit.path.slice(scope.length+1)+'\n'+hit.text : hit.text)"  />
         </div>
       </q-expansion-item>
     </div>

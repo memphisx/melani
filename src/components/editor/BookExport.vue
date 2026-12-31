@@ -1,27 +1,27 @@
 <template>
-  <EditorPopup v-model="open" label="Export EPUB" maximized
+  <EditorPopup v-model="open" :label="$t('Export EPUB')" maximized
     target=".mm-winbar__actions [data-action=export], .mm-winbar__actions [data-overflow]">
     <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : { width: '410px', maxWidth: '100%', maxHeight: '85vh' }">
       <q-toolbar>
-        <q-toolbar-title>Export EPUB</q-toolbar-title>
-        <q-btn flat round dense icon="close" aria-label="Close EPUB options" v-close-popup />
+        <q-toolbar-title>{{ $t('Export EPUB') }}</q-toolbar-title>
+        <q-btn flat round dense icon="close" :aria-label="$t('Close EPUB options')" v-close-popup />
       </q-toolbar>
       <q-separator />
       <div class="scroll q-pa-md q-gutter-y-sm">
-        <q-input dense v-model="book.title" label="Book title" />
-        <q-input dense v-model="book.author" label="Author" />
-        <q-input dense v-model="book.language" label="Language code" hint="For example, en or el"
+        <q-input dense v-model="book.title" :label="$t('Book title')" />
+        <q-input dense v-model="book.author" :label="$t('Author')" />
+        <q-input dense v-model="book.language" :label="$t('Language code')" hint="For example, en or el"
           :error="!valid" error-message="Enter a language code." />
-        <q-file dense clearable v-model="cover" accept="image/png,image/jpeg" label="Cover image" hint="Optional PNG or JPEG up to 8 MiB" />
-        <q-toggle v-model="book.titlePage" label="Include a title page" />
-        <q-select dense emit-value map-options v-model="book.depth" label="Contents headings"
+        <q-file dense clearable v-model="cover" accept="image/png,image/jpeg" :label="$t('Cover image')" hint="Optional PNG or JPEG up to 8 MiB" />
+        <q-toggle v-model="book.titlePage" :label="$t('Include a title page')" />
+        <q-select dense emit-value map-options v-model="book.depth" :label="$t('Contents headings')"
           :options="levels" />
-        <q-toggle v-model="book.showContents" label="Show contents before the text" />
+        <q-toggle v-model="book.showContents" :label="$t('Show contents before the text')" />
         <div class="text-caption mm-text-2">Reader navigation stays available. Linked images use alt text. Embed images in the document to include them.</div>
       </div>
       <q-card-actions align="right">
         <q-btn flat no-caps :label="$t('Cancel')" v-close-popup />
-        <q-btn flat no-caps class="mm-accent-text" label="Export book" icon="ios_share"
+        <q-btn flat no-caps class="mm-accent-text" :label="$t('Export book')" icon="ios_share"
           :disable="!valid || !book.title.trim()" @click="submit" />
       </q-card-actions>
     </q-card>

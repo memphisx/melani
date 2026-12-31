@@ -12,16 +12,16 @@
         <q-btn flat dense no-caps :label="$t('Choose project backup folder')" :disable="!ws.root||busy" @click="chooseFolder" />
         <q-btn flat dense no-caps v-if="ws.root && s.backupFolders[ws.root]" :label="$t('Disconnect folder')" @click="delete s.backupFolders[ws.root!]" />
         <template v-if="ws.root && s.backupFolders[ws.root]">
-          <q-toggle dense v-model="s.incrementalCopies" label="Clone unchanged files on supported volumes" />
-          <q-select dense emit-value map-options label="External retention for this project" :model-value="s.backupRetention[ws.root]??0"
+          <q-toggle dense v-model="s.incrementalCopies" :label="$t('Clone unchanged files on supported volumes')" />
+          <q-select dense emit-value map-options :label="$t('External retention for this project')" :model-value="s.backupRetention[ws.root]??0"
             :options="[0,3,7,30].map(value=>({value,label:value?'Keep '+value+' copies, trash older copies':'Keep all copies'}))"
             @update:model-value="s.backupRetention[ws.root!]=$event" />
         </template>
         <q-btn flat dense no-caps :label="$t('Restore project copy')" :disable="busy" @click="restore(false)" />
-        <q-btn flat dense no-caps label="Restore selected items" :disable="busy" @click="pickItems" />
+        <q-btn flat dense no-caps :label="$t('Restore selected items')" :disable="busy" @click="pickItems" />
         <template v-if="source">
-          <q-select dense multiple use-chips label="Files and folders" :options="entries" v-model="selection" />
-          <q-btn dense flat no-caps label="Choose restore destination" :disable="busy||!selection.length" @click="restore(true)" />
+          <q-select dense multiple use-chips :label="$t('Files and folders')" :options="entries" v-model="selection" />
+          <q-btn dense flat no-caps :label="$t('Choose restore destination')" :disable="busy||!selection.length" @click="restore(true)" />
         </template>
         <p class="text-caption">To restore, choose a Melani backup folder, then its destination. A new directory is created.</p>
       </template>

@@ -5,7 +5,7 @@
         <q-icon :name="browserMode ? 'library_books' : 'restore'" size="sm" class="q-mr-sm" />
         <div class="text-h6">{{ browserMode ? libraryLabel : 'Recover drafts' }}</div>
         <q-space />
-        <q-btn flat dense round icon="close" aria-label="Close library" v-close-popup />
+        <q-btn flat dense round icon="close" :aria-label="$t('Close library')" v-close-popup />
       </q-card-section>
       <q-separator />
       <OfflineAccess v-if="browserMode && production && !androidMode" />
@@ -17,8 +17,8 @@
             <q-item-label class="ellipsis">{{ d.name }}</q-item-label>
             <q-item-label caption class="ellipsis">{{ stamp(d.updatedAt) }} · {{ d.content.slice(0, 80) }}</q-item-label>
           </q-item-section>
-          <q-item-section side><q-btn dense label="Recover" icon="restore" @click="recover(d)" /></q-item-section>
-          <q-item-section side><q-btn dense flat round icon="delete" aria-label="Delete draft" @click="remove(d)" /></q-item-section>
+          <q-item-section side><q-btn dense :label="$t('Recover')" icon="restore" @click="recover(d)" /></q-item-section>
+          <q-item-section side><q-btn dense flat round icon="delete" :aria-label="$t('Delete draft')" @click="remove(d)" /></q-item-section>
         </q-item>
         <q-item-label v-if="browserMode" header>Saved in {{ storageLabel }}</q-item-label>
         <q-item v-for="f in files" :key="f.path">
@@ -27,7 +27,7 @@
             <q-item-label caption class="ellipsis">{{ stamp(f.updatedAt) }} · {{ f.content.slice(0, 80) }}</q-item-label>
           </q-item-section>
           <q-item-section side><q-btn dense :label="$t('Open')" @click="open(f.path)" /></q-item-section>
-          <q-item-section side><q-btn dense flat round icon="delete" aria-label="Delete document" :disable="!!docs.get(f.path)" @click="remove(f)" /></q-item-section>
+          <q-item-section side><q-btn dense flat round icon="delete" :aria-label="$t('Delete document')" :disable="!!docs.get(f.path)" @click="remove(f)" /></q-item-section>
         </q-item>
         <q-item v-if="!files.length && !drafts.length">
           <q-item-section class="text-center mm-text-2 q-pa-md">{{ browserMode ? 'No saved documents or drafts.' : 'No drafts to recover.' }}</q-item-section>

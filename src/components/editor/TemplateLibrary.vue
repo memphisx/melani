@@ -1,10 +1,10 @@
 <template>
-  <q-expansion-item dense label="Manage templates">
+  <q-expansion-item dense :label="$t('Manage templates')">
     <div class="text-caption">Templates are saved locally. Use a project kit to download selected templates as a Markdown folder.</div>
-    <q-input dense label="Template name" v-model="name" maxlength="80" />
-    <q-input dense type="textarea" rows="5" label="Template Markdown" v-model="text" maxlength="100000" />
+    <q-input dense :label="$t('Template name')" v-model="name" maxlength="80" />
+    <q-input dense type="textarea" rows="5" :label="$t('Template Markdown')" v-model="text" maxlength="100000" />
     <div class="row q-gutter-xs">
-      <q-btn dense flat no-caps label="Copy active draft" :disable="!docs.active" @click="text=docs.active!.content" />
+      <q-btn dense flat no-caps :label="$t('Copy active draft')" :disable="!docs.active" @click="text=docs.active!.content" />
       <q-btn dense flat no-caps :label="editing?'Update template':'Save template'" :disable="!name.trim()||!text.trim()" @click="save" />
       <q-btn v-if="editing" dense flat no-caps :label="$t('Cancel')" @click="reset" />
     </div>
@@ -17,8 +17,8 @@
         </div></q-item-section>
       </q-item>
     </q-list>
-    <q-btn dense flat no-caps icon="download" label="Download project kit" :disable="!selected.length" @click="kit" />
-    <q-btn dense flat no-caps label="Book project kit" @click="book" />
+    <q-btn dense flat no-caps icon="download" :label="$t('Download project kit')" :disable="!selected.length" @click="kit" />
+    <q-btn dense flat no-caps :label="$t('Book project kit')" @click="book" />
     <div role="alert" class="text-negative">{{error}}</div>
   </q-expansion-item>
 </template>

@@ -5,7 +5,7 @@
         <q-icon name="history" size="sm" class="q-mr-sm" />
         <div class="text-h6 ellipsis" :title="doc?.name">History — {{ doc?.name }}</div>
         <q-space />
-        <q-btn flat round dense icon="close" aria-label="Close history" v-close-popup />
+        <q-btn flat round dense icon="close" :aria-label="$t('Close history')" v-close-popup />
       </q-card-section>
       <q-separator />
       <q-splitter :horizontal="$q.screen.lt.sm" v-model="split" class="col" :limits="[20, 50]">
@@ -35,8 +35,8 @@
                 :options="[{ label: 'Changes', value: 'diff' }, { label: 'Full text', value: 'full' }]" />
               <q-space />
               <q-btn v-if="typeof selected === 'string'" flat dense no-caps class="mm-accent-text" icon="content_copy"
-                label="Open as draft" :disable="selectedContent === null" @click="copyRevision" />
-              <q-btn v-else flat dense no-caps class="mm-accent-text" icon="restore" label="Restore selected"
+                :label="$t('Open as draft')" :disable="selectedContent === null" @click="copyRevision" />
+              <q-btn v-else flat dense no-caps class="mm-accent-text" icon="restore" :label="$t('Restore selected')"
                 :disable="selectedContent === null" @click="confirming = true" />
             </q-toolbar>
             <q-separator />
@@ -44,10 +44,10 @@
               Restore {{ rows.find(r => r.id === selected)?.name }} to the editor? The current draft will be kept in local history.
               <template #action>
                 <q-btn flat :label="$t('Cancel')" @click="confirming = false" />
-                <q-btn color="primary" label="Restore draft" :loading="restoring" @click="restore" />
+                <q-btn color="primary" :label="$t('Restore draft')" :loading="restoring" @click="restore" />
               </template>
             </q-banner>
-            <q-select v-if="view === 'diff'" dense class="q-mx-md" label="Compare selected version with"
+            <q-select v-if="view === 'diff'" dense class="q-mx-md" :label="$t('Compare selected version with')"
               :model-value="target" :options="options" emit-value map-options @update:model-value="compare" />
             <q-scroll-area class="col q-pa-md">
               <DiffView v-if="view === 'diff' && selectedContent !== null && after !== null" :before="selectedContent" :after="after" />

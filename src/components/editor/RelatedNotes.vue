@@ -2,21 +2,21 @@
   <section class="column no-wrap fit" :aria-label="$t('Related notes')">
     <q-toolbar class="q-px-sm">
       <q-toolbar-title class="text-subtitle1">{{ $t('Related notes') }}</q-toolbar-title>
-      <q-btn flat dense round icon="refresh" aria-label="Refresh notes" @click="refresh()" />
-      <q-btn flat dense round icon="close" aria-label="Close related notes" @click="emit('close')" />
+      <q-btn flat dense round icon="refresh" :aria-label="$t('Refresh notes')" @click="refresh()" />
+      <q-btn flat dense round icon="close" :aria-label="$t('Close related notes')" @click="emit('close')" />
     </q-toolbar>
     <div class="q-px-md q-pb-sm text-caption mm-text-2 ellipsis">{{ baseName(parent) }}</div>
     <q-select v-if="parents.length || choices.has(parent)" class="q-px-md q-pb-sm" dense outlined
-      label="Parent document" :model-value="parentOption" :options="parentOptions" :disable="busy"
+      :label="$t('Parent document')" :model-value="parentOption" :options="parentOptions" :disable="busy"
       @update:model-value="setParent" />
     <q-separator />
     <q-form class="row items-center q-pa-sm q-gutter-x-xs" @submit="create(label)">
-      <q-input v-model="label" dense outlined class="col" label="New note name" placeholder="Research" />
-      <q-btn flat round icon="add" color="primary" aria-label="Add related note" type="submit"
+      <q-input v-model="label" dense outlined class="col" :label="$t('New note name')" :placeholder="$t('Research')" />
+      <q-btn flat round icon="add" color="primary" :aria-label="$t('Add related note')" type="submit"
         :disable="busy || !label.trim()" />
     </q-form>
-    <q-btn flat dense no-caps class="mm-attach-quick" icon="attach_file" label="Attach quick note" :disable="busy" @click="pick" />
-    <EditorPopup v-model="picking" label="Attach quick note" target=".mm-attach-quick" :persistent="busy" @hide="clearPicker">
+    <q-btn flat dense no-caps class="mm-attach-quick" icon="attach_file" :label="$t('Attach quick note')" :disable="busy" @click="pick" />
+    <EditorPopup v-model="picking" :label="$t('Attach quick note')" target=".mm-attach-quick" :persistent="busy" @hide="clearPicker">
       <q-card style="width: 380px; max-width: min(100%, 95vw); overflow-wrap: anywhere">
         <q-card-section>
           <div class="text-h6">Attach to {{ baseName(parent) }}</div>
@@ -24,13 +24,13 @@
         </q-card-section>
         <template v-if="chosen">
           <q-card-section class="q-pt-none">
-            <q-input v-model="relation" outlined dense label="Relationship" :disable="busy" />
+            <q-input v-model="relation" outlined dense :label="$t('Relationship')" :disable="busy" />
             <div class="q-my-sm text-caption" style="overflow-wrap: anywhere">{{ destination || 'Enter a valid name without path or reserved characters.' }}</div>
             <pre class="scroll q-ma-none" style="max-height: 35vh; white-space: pre-wrap; overflow-wrap: anywhere">{{ chosen.content }}</pre>
           </q-card-section>
         </template>
         <template v-else>
-          <q-input v-model="query" class="q-px-md" outlined dense label="Search quick notes" />
+          <q-input v-model="query" class="q-px-md" outlined dense :label="$t('Search quick notes')" />
           <q-list separator class="scroll" style="max-height: 40vh">
             <q-item v-for="item in matches" :key="item.id" clickable @click="choose(item)">
               <q-item-section>
@@ -44,7 +44,7 @@
         <q-card-actions align="right">
           <q-btn flat :label="$t('Cancel')" :disable="busy" v-close-popup />
           <q-btn v-if="chosen" flat :label="$t('Back')" :disable="busy" @click="chosen = null" />
-          <q-btn v-if="chosen" color="primary" label="Attach copy" :loading="busy" :disable="!destination" @click="create(relation, chosen.content)" />
+          <q-btn v-if="chosen" color="primary" :label="$t('Attach copy')" :loading="busy" :disable="!destination" @click="create(relation, chosen.content)" />
         </q-card-actions>
       </q-card>
     </EditorPopup>
@@ -63,12 +63,12 @@
       <q-separator />
       <q-toolbar class="q-px-sm">
         <span class="col ellipsis text-caption">{{ note.name }}</span>
-        <q-btn flat dense icon="open_in_new" aria-label="Open note in editor" @click="openNote" />
-        <q-btn flat dense color="primary" label="Save note" :disable="!docs.isDirty(note)" @click="docs.save(note.id)" />
+        <q-btn flat dense icon="open_in_new" :aria-label="$t('Open note in editor')" @click="openNote" />
+        <q-btn flat dense color="primary" :label="$t('Save note')" :disable="!docs.isDirty(note)" @click="docs.save(note.id)" />
       </q-toolbar>
       <div class="col scroll q-px-md" :data-note-path="note.id">
-        <q-input :key="note.id" borderless autogrow type="textarea" aria-label="Note Markdown"
-          placeholder="Write a note…" :model-value="note.content" @update:model-value="docs.update(note.id, String($event ?? ''))" />
+        <q-input :key="note.id" borderless autogrow type="textarea" :aria-label="$t('Note Markdown')"
+          :placeholder="$t('Write a note…')" :model-value="note.content" @update:model-value="docs.update(note.id, String($event ?? ''))" />
       </div>
     </template>
   </section>

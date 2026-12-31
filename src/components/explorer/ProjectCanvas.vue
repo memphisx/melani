@@ -20,10 +20,10 @@
     <q-btn dense flat round :aria-label="$t('Remove from canvas')" icon="delete" :disable="!selected" @click="remove" />
   </div>
   <div class="row items-center q-gutter-xs">
-    <q-btn flat round dense icon="gesture" aria-label="Freehand drawing" :aria-pressed="drawing" :class="{'mm-accent-text':drawing}" @click="drawing=!drawing" />
-    <q-btn flat round dense icon="undo" aria-label="Undo stroke" :disable="!strokes.length" @click="strokes.pop();save()" />
-    <q-btn flat dense round icon="rectangle" aria-label="Add box" @click="shape('Box')" />
-    <q-btn flat dense round icon="circle" aria-label="Add oval" @click="shape('Oval')" />
+    <q-btn flat round dense icon="gesture" :aria-label="$t('Freehand drawing')" :aria-pressed="drawing" :class="{'mm-accent-text':drawing}" @click="drawing=!drawing" />
+    <q-btn flat round dense icon="undo" :aria-label="$t('Undo stroke')" :disable="!strokes.length" @click="strokes.pop();save()" />
+    <q-btn flat dense round icon="rectangle" :aria-label="$t('Add box')" @click="shape('Box')" />
+    <q-btn flat dense round icon="circle" :aria-label="$t('Add oval')" @click="shape('Oval')" />
     <q-btn flat round dense icon="zoom_out" :aria-label="$t('Zoom out canvas')" :disable="zoom<=.25" @click="zoom-=.25" />
     <q-btn flat dense no-caps :label="Math.round(zoom*100)+'%'" :aria-label="$t('Reset canvas zoom')" @click="zoom=1" />
     <q-btn flat round dense icon="zoom_in" :aria-label="$t('Zoom in canvas')" :disable="zoom>=2" @click="zoom+=.25" />
@@ -33,8 +33,8 @@
     <input ref="layoutPicker" hidden type="file" accept=".canvas.json,application/json" @change="loadLayout" />
   </div>
   <div class="text-caption mm-text-2">
-    <q-input v-if="active?.shape" dense maxlength="80" label="Shape text" v-model="active.name" @update:model-value="save" />
-    <q-input v-if="from" dense label="Connector label" maxlength="80" v-model="edgeLabel" />
+    <q-input v-if="active?.shape" dense maxlength="80" :label="$t('Shape text')" v-model="active.name" @update:model-value="save" />
+    <q-input v-if="from" dense :label="$t('Connector label')" maxlength="80" v-model="edgeLabel" />
     {{ drawing?'Draw on empty space.':'Drag empty space to pan.' }} Cards sharing a group move together.
     {{ from ? 'Choose a second card to toggle a connection.' : 'Local layout saved under this collection name.' }}
   </div>

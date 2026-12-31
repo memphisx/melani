@@ -7,20 +7,20 @@
       </q-toolbar>
       <div class="q-px-md scroll">
         <div class="row items-center q-gutter-xs">
-          <q-file dense class="col" :model-value="null" accept=".csv,.json" label="Open CSV or sheet" @update:model-value="load" />
-          <q-btn dense flat no-caps label="Read first table" :disable="!docs.active" @click="run(()=>reset(fromTable(docs.active!.content)))" />
-          <q-btn dense flat icon="save" label="Save sheet" no-caps @click="download('sheet.json',JSON.stringify({format:'melani-sheet-1',...data}))" />
+          <q-file dense class="col" :model-value="null" accept=".csv,.json" :label="$t('Open CSV or sheet')" @update:model-value="load" />
+          <q-btn dense flat no-caps :label="$t('Read first table')" :disable="!docs.active" @click="run(()=>reset(fromTable(docs.active!.content)))" />
+          <q-btn dense flat icon="save" :label="$t('Save sheet')" no-caps @click="download('sheet.json',JSON.stringify({format:'melani-sheet-1',...data}))" />
         </div>
         <div class="text-caption q-mt-sm">Use =B2*C2 or =SUM(B2:B5). Save a sheet to retain formulas and layout. Opening another sheet replaces this one.</div>
         <div class="row items-center q-gutter-xs">
-          <q-input dense class="col" :prefix="address" label="Cell value or formula" v-model="data.rows[r]![c]" maxlength="16000" />
-          <q-btn dense flat round icon="add" aria-label="Add row" :disable="data.rows.length>=1000" @click="data.rows.push(data.widths.map(()=>''))"><q-tooltip>Add row</q-tooltip></q-btn>
-          <q-btn dense flat round icon="view_column" aria-label="Add column" :disable="data.widths.length>=26" @click="addColumn"><q-tooltip>Add column</q-tooltip></q-btn>
-          <q-btn flat dense no-caps label="Merge right" :disable="!mergeable" @click="data.spans[address]=span+1" />
-          <q-btn flat dense no-caps label="Split" :disable="span===1" @click="delete data.spans[address]" />
+          <q-input dense class="col" :prefix="address" :label="$t('Cell value or formula')" v-model="data.rows[r]![c]" maxlength="16000" />
+          <q-btn dense flat round icon="add" :aria-label="$t('Add row')" :disable="data.rows.length>=1000" @click="data.rows.push(data.widths.map(()=>''))"><q-tooltip>{{ $t('Add row') }}</q-tooltip></q-btn>
+          <q-btn dense flat round icon="view_column" :aria-label="$t('Add column')" :disable="data.widths.length>=26" @click="addColumn"><q-tooltip>{{ $t('Add column') }}</q-tooltip></q-btn>
+          <q-btn flat dense no-caps :label="$t('Merge right')" :disable="!mergeable" @click="data.spans[address]=span+1" />
+          <q-btn flat dense no-caps :label="$t('Split')" :disable="span===1" @click="delete data.spans[address]" />
         </div>
         <div class="row items-center q-gutter-md"><span class="text-caption">Column {{column(c)}} · {{data.widths[c]}} px</span>
-          <q-slider class="col" dense v-model="data.widths[c]" aria-label="Column width" :min="72" :max="480" />
+          <q-slider class="col" dense v-model="data.widths[c]" :aria-label="$t('Column width')" :min="72" :max="480" />
         </div>
         <div class="scroll q-mb-sm" style="max-height:35vh">
           <table class="worksheet" :style="{width:40+data.widths.reduce((a,b)=>a+b,0)+'px'}">
@@ -37,16 +37,16 @@
         </div>
         <div v-if="error" role="alert" class="text-negative">{{error}}</div>
         <div class="row q-gutter-xs q-pb-md">
-          <q-btn dense flat no-caps label="CSV values" @click="download('sheet.csv',csv(values))" />
-          <q-btn dense flat no-caps label="HTML table" @click="download('table.html',htmlTable(data,values))" />
-          <q-btn dense flat no-caps label="New Markdown table" @click="draft(table(values))" />
-          <q-btn dense flat no-caps label="Mail merge" :disable="!docs.active" @click="preview" />
+          <q-btn dense flat no-caps :label="$t('CSV values')" @click="download('sheet.csv',csv(values))" />
+          <q-btn dense flat no-caps :label="$t('HTML table')" @click="download('table.html',htmlTable(data,values))" />
+          <q-btn dense flat no-caps :label="$t('New Markdown table')" @click="draft(table(values))" />
+          <q-btn dense flat no-caps :label="$t('Mail merge')" :disable="!docs.active" @click="preview" />
         </div>
         <div v-if="letters.length" class="q-pb-md">
           <div class="text-caption">{{letters.length}} letters · preview of first record</div>
           <div style="white-space:pre-wrap;overflow-wrap:anywhere">{{letters[0]?.slice(0,3000)}}</div>
-          <q-btn flat dense no-caps label="New merged draft" @click="draft(letters.join('\n\n&lt;!-- pagebreak --&gt;\n\n'))" />
-          <q-btn flat dense no-caps label="Download letters" @click="saveLetters" />
+          <q-btn flat dense no-caps :label="$t('New merged draft')" @click="draft(letters.join('\n\n&lt;!-- pagebreak --&gt;\n\n'))" />
+          <q-btn flat dense no-caps :label="$t('Download letters')" @click="saveLetters" />
         </div>
       </div>
     </q-card>

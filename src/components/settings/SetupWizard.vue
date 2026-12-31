@@ -16,7 +16,7 @@
           <q-stepper v-model="step" flat animated header-nav class="mm-wizard__stepper">
             <q-step :name="1" :title="$t('Appearance')" icon="palette" :done="step > 1">
               <q-select v-model="s.language" dense emit-value map-options class="q-mb-md" :label="$t('Language')"
-                :options="[{label:'English',value:'en'}, {label:'Ελληνικά',value:'el'}]" />
+                :options="[{label:'English',value:'en'}, {label:'Ελληνικά',value:'el'},{label:'Deutsch',value:'de'}]" />
               <div class="text-body1 q-mb-md">{{ $t('Choose how Melani looks. You can change this any time in Settings.') }}</div>
               <div class="row q-col-gutter-md">
                 <div v-for="t in themes" :key="String(t.value)" class="col-12 col-sm-4">

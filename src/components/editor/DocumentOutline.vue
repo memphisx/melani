@@ -1,11 +1,11 @@
 <template>
-  <nav aria-label="Document outline" class="column no-wrap">
+  <nav :aria-label="$t('Document outline')" class="column no-wrap">
     <q-toolbar class="q-px-sm">
       <q-toolbar-title class="text-subtitle2">{{ $t('Outline') }}</q-toolbar-title>
       <q-btn v-if="hasMarks" flat dense round :icon="onlyMarks ? 'format_list_bulleted' : 'bookmark'"
         :aria-label="onlyMarks ? 'Show all headings' : 'Show bookmarked headings'" @click="onlyMarks = !onlyMarks" />
-      <q-btn v-if="pinned" flat dense round icon="close" aria-label="Unpin outline" @click="settings.s.outlinePinned = false" />
-      <q-btn v-else-if="$q.screen.width >= 900" flat dense round icon="push_pin" aria-label="Pin outline"
+      <q-btn v-if="pinned" flat dense round icon="close" :aria-label="$t('Unpin outline')" @click="settings.s.outlinePinned = false" />
+      <q-btn v-else-if="$q.screen.width >= 900" flat dense round icon="push_pin" :aria-label="$t('Pin outline')"
         @click="settings.s.outlinePinned = true; ui.writingOpen = false">
         <q-tooltip>Pin outline beside the editor</q-tooltip>
       </q-btn>
@@ -45,7 +45,7 @@
         </q-item-section>
       </q-item>
     </q-list>
-    <q-btn v-if="last && last.after === content" flat dense no-caps icon="undo" label="Undo section move" @click="undo" />
+    <q-btn v-if="last && last.after === content" flat dense no-caps icon="undo" :label="$t('Undo section move')" @click="undo" />
   </nav>
 </template>
 

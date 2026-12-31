@@ -1,5 +1,5 @@
 <template>
-  <q-expansion-item dense label="Document properties" header-class="q-px-none">
+  <q-expansion-item dense :label="$t('Document properties')" header-class="q-px-none">
     <div class="q-pb-md">
       <div v-if="data.error" class="text-caption">{{ data.error }}</div>
       <template v-else>
@@ -14,16 +14,16 @@
           </q-item>
         </q-list>
         <div class="row no-wrap q-gutter-x-sm">
-          <q-input dense class="col" v-model="key" label="Property name" placeholder="author.name" :readonly="editing" />
-          <q-select dense class="col" v-model="type" :options="types" label="Property type" @update:model-value="value = ''" />
+          <q-input dense class="col" v-model="key" :label="$t('Property name')" placeholder="author.name" :readonly="editing" />
+          <q-select dense class="col" v-model="type" :options="types" :label="$t('Property type')" @update:model-value="value = ''" />
         </div>
-        <q-toggle v-if="type === 'Boolean'" label="Property value" v-model="value" true-value="true" false-value="false" />
-        <q-input v-else dense v-model="value" label="Property value"
+        <q-toggle v-if="type === 'Boolean'" :label="$t('Property value')" v-model="value" true-value="true" false-value="false" />
+        <q-input v-else dense v-model="value" :label="$t('Property value')"
           :type="type === 'Date' ? 'date' : type === 'Number' ? 'number' : 'text'"
           :hint="type==='Relation'?'Document name without brackets':type === 'Tags' ? 'Separate tags with commas' : 'Stored in YAML at the top of this document'" />
         <div v-if="error" role="alert" class="text-negative text-caption">{{ error }}</div>
         <div class="row items-center justify-end q-mt-sm">
-          <q-btn v-if="editing" flat dense round icon="delete" aria-label="Remove property" @click="apply(true)" />
+          <q-btn v-if="editing" flat dense round icon="delete" :aria-label="$t('Remove property')" @click="apply(true)" />
           <q-space />
           <q-btn v-if="editing" flat no-caps :label="$t('Cancel')" @click="reset" />
           <q-btn flat no-caps class="mm-accent-text" :label="editing ? 'Update property' : 'Add property'"

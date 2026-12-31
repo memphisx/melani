@@ -4,27 +4,27 @@
       :rules="[(v) => !!v?.trim() || 'Give this assistant a name']" />
 
     <template v-if="p.type === 'claude' || p.type === 'hermes-cli'">
-      <q-input v-model="p.binary" dense outlined label="Command or path">
-        <template #append><q-btn dense label="Detect" @click="detect" /></template>
+      <q-input v-model="p.binary" dense outlined :label="$t('Command or path')">
+        <template #append><q-btn dense :label="$t('Detect')" @click="detect" /></template>
       </q-input>
     </template>
 
     <q-input v-if="p.type === 'claude'" v-model="p.configDir" dense outlined clearable
-      label="Claude config directory (CLAUDE_CONFIG_DIR)"
+      :label="$t('Claude config directory (CLAUDE_CONFIG_DIR)')"
       hint="Use a separate directory per subscription, e.g. ~/.claude-work. Empty = default (~/.claude).">
       <template #append><q-btn flat dense round icon="folder_open" @click="pickDir" /></template>
     </q-input>
 
     <template v-if="p.type === 'ollama' || p.type === 'hermes-api'">
       <q-input v-model.trim="p.url" dense outlined :label="p.type === 'ollama' ? 'Server URL' : 'API base URL'" />
-      <q-input v-if="p.type === 'hermes-api'" v-model="p.apiKey" dense outlined type="password" autocomplete="off" label="API key"
+      <q-input v-if="p.type === 'hermes-api'" v-model="p.apiKey" dense outlined type="password" autocomplete="off" :label="$t('API key')"
         hint="Kept in memory until you close or reload the app" />
-      <q-select v-model="p.model" dense outlined label="Model" :hint="modelHint" :options="models" use-input
+      <q-select v-model="p.model" dense outlined :label="$t('Model')" :hint="modelHint" :options="models" use-input
         new-value-mode="add-unique" fill-input hide-selected input-debounce="0" @new-value="(v, done) => done(v)" />
     </template>
 
     <div class="row items-center q-gutter-sm q-pt-xs">
-      <q-btn icon="network_check" label="Test connection" :loading="testing" @click="test" />
+      <q-btn icon="network_check" :label="$t('Test connection')" :loading="testing" @click="test" />
       <q-chip v-if="locality" dense square :icon="locality === 'local' ? 'computer' : 'public'"
         :color="locality === 'local' ? 'positive' : 'warning'" text-color="black">
         {{ destination(p) }}

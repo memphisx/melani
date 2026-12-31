@@ -4,13 +4,13 @@
     <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : { width: '430px', maxWidth: '100%', maxHeight: '80vh' }">
       <q-toolbar>
         <q-toolbar-title>{{ $t('Writing tools') }}</q-toolbar-title>
-        <q-btn flat dense round icon="close" aria-label="Close writing tools" v-close-popup />
+        <q-btn flat dense round icon="close" :aria-label="$t('Close writing tools')" v-close-popup />
       </q-toolbar>
       <q-separator />
       <div class="scroll q-pa-md">
         <div class="text-subtitle1">{{ stats.words }} words · {{ stats.minutes }} min read</div>
         <div class="text-caption mm-text-2">{{ stats.characters }} characters · {{ stats.paragraphs }} paragraphs</div>
-        <q-expansion-item v-model="expanded" dense label="Writing insights" header-class="q-px-none">
+        <q-expansion-item v-model="expanded" dense :label="$t('Writing insights')" header-class="q-px-none">
           <div class="text-caption q-pb-sm">
             <div>{{ insights.average }} words per sentence</div>
             <div v-if="insights.grade">Estimated reading grade for English (ARI) · {{ insights.grade }}</div>
@@ -27,27 +27,27 @@
         <GrammarCheck v-if="docs.active" />
         <Sections v-if="docs.active" />
         <ReferenceTools v-if="docs.active" />
-        <q-input type="number" min="0" max="10000000" dense label="Word goal per document" :model-value="s.wordGoal || ''"
+        <q-input type="number" min="0" max="10000000" dense :label="$t('Word goal per document')" :model-value="s.wordGoal || ''"
           hint="Applies to all documents. Clear to turn off." @update:model-value="goal" />
         <div v-if="s.wordGoal" class="q-my-md">
           <q-linear-progress rounded size="6px" :value="Math.min(1, stats.words / s.wordGoal)" />
           <div class="text-caption q-mt-xs">{{ stats.words >= s.wordGoal ? 'Goal reached' : (s.wordGoal - stats.words) + ' words to go' }}</div>
         </div>
         <div class="row items-center justify-between q-my-md">
-          <q-toggle v-model="s.typewriter" label="Typewriter mode" />
-          <q-btn flat no-caps class="mm-accent-text" icon="center_focus_strong" label="Focus mode"
+          <q-toggle v-model="s.typewriter" :label="$t('Typewriter mode')" />
+          <q-btn flat no-caps class="mm-accent-text" icon="center_focus_strong" :label="$t('Focus mode')"
             @click="startFocus" />
         </div>
-        <q-expansion-item dense label="Writing session" header-class="q-px-none">
+        <q-expansion-item dense :label="$t('Writing session')" header-class="q-px-none">
           <div class="row q-gutter-sm">
-            <q-input class="col" dense type="number" min="1" max="240" v-model.number="s.focusMinutes" label="Minutes" />
-            <q-input class="col" dense type="number" min="0" max="50000" v-model.number="s.focusWords" label="New words" />
+            <q-input class="col" dense type="number" min="1" max="240" v-model.number="s.focusMinutes" :label="$t('Minutes')" />
+            <q-input class="col" dense type="number" min="0" max="50000" v-model.number="s.focusWords" :label="$t('New words')" />
           </div>
-          <q-btn dense flat no-caps label="Start writing session" :disable="!docs.active || !(s.focusMinutes>=1&&s.focusMinutes<=240&&s.focusWords>=0&&s.focusWords<=50000)" @click="timed=true;startFocus()" />
+          <q-btn dense flat no-caps :label="$t('Start writing session')" :disable="!docs.active || !(s.focusMinutes>=1&&s.focusMinutes<=240&&s.focusWords>=0&&s.focusWords<=50000)" @click="timed=true;startFocus()" />
         </q-expansion-item>
         <q-separator />
         <DocumentOutline v-if="!s.outlinePinned || $q.screen.width < 900" @jump="queueJump" />
-        <q-toggle v-else v-model="s.outlinePinned" label="Pinned outline" />
+        <q-toggle v-else v-model="s.outlinePinned" :label="$t('Pinned outline')" />
       </div>
     </q-card>
   </EditorPopup>

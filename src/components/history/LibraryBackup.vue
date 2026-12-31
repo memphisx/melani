@@ -1,11 +1,11 @@
 <template>
   <div class="q-px-md q-py-sm">
     <div class="row q-gutter-sm">
-      <q-btn flat dense icon="download" label="Back up library" :disable="busy" @click="backup" />
-      <q-btn flat dense icon="restore" label="Restore backup" :disable="busy" @click="picker?.click()" />
+      <q-btn flat dense icon="download" :label="$t('Back up library')" :disable="busy" @click="backup" />
+      <q-btn flat dense icon="restore" :label="$t('Restore backup')" :disable="busy" @click="picker?.click()" />
       <input ref="picker" hidden type="file" accept=".json,application/json" @change="preview" />
     </div>
-    <q-checkbox v-model="includeDetails" dense class="q-my-sm" :disable="busy" label="Include version history and annotations" />
+    <q-checkbox v-model="includeDetails" dense class="q-my-sm" :disable="busy" :label="$t('Include version history and annotations')" />
     <div class="text-caption mm-text-2">
       Plain text JSON includes saved documents, related notes and quick notes. Save edits first.
       Drafts stay on this device.
@@ -37,7 +37,7 @@
       </q-list>
       <q-card-actions align="right">
         <q-btn flat :label="$t('Cancel')" :disable="busy" v-close-popup />
-        <q-btn color="primary" label="Restore copies" :loading="busy" @click="restore" />
+        <q-btn color="primary" :label="$t('Restore copies')" :loading="busy" @click="restore" />
       </q-card-actions>
     </q-card>
   </q-dialog>

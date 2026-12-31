@@ -33,7 +33,7 @@
               <div>
                 <q-btn v-if="docs.active && ui.activeEditor" flat dense no-caps :label="$t('Insert')" :aria-label="'Insert block from '+t.name" @click="insertBlock(t.text)" />
                 <q-btn flat dense no-caps :label="$t('Document')"  :aria-label="'New document from ' + t.name" @click="create(t.text, false)" />
-                <q-btn flat dense no-caps label="Note" :aria-label="'New note from ' + t.name" @click="create(t.text, true)" />
+                <q-btn flat dense no-caps :label="$t('Note')" :aria-label="'New note from ' + t.name" @click="create(t.text, true)" />
               </div>
             </q-item-section>
           </q-item>
@@ -43,13 +43,13 @@
         <div class="q-px-md q-pt-md">
           <div class="row items-center justify-between">
             <div class="text-subtitle2">{{ done }} of {{ tasks.length }} complete</div>
-            <q-select v-model="taskView" dense borderless :disable="working" aria-label="Task view" :options="['List', 'Board', 'Calendar', 'Timeline', 'Gantt']" />
-            <q-toggle v-if="taskView !== 'Board'" v-model="showDone" label="Show completed" dense />
+            <q-select v-model="taskView" dense borderless :disable="working" :aria-label="$t('Task view')" :options="['List', 'Board', 'Calendar', 'Timeline', 'Gantt']" />
+            <q-toggle v-if="taskView !== 'Board'" v-model="showDone" :label="$t('Show completed')" dense />
           </div>
-          <q-toggle dense v-model="remind" label="Daily reminders in Melani" />
+          <q-toggle dense v-model="remind" :label="$t('Daily reminders in Melani')" />
           <div v-if="remind" class="text-caption mm-text-2">Reads this workspace on opening and at the start of each day while Melani is running.</div>
           <q-linear-progress rounded class="q-mt-sm"  size="5px" :value="tasks.length ? done / tasks.length : 0" />
-          <q-input v-model="taskQuery" dense aria-label="Filter tasks" placeholder="Filter by task or source" />
+          <q-input v-model="taskQuery" dense :aria-label="$t('Filter tasks')" :placeholder="$t('Filter by task or source')" />
         </div>
         <TaskPlanner v-if="taskView !== 'List'" v-model:working="working" :tasks="visibleTasks" :view="taskView" :calendar="taskView === 'Calendar'"
           @open="open" @refresh="refresh" @journal="id => { emit('note', id); opened = false; }" />
@@ -71,11 +71,11 @@
               <q-item-section side><q-icon name="chevron_right" /></q-item-section>
             </q-item>
           </q-list>
-          <q-btn v-if="visibleTasks.length > taskLimit" flat no-caps label="Show more tasks" @click="taskLimit += 60" />
+          <q-btn v-if="visibleTasks.length > taskLimit" flat no-caps :label="$t('Show more tasks')" @click="taskLimit += 60" />
         </div>
       </template>
       <template v-else-if="tab === 'Search'">
-        <q-input v-model="query" dense class="q-mx-md" placeholder="Search files, notes or #tags" aria-label="Search workspace">
+        <q-input v-model="query" dense class="q-mx-md" :placeholder="$t('Search files, notes or #tags')" :aria-label="$t('Search workspace')">
           <template v-if="query.trim()" #append>
             <q-btn dense flat round :icon="savedQueries.includes(query.trim()) ? 'bookmark' : 'bookmark_border'"
               :aria-label="savedQueries.includes(query.trim()) ? 'Remove saved search' : 'Save search'" @click="toggleQuery(query.trim())" />
@@ -106,7 +106,7 @@
               </q-item-section>
             </q-item>
           </q-list>
-          <q-btn v-if="results.length > limit" flat no-caps label="Show more" @click="limit += 60" />
+          <q-btn v-if="results.length > limit" flat no-caps :label="$t('Show more')" @click="limit += 60" />
         </div>
       </template>
       <div v-else-if="current && links" class="col scroll q-pa-md">
@@ -127,7 +127,7 @@
               </q-item-section>
             </q-item>
           </q-list>
-          <q-btn v-if="issues.length > issueLimit" flat no-caps label="Show more references" @click="issueLimit += 50" />
+          <q-btn v-if="issues.length > issueLimit" flat no-caps :label="$t('Show more references')" @click="issueLimit += 50" />
         </q-expansion-item>
         <q-item clickable class="mm-active rounded-borders" @click="open(current)">
           <q-item-section><q-item-label>{{ current.name }}</q-item-label><q-item-label caption>{{ location(current) }}</q-item-label></q-item-section>
@@ -145,11 +145,11 @@
         </q-list>
         <div v-if="tab === 'Graph'" class="row items-center q-col-gutter-sm q-my-sm">
           <div>
-            <q-btn flat dense round icon="arrow_back" aria-label="Previous graph centre" :disable="!past.length" @click="travel(past, future)" />
-            <q-btn flat dense round icon="arrow_forward" aria-label="Next graph centre" :disable="!future.length" @click="travel(future, past)" />
+            <q-btn flat dense round icon="arrow_back" :aria-label="$t('Previous graph centre')" :disable="!past.length" @click="travel(past, future)" />
+            <q-btn flat dense round icon="arrow_forward" :aria-label="$t('Next graph centre')" :disable="!future.length" @click="travel(future, past)" />
           </div>
-          <q-select dense class="col" v-model="relation" aria-label="Graph relationship" :options="relations" />
-          <q-input dense class="col-12 col-sm" v-model="graphQuery" aria-label="Filter graph" placeholder="Filter by text or #tag" />
+          <q-select dense class="col" v-model="relation" :aria-label="$t('Graph relationship')" :options="relations" />
+          <q-input dense class="col-12 col-sm" v-model="graphQuery" :aria-label="$t('Filter graph')" :placeholder="$t('Filter by text or #tag')" />
           <div v-if="!nodes.length && !busy" class="col-12 text-caption mm-text-2">No connections match this view.</div>
         </div>
         <div v-if="tab === 'Graph' && nodes.length">

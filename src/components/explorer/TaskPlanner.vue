@@ -6,17 +6,17 @@
       <div class="text-subtitle2" style="overflow-wrap:anywhere">{{ current.plan.title || 'Untitled task' }}</div>
       <div class="text-caption ellipsis">{{ current.page.name }}</div>
       <div class="row q-col-gutter-sm">
-        <q-select v-model="draft.column" class="col-12 col-sm" dense label="Task status" :options="columns" />
-        <q-select dense clearable v-model="draft.repeat" class="col-12 col-sm" label="Repeat" :options="['daily','weekly','monthly']" />
-        <q-input v-model="draft.scheduled"  class="col-6 col-sm" dense stack-label type="date" label="Scheduled" />
-        <q-input v-model="draft.due" class="col-6 col-sm" dense stack-label type="date" label="Due date" />
+        <q-select v-model="draft.column" class="col-12 col-sm" dense :label="$t('Task status')" :options="columns" />
+        <q-select dense clearable v-model="draft.repeat" class="col-12 col-sm" :label="$t('Repeat')" :options="['daily','weekly','monthly']" />
+        <q-input v-model="draft.scheduled"  class="col-6 col-sm" dense stack-label type="date" :label="$t('Scheduled')" />
+        <q-input v-model="draft.due" class="col-6 col-sm" dense stack-label type="date" :label="$t('Due date')" />
       </div>
       <div v-if="draft.repeat" class="text-caption">Marking this task Done here moves it to its next date.</div>
       <div class="row items-center justify-end q-mt-sm">
-        <q-btn flat no-caps label="Open source" :disable="working" @click="emit('open', current.page)" />
+        <q-btn flat no-caps :label="$t('Open source')" :disable="working" @click="emit('open', current.page)" />
         <q-space />
         <q-btn flat no-caps :label="$t('Cancel')" :disable="working" @click="current = null" />
-        <q-btn flat no-caps class="mm-accent-text" label="Apply task" :disable="working" @click="apply(current, draft)" />
+        <q-btn flat no-caps class="mm-accent-text" :label="$t('Apply task')" :disable="working" @click="apply(current, draft)" />
       </div>
       <q-separator class="q-mt-sm" />
     </div>
@@ -36,10 +36,10 @@
     </div>
     <div v-else-if="calendar" class="row q-col-gutter-md">
       <div class="col-12 col-sm-auto">
-        <q-expansion-item dense label="Daily note settings">
-          <q-input type="textarea" dense label="Daily note template" maxlength="8000" v-model="settings.s.journalTemplate" />
+        <q-expansion-item dense :label="$t('Daily note settings')">
+          <q-input type="textarea" dense :label="$t('Daily note template')" maxlength="8000" v-model="settings.s.journalTemplate" />
           <div v-pre class="text-caption">Use {{date}} and {{weekday}}. Existing notes stay unchanged. Scheduled notes are created while Melani is open.</div>
-          <q-select dense label="Create automatically" v-model="settings.s.journalFrequency" :options="['Off','Daily','Weekdays','Mondays','Monthly']" />
+          <q-select dense :label="$t('Create automatically')" v-model="settings.s.journalFrequency" :options="['Off','Daily','Weekdays','Mondays','Monthly']" />
         </q-expansion-item>
         <q-date v-model="day" minimal flat mask="YYYY-MM-DD" :events="events" no-unset
           style="max-width:100%;min-width:0" />
@@ -47,7 +47,7 @@
       <div class="col-12 col-sm">
         <div class="row items-center justify-between">
           <div class="text-subtitle2">{{ day }}</div>
-          <q-btn flat no-caps class="mm-accent-text" label="Daily note" icon="edit_note" :disable="working" @click="journal" />
+          <q-btn flat no-caps class="mm-accent-text" :label="$t('Daily note')" icon="edit_note" :disable="working" @click="journal" />
         </div>
         <p v-if="!agenda.length" class="mm-text-2">No scheduled tasks or deadlines for this day.</p>
         <q-list separator>
@@ -74,7 +74,7 @@
             </q-item-section>
           </q-item>
         </q-list>
-        <q-btn v-if="groups[column].length > limit" flat no-caps label="Show more" @click="limit += 60" />
+        <q-btn v-if="groups[column].length > limit" flat no-caps :label="$t('Show more')" @click="limit += 60" />
       </section>
     </div>
   </div>

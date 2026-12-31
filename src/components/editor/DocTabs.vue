@@ -25,7 +25,7 @@
         <q-icon name="close" size="12px" />
       </button>
     </div>
-    <q-btn flat dense round class="mm-doctabs__add q-electron-drag--exception" icon="add" aria-label="New document" @click="docs.newUntitled()">
+    <q-btn flat dense round class="mm-doctabs__add q-electron-drag--exception" icon="add" :aria-label="$t('New document')" @click="docs.newUntitled()">
       <q-tooltip>New document · ⌘N</q-tooltip>
     </q-btn>
   </div>

@@ -3,12 +3,12 @@
     <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : {width:'460px',maxWidth:'95vw',maxHeight:'80vh'}">
       <q-toolbar>
         <q-toolbar-title>{{ $t('Extensions') }}</q-toolbar-title>
-        <q-btn flat round dense icon="close" aria-label="Close extensions" v-close-popup />
+        <q-btn flat round dense icon="close" :aria-label="$t('Close extensions')" v-close-popup />
       </q-toolbar>
       <q-separator />
       <div class="scroll q-pa-md">
         <div class="text-caption mm-text-2">Commands can create drafts, display reports or propose text to append. Inspect the templates below before installing. Only install packs from sources you trust.</div>
-        <q-file v-model="file" accept=".json" clearable dense label="Import command pack" />
+        <q-file v-model="file" accept=".json" clearable dense :label="$t('Import command pack')" />
         <div v-if="error" class="text-negative text-caption" role="alert">{{ error }}</div>
         <div v-if="pending" class="q-my-md">
           <div class="text-subtitle1">{{ pending.name }}</div>
@@ -19,7 +19,7 @@
           </div>
           <div v-if="required(pending).length" class="text-caption">Grant access for this plugin. Each command receives only its expanded template.</div>
           <q-checkbox v-for="name in required(pending)" :key="name" v-model="grants" :val="name" :label="permissionLabel(name)" />
-          <q-btn :disable="required(pending).some(k=>!grants.includes(k))" dense flat no-caps class="mm-accent-text" label="Install commands"  @click="install" />
+          <q-btn :disable="required(pending).some(k=>!grants.includes(k))" dense flat no-caps class="mm-accent-text" :label="$t('Install commands')"  @click="install" />
         </div>
         <q-list separator class="q-mt-md">
           <q-item v-for="item in packs" :key="item.pack.id" class="q-px-none">
@@ -38,8 +38,8 @@
             </q-item-section>
           </q-item>
         </q-list>
-        <q-btn flat dense no-caps label="Download example" icon="download" @click="download('writing.json', JSON.stringify(example,null,2))" />
-        <q-btn flat dense no-caps label="Download plugin example" icon="download" @click="download('plugin.json',JSON.stringify(plugin,null,2))" />
+        <q-btn flat dense no-caps :label="$t('Download example')" icon="download" @click="download('writing.json', JSON.stringify(example,null,2))" />
+        <q-btn flat dense no-caps :label="$t('Download plugin example')" icon="download" @click="download('plugin.json',JSON.stringify(plugin,null,2))" />
       </div>
     </q-card>
   </EditorPopup>

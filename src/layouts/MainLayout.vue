@@ -45,7 +45,7 @@
       <router-view />
     </q-page-container>
 
-    <EditorPopup v-model="outputOpen" target=".mm-winbar__actions" label="Command output" @hide="output=undefined">
+    <EditorPopup v-model="outputOpen" target=".mm-winbar__actions" :label="$t('Command output')" @hide="output=undefined">
       <q-card v-if="output" class="column no-wrap" style="width:min(520px,94vw);max-height:75vh">
         <q-toolbar>
           <q-toolbar-title>{{output.command.label}}</q-toolbar-title>
@@ -53,7 +53,7 @@
         </q-toolbar>
         <pre class="scroll q-pa-md" style="white-space:pre-wrap;overflow-wrap:anywhere">{{output.content}}</pre>
         <q-card-actions v-if="output.command.output==='append'" align="right">
-          <q-btn flat no-caps label="Append to document" @click="appendOutput" />
+          <q-btn flat no-caps :label="$t('Append to document')" @click="appendOutput" />
         </q-card-actions>
       </q-card>
     </EditorPopup>

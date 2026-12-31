@@ -4,7 +4,7 @@
     <AppHeader :title="$t('Open documents')" :subtitle="`${docs.docs.length} open · no folder`" />
     <DocTabs vertical class="col" />
     <div v-if="!browserMode" class="q-pa-md">
-      <q-btn icon="folder_open" label="Open folder" class="full-width" @click="ws.openFolder()" />
+      <q-btn icon="folder_open" :label="$t('Open folder')" class="full-width" @click="ws.openFolder()" />
     </div>
   </div>
 </template>

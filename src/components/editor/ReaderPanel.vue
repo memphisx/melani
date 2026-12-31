@@ -2,28 +2,28 @@
   <section class="column no-wrap fit" :aria-label="$t('PDF and scan reader')">
     <q-toolbar>
       <q-toolbar-title>PDF and scans</q-toolbar-title>
-      <q-btn dense round flat icon="close" aria-label="Close reader" @click="emit('close')" />
+      <q-btn dense round flat icon="close" :aria-label="$t('Close reader')" @click="emit('close')" />
     </q-toolbar>
     <q-separator />
     <div class="col scroll q-pa-md">
-      <q-file autofocus dense :model-value="file" :disable="busy" label="Open PDF or image" accept=".pdf,.png,.jpg,.jpeg,.webp" @update:model-value="load" />
+      <q-file autofocus dense :model-value="file" :disable="busy" :label="$t('Open PDF or image')" accept=".pdf,.png,.jpg,.jpeg,.webp" @update:model-value="load" />
       <div v-if="!file" class="text-caption mm-text-2 q-mt-sm">Choose a PDF, PNG, JPEG or WebP up to 32 MiB. Text recognition runs locally in English or Greek.</div>
       <div v-if="error" role="alert" class="text-negative q-my-sm">{{ error }}</div>
       <div v-if="busy" aria-live="polite" class="text-caption q-my-sm">{{ status }}<q-linear-progress indeterminate /></div>
-      <q-select v-if="bookmarks.length" dense :options="bookmarks" :model-value="null" label="Bookmarked pages" @update:model-value="show" />
+      <q-select v-if="bookmarks.length" dense :options="bookmarks" :model-value="null" :label="$t('Bookmarked pages')" @update:model-value="show" />
       <div v-if="total" class="row no-wrap items-center q-my-sm">
-        <q-btn dense round flat icon="chevron_left" aria-label="Previous page" :disable="busy || page === 1" @click="show(page-1)" />
-        <q-input dense type="number" :min="1" :max="total" style="width:64px" v-model="pageInput" aria-label="Page number" :readonly="busy"
+        <q-btn dense round flat icon="chevron_left" :aria-label="$t('Previous page')" :disable="busy || page === 1" @click="show(page-1)" />
+        <q-input dense type="number" :min="1" :max="total" style="width:64px" v-model="pageInput" :aria-label="$t('Page number')" :readonly="busy"
           @keydown.enter.prevent="go" @keydown.esc.stop="pageInput = String(page)" @blur="go" />
-        <span class="text-caption q-ml-sm">of {{ total }}</span><q-btn dense round flat icon="chevron_right" aria-label="Next page" :disable="busy || page === total" @click="show(page+1)" />
+        <span class="text-caption q-ml-sm">of {{ total }}</span><q-btn dense round flat icon="chevron_right" :aria-label="$t('Next page')" :disable="busy || page === total" @click="show(page+1)" />
         <q-space />
-        <q-btn dense flat round :icon="bookmark ? 'bookmark' : 'bookmark_border'" aria-label="Bookmark page" :aria-pressed="bookmark"
+        <q-btn dense flat round :icon="bookmark ? 'bookmark' : 'bookmark_border'" :aria-label="$t('Bookmark page')" :aria-pressed="bookmark"
           :disable="busy || !ready" @click="bookmark = !bookmark; queueSave()" />
-        <q-btn dense round flat icon="zoom_out" aria-label="Zoom out" :disable="zoom <= 1" @click="zoom -= .5" />
-        <q-btn dense round flat icon="zoom_in" aria-label="Zoom in" :disable="zoom >= 4" @click="zoom += .5" />
+        <q-btn dense round flat icon="zoom_out" :aria-label="$t('Zoom out')" :disable="zoom <= 1" @click="zoom -= .5" />
+        <q-btn dense round flat icon="zoom_in" :aria-label="$t('Zoom in')" :disable="zoom >= 4" @click="zoom += .5" />
       </div>
       <div v-show="ready" ref="viewport" class="scroll" style="max-height:48vh" tabindex="0" role="region"
-        aria-label="Page preview" aria-keyshortcuts="PageDown PageUp Home End"
+        :aria-label="$t('Page preview')" aria-keyshortcuts="PageDown PageUp Home End"
         @keydown.page-down.prevent="show(page+1)" @keydown.page-up.prevent="show(page-1)"
         @keydown.home.prevent="show(1)" @keydown.end.prevent="show(total)">
         <div class="relative-position" :style="{width:100*zoom+'%'}">
@@ -39,27 +39,27 @@
       <template v-if="ready">
         <div v-if="task" class="row">
           <q-btn dense flat icon="add_comment" no-caps :aria-pressed="placing" :disable="busy" :label="placing?'Click the page to comment':'Pin comment'" @click="placing=!placing" />
-          <q-btn dense flat no-caps icon="download" label="Annotated PDF" :disable="busy" @click="exportPdf" />
+          <q-btn dense flat no-caps icon="download" :label="$t('Annotated PDF')" :disable="busy" @click="exportPdf" />
         </div>
-        <q-input v-model="note" dense autogrow label="Page note" :disable="busy" @update:model-value="queueSave" />
+        <q-input v-model="note" dense autogrow :label="$t('Page note')" :disable="busy" @update:model-value="queueSave" />
         <div class="text-caption mm-text-2" aria-live="polite">{{ noteState }}</div>
-        <q-btn flat dense no-caps label="All notes as Markdown" :disable="busy" @click="notesDraft" />
+        <q-btn flat dense no-caps :label="$t('All notes as Markdown')" :disable="busy" @click="notesDraft" />
         <q-separator class="q-my-sm" />
-        <q-select dense label="Recognition language" v-model="language" :disable="busy" :options="['English','Greek']" />
+        <q-select dense :label="$t('Recognition language')" v-model="language" :disable="busy" :options="['English','Greek']" />
         <q-btn dense flat no-caps icon="text_snippet" class="mm-accent-text" :label="'Recognise '+language+' text'" :disable="busy" @click="scan(false)" />
-        <q-btn v-if="total > 1" dense flat no-caps label="Recognise unedited pages" :disable="busy" @click="scan(true)" />
-        <q-btn v-if="batch" flat dense no-caps label="Stop after page" @click="cancel = true" />
-        <q-input ref="pageText" v-model="text" type="textarea" @update:model-value="edited.set(page,String($event ?? ''))" label="Page text" :disable="busy" />
-        <q-btn dense flat no-caps icon="highlight" label="Highlight selection" :disable="busy" @click="highlight" />
+        <q-btn v-if="total > 1" dense flat no-caps :label="$t('Recognise unedited pages')" :disable="busy" @click="scan(true)" />
+        <q-btn v-if="batch" flat dense no-caps :label="$t('Stop after page')" @click="cancel = true" />
+        <q-input ref="pageText" v-model="text" type="textarea" @update:model-value="edited.set(page,String($event ?? ''))" :label="$t('Page text')" :disable="busy" />
+        <q-btn dense flat no-caps icon="highlight" :label="$t('Highlight selection')" :disable="busy" @click="highlight" />
         <div v-for="(item,i) in highlights" :key="i" class="q-my-sm">
           <mark style="white-space:pre-wrap;overflow-wrap:anywhere">{{ item.quote }}</mark>
-          <q-input dense autogrow :data-comment="i" label="Highlight comment" :disable="busy" v-model="item.comment" @update:model-value="queueSave">
-            <template #append><q-btn flat round dense icon="delete_outline" aria-label="Remove highlight" @click="highlights.splice(i,1); queueSave()" /></template>
+          <q-input dense autogrow :data-comment="i" :label="$t('Highlight comment')" :disable="busy" v-model="item.comment" @update:model-value="queueSave">
+            <template #append><q-btn flat round dense icon="delete_outline" :aria-label="$t('Remove highlight')" @click="highlights.splice(i,1); queueSave()" /></template>
           </q-input>
         </div>
-        <q-btn flat no-caps dense label="Open text as new draft" :disable="busy || !text.trim()" @click="draft(text)" />
+        <q-btn flat no-caps dense :label="$t('Open text as new draft')" :disable="busy || !text.trim()" @click="draft(text)" />
         <div v-if="total > 1" class="row items-center">
-          <q-checkbox dense label="Include page in draft" :model-value="included.has(page)" :disable="busy || (!text.trim() && !included.has(page))"
+          <q-checkbox dense :label="$t('Include page in draft')" :model-value="included.has(page)" :disable="busy || (!text.trim() && !included.has(page))"
             @update:model-value="v => v ? included.add(page) : included.delete(page)" />
           <q-btn flat no-caps dense class="mm-accent-text" :label="'Open selected pages ('+included.size+')'" :disable="busy || !included.size" @click="selectedDraft" />
         </div>

@@ -1,8 +1,8 @@
 <template>
-  <q-expansion-item v-if="localModelServer(profile)" dense label="Local Ollama models">
-    <q-btn flat dense no-caps label="List installed models" @click="list" :disable="!!controller" />
-    <q-input dense label="Model to download" v-model="name" maxlength="140" :disable="!!controller">
-      <template #append><q-btn flat dense round icon="download" aria-label="Download model" :disable="!name.trim()||!!controller" @click="pending={action:'pull',name:name.trim()}"/></template>
+  <q-expansion-item v-if="localModelServer(profile)" dense :label="$t('Local Ollama models')">
+    <q-btn flat dense no-caps :label="$t('List installed models')" @click="list" :disable="!!controller" />
+    <q-input dense :label="$t('Model to download')" v-model="name" maxlength="140" :disable="!!controller">
+      <template #append><q-btn flat dense round icon="download" :aria-label="$t('Download model')" :disable="!name.trim()||!!controller" @click="pending={action:'pull',name:name.trim()}"/></template>
     </q-input>
     <q-item v-for="model in models" :key="model" dense>
       <q-item-section><q-btn dense no-caps flat :label="model" :disable="!!controller||chat.busy||profile.model===model" @click="select(model)" /></q-item-section>
@@ -10,9 +10,9 @@
     </q-item>
     <div v-if="pending" class="text-caption">
       {{pending.action==='pull'?'Download from the Ollama registry (may use several GB)':'Delete the local model for all Ollama users'}} · {{pending.name}}?
-      <q-btn dense flat no-caps label="Confirm" @click="apply" /><q-btn flat dense no-caps :label="$t('Cancel')" @click="pending=undefined" />
+      <q-btn dense flat no-caps :label="$t('Confirm')" @click="apply" /><q-btn flat dense no-caps :label="$t('Cancel')" @click="pending=undefined" />
     </div>
-    <q-btn v-if="controller" flat dense no-caps label="Stop waiting" @click="controller.abort()" />
+    <q-btn v-if="controller" flat dense no-caps :label="$t('Stop waiting')" @click="controller.abort()" />
     <div class="text-caption" role="status">{{status}}</div>
   </q-expansion-item>
 </template>

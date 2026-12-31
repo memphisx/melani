@@ -3,33 +3,33 @@
     <div class="row items-center">
       <q-btn v-for="item in saved" :key="item.name" dense flat no-caps class="q-mr-sm mm-accent-text"
         :label="item.name" @click="choose(item)" />
-      <q-btn v-if="saved.length" flat dense no-caps label="New collection" icon="add" @click="choose(blank())" />
+      <q-btn v-if="saved.length" flat dense no-caps :label="$t('New collection')" icon="add" @click="choose(blank())" />
     </div>
     <div class="row q-col-gutter-sm">
-      <q-input class="col-6 col-sm" dense v-model="filter.property" label="Property" placeholder="status" />
-      <q-input class="col-6 col-sm" dense v-model="filter.value" label="Exact value" placeholder="draft" />
-      <q-input class="col-6 col-sm" dense v-model="filter.tag" label="Tag" placeholder="#research" />
-      <q-input v-if="root && !browser" class="col-6 col-sm" dense v-model="filter.folder" label="Project folder" placeholder="Chapters" />
+      <q-input class="col-6 col-sm" dense v-model="filter.property" :label="$t('Property')" placeholder="status" />
+      <q-input class="col-6 col-sm" dense v-model="filter.value" :label="$t('Exact value')" placeholder="draft" />
+      <q-input class="col-6 col-sm" dense v-model="filter.tag" :label="$t('Tag')" placeholder="#research" />
+      <q-input v-if="root && !browser" class="col-6 col-sm" dense v-model="filter.folder" :label="$t('Project folder')" :placeholder="$t('Chapters')" />
     </div>
     <div class="text-caption mm-text-2 q-mt-sm">Combine filters or leave them blank. A property without a value matches any document with that field.</div>
     <div class="row items-center q-mt-sm">
-      <q-input dense class="col" v-model="filter.name" label="Collection name" maxlength="80" />
+      <q-input dense class="col" v-model="filter.name" :label="$t('Collection name')" maxlength="80" />
       <q-btn flat no-caps class="mm-accent-text" :label="existing ? 'Update collection' : 'Save collection'"
         :disable="!filter.name.trim()" @click="save(false)" />
-      <q-btn v-if="existing" flat dense round icon="delete" aria-label="Delete collection" @click="save(true)" />
+      <q-btn v-if="existing" flat dense round icon="delete" :aria-label="$t('Delete collection')" @click="save(true)" />
     </div>
     <div v-if="error" role="alert" class="text-negative">{{ error }}</div>
     <div class="row q-col-gutter-sm">
-      <q-select dense class="col" label="Collection view" v-model="filter.view" :options="['List','Table','Dashboard','Canvas']" />
-      <q-select v-if="filter.view==='Table'" dense multiple use-chips class="col" label="Columns" :options="fields" v-model="filter.columns" />
-      <q-select dense clearable class="col" label="Sort by" v-model="filter.sort" :options="['Filename',...fields]" />
+      <q-select dense class="col" :label="$t('Collection view')" v-model="filter.view" :options="['List','Table','Dashboard','Canvas']" />
+      <q-select v-if="filter.view==='Table'" dense multiple use-chips class="col" :label="$t('Columns')" :options="fields" v-model="filter.columns" />
+      <q-select dense clearable class="col" :label="$t('Sort by')" v-model="filter.sort" :options="['Filename',...fields]" />
     </div>
-    <q-expansion-item v-if="filter.view==='Table'" dense label="Calculate and group">
-      <q-input dense v-model="filter.formula" label="Calculated column" maxlength="250" placeholder="{price} * {quantity}" />
+    <q-expansion-item v-if="filter.view==='Table'" dense :label="$t('Calculate and group')">
+      <q-input dense v-model="filter.formula" :label="$t('Calculated column')" maxlength="250" placeholder="{price} * {quantity}" />
       <div class="row q-col-gutter-sm">
-        <q-select dense clearable class="col" v-model="filter.group" label="Group by" :options="fields" />
-        <q-select dense clearable class="col" v-model="filter.aggregate" label="Summarise" :options="fields" />
-        <q-toggle dense v-model="filter.descending" label="Descending" />
+        <q-select dense clearable class="col" v-model="filter.group" :label="$t('Group by')" :options="fields" />
+        <q-select dense clearable class="col" v-model="filter.aggregate" :label="$t('Summarise')" :options="fields" />
+        <q-toggle dense v-model="filter.descending" :label="$t('Descending')" />
       </div>
     </q-expansion-item>
     <div class="text-subtitle2 q-mt-md">{{ results.length }} {{ results.length === 1 ? 'result' : 'results' }}</div>
@@ -68,7 +68,7 @@
         <q-item-section side><q-icon name="chevron_right" /></q-item-section>
       </q-item>
     </q-list>
-    <q-btn v-if="filter.view !== 'Canvas' && (filter.view==='Dashboard' ? due.length : results.length) > limit"  flat no-caps label="Show more" @click="limit += 60" />
+    <q-btn v-if="filter.view !== 'Canvas' && (filter.view==='Dashboard' ? due.length : results.length) > limit"  flat no-caps :label="$t('Show more')" @click="limit += 60" />
   </div>
 </template>
 

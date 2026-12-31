@@ -1,5 +1,6 @@
 import { defineBoot } from '#q-app';
 import { Lang } from 'quasar';
+import de from 'quasar/lang/de.js';
 import el from 'quasar/lang/el.js';
 import en from 'quasar/lang/en-US.js';
 import { watch } from 'vue';
@@ -19,8 +20,8 @@ export default defineBoot(({ app }) => {
     () => settings.s.language,
     (language) => {
       const greek = language === 'el';
-      Lang.set((greek ? el : en) as Parameters<typeof Lang.set>[0]);
-      document.documentElement.lang = greek ? 'el' : 'en';
+      Lang.set((language==='de'?de:greek ? el : en) as Parameters<typeof Lang.set>[0]);
+      document.documentElement.lang = language==='de'?'de':greek ? 'el' : 'en';
     },
     { immediate: true },
   );

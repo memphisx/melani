@@ -4,14 +4,14 @@
       <q-toolbar class="q-px-sm deck-toolbar deck-header">
         <q-toolbar-title class="text-subtitle1 ellipsis" :title="docs.active.name">{{ docs.active.name }}</q-toolbar-title>
         <q-btn v-if="!presenting && deck.breaks.length" flat dense no-caps :icon="hdIcon('split')"
-          class="deck-split" aria-label="Split by heading" :label="small ? 'Split' : 'Split by heading'" @click="reviewSplit" />
-        <EditorPopup v-model="splitting" target=".deck-split" label="Split by heading">
+          class="deck-split" :aria-label="$t('Split by heading')" :label="small ? 'Split' : 'Split by heading'" @click="reviewSplit" />
+        <EditorPopup v-model="splitting" target=".deck-split" :label="$t('Split by heading')">
           <q-card v-if="proposal" style="width: 380px; max-width: 95vw">
             <q-card-section>
-              <div class="text-h6">Split by heading</div>
+              <div class="text-h6">{{ $t('Split by heading') }}</div>
               <div class="text-caption q-mb-md">Create a separate Markdown deck. The original stays open and unchanged.</div>
               <q-select v-if="levels.length > 1" v-model="depth" outlined dense emit-value map-options
-                label="Start slides at" :options="levels" />
+                :label="$t('Start slides at')" :options="levels" />
               <div class="text-subtitle2 q-mt-sm" aria-live="polite">{{ proposal.slides.length }} slides</div>
               <ol class="scroll q-my-sm q-pl-lg" style="max-height: 34vh">
                 <li v-for="(item, i) in proposal.slides" :key="i" class="q-py-xs">
@@ -24,21 +24,21 @@
             </q-card-section>
             <q-card-actions align="right">
               <q-btn flat :label="$t('Cancel')" @click="splitting = false" />
-              <q-btn color="primary" label="Create deck copy" @click="createCopy" />
+              <q-btn color="primary" :label="$t('Create deck copy')" @click="createCopy" />
             </q-card-actions>
           </q-card>
         </EditorPopup>
         <template v-if="!presenting">
-          <q-btn flat dense round icon="save" aria-label="Save deck" @click="docs.save()"><q-tooltip>Save Markdown</q-tooltip></q-btn>
-          <q-btn flat dense round icon="add" aria-label="Add slide" @click="add()"><q-tooltip>Add slide</q-tooltip></q-btn>
+          <q-btn flat dense round icon="save" :aria-label="$t('Save deck')" @click="docs.save()"><q-tooltip>Save Markdown</q-tooltip></q-btn>
+          <q-btn flat dense round icon="add" :aria-label="$t('Add slide')" @click="add()"><q-tooltip>{{ $t('Add slide') }}</q-tooltip></q-btn>
           <input ref="picker" hidden type="file" accept="image/png,image/jpeg,image/gif" @change="insertImage" />
-          <q-btn flat dense round icon="add_photo_alternate" aria-label="Insert slide image" @click="picker?.click()"><q-tooltip>Insert slide image</q-tooltip></q-btn>
-          <q-btn flat dense round icon="ios_share" aria-label="Export slides">
+          <q-btn flat dense round icon="add_photo_alternate" :aria-label="$t('Insert slide image')" @click="picker?.click()"><q-tooltip>{{ $t('Insert slide image') }}</q-tooltip></q-btn>
+          <q-btn flat dense round icon="ios_share" :aria-label="$t('Export slides')">
             <q-menu class="mm-overlay-menu deck-export" anchor="bottom right" self="top right" @before-show="includeNotes = false">
               <q-list style="width: min(310px, calc(100vw - 24px)); max-width: 100%">
                 <q-item>
                   <q-item-section>
-                    <q-checkbox v-model="includeNotes" label="Include speaker notes" />
+                    <q-checkbox v-model="includeNotes" :label="$t('Include speaker notes')" />
                   </q-item-section>
                 </q-item>
                 <q-item clickable v-close-popup @click="emit('export', 'pptx', includeNotes)">
@@ -54,10 +54,10 @@
               </q-list>
             </q-menu>
           </q-btn>
-          <q-btn flat no-caps dense icon="slideshow" aria-label="Present" :label="small ? undefined : 'Present'" @click="presenting = true" />
+          <q-btn flat no-caps dense icon="slideshow" :aria-label="$t('Present')" :label="small ? undefined : 'Present'" @click="presenting = true" />
         </template>
         <template v-else>
-          <q-btn dense flat no-caps icon="timer" :label="time" aria-label="Presentation timer" class="deck-clock">
+          <q-btn dense flat no-caps icon="timer" :label="time" :aria-label="$t('Presentation timer')" class="deck-clock">
             <q-menu class="mm-overlay-menu">
               <q-list>
                 <q-item clickable v-close-popup @click="pause"><q-item-section>{{ paused ? 'Resume timer' : 'Pause timer' }}</q-item-section></q-item>
@@ -71,7 +71,7 @@
           </q-btn>
           <q-btn flat dense no-caps icon="edit" :label="$t('Edit')" @click="presenting = false; showNotes = false" />
         </template>
-        <q-btn flat dense round icon="close" aria-label="Close presentation" v-close-popup />
+        <q-btn flat dense round icon="close" :aria-label="$t('Close presentation')" v-close-popup />
       </q-toolbar>
       <q-separator />
       <div class="col overflow-hidden row no-wrap">
@@ -79,18 +79,18 @@
           <div class="row items-center">
             <span class="text-subtitle2">Deck Markdown</span>
             <q-space />
-            <q-btn flat dense no-caps label="Add speaker notes" :disable="slide.notesStart !== undefined" @click="addNotes" />
+            <q-btn flat dense no-caps :label="$t('Add speaker notes')" :disable="slide.notesStart !== undefined" @click="addNotes" />
           </div>
           <div class="text-caption mm-text-2 q-mb-sm">Separate slides with a blank line, --- and another blank line. Notes follow &lt;!-- notes --&gt;.</div>
           <div class="col scroll">
-            <q-input ref="source" borderless autogrow type="textarea" input-class="mm-mono" aria-label="Presentation Markdown" @click="followCursor" @keyup="followCursor"
+            <q-input ref="source" borderless autogrow type="textarea" input-class="mm-mono" :aria-label="$t('Presentation Markdown')" @click="followCursor" @keyup="followCursor"
               :model-value="docs.active.content" @update:model-value="write(String($event ?? ''))" />
           </div>
         </section>
         <q-separator v-if="!presenting && !small" vertical />
         <section v-if="presenting || !small || !editing" class="col column no-wrap q-pa-sm" style="min-width: 0">
           <div class="col flex flex-center deck-stage">
-            <SlidePage :key="index" :class="effect" class="shadow-2" :slide="slide" aria-label="Slide preview" />
+            <SlidePage :key="index" :class="effect" class="shadow-2" :slide="slide" :aria-label="$t('Slide preview')" />
             <Teleport v-if="audience" :to="audience">
               <SlidePage :key="index" :class="effect" :slide="slide" />
             </Teleport>
@@ -102,7 +102,7 @@
         </section>
       </div>
       <q-separator />
-      <nav v-if="!presenting && (!small || !editing)" ref="strip" aria-label="Slides" class="deck-strip row no-wrap q-pa-sm">
+      <nav v-if="!presenting && (!small || !editing)" ref="strip" :aria-label="$t('Slides')" class="deck-strip row no-wrap q-pa-sm">
         <q-btn v-for="(item, i) in slides" :key="i" flat no-caps class="deck-thumb"
           :aria-label="'Slide ' + (i + 1) + ': ' + (item.title || 'Untitled')" :aria-current="index === i ? 'step' : undefined"
           draggable="true" @dragstart="drag = i" @dragend="drag = null"
@@ -114,26 +114,26 @@
       </nav>
       <q-toolbar class="justify-center q-gutter-x-sm deck-toolbar">
         <q-btn v-if="small && !presenting" flat dense no-caps :label="editing ? 'Preview' : 'Edit'" @click="editing = !editing" />
-        <q-btn v-if="!presenting" dense flat round icon="palette" aria-label="Slide design">
+        <q-btn v-if="!presenting" dense flat round icon="palette" :aria-label="$t('Slide design')">
           <q-tooltip>Slide design and templates</q-tooltip>
           <q-menu class="mm-overlay-menu" anchor="top middle" self="bottom middle">
             <q-list style="width: min(280px, 90vw)">
               <q-item><q-item-section>
                 <q-select dense :label="$t('Theme')" :model-value="slide.theme" :options="themeNames"
                   @update:model-value="write(styleSlide(markdown, slide, $event, slide.layout))" />
-                <q-select dense class="q-mt-sm" label="Layout" :model-value="slide.layout" :options="layouts"
+                <q-select dense class="q-mt-sm" :label="$t('Layout')" :model-value="slide.layout" :options="layouts"
                   @update:model-value="write(styleSlide(markdown, slide, slide.theme, $event))" />
               </q-item-section></q-item>
-              <q-item><q-item-section><q-select dense label="Transition" :model-value="motion" @update:model-value="playback({motion:$event})" :options="['None','Fade','Rise']" /></q-item-section></q-item>
+              <q-item><q-item-section><q-select dense :label="$t('Transition')" :model-value="motion" @update:model-value="playback({motion:$event})" :options="['None','Fade','Rise']" /></q-item-section></q-item>
               <q-item><q-item-section>
-                <q-select dense label="Object animation" :model-value="objects" @update:model-value="playback({objects:$event.split(' ')[0]})"  :options="['None','Fade in sequence','Rise in sequence']" />
+                <q-select dense :label="$t('Object animation')" :model-value="objects" @update:model-value="playback({objects:$event.split(' ')[0]})"  :options="['None','Fade in sequence','Rise in sequence']" />
                 <q-select v-for="element in elements" :key="element" dense :label="'Animation · '+element"
                   :model-value="options.overrides[element]??'Default'" :options="['Default',...animations]"
                   @update:model-value="override(element,$event)" />
-                <q-file dense label="Embed slide audio" accept="audio/mpeg,audio/ogg,audio/wav,audio/mp4,audio/webm" :model-value="null" @update:model-value="attach" />
+                <q-file dense :label="$t('Embed slide audio')" accept="audio/mpeg,audio/ogg,audio/wav,audio/mp4,audio/webm" :model-value="null" @update:model-value="attach" />
                 <audio v-if="options.audio" :src="options.audio" controls style="max-width:100%" />
-                <q-btn v-if="options.audio" flat dense label="Remove audio" @click="playback({audio:''})" />
-                <q-toggle dense v-model="narrate" label="Include microphone when recording" />
+                <q-btn v-if="options.audio" flat dense :label="$t('Remove audio')" @click="playback({audio:''})" />
+                <q-toggle dense v-model="narrate" :label="$t('Include microphone when recording')" />
               </q-item-section></q-item>
               <SlideDesigner :markdown="markdown" :slide="slide" :slides="slides" @change="write" />
               <q-item clickable v-close-popup @click="applyTheme">
@@ -164,9 +164,9 @@
             </q-list>
           </q-menu>
         </q-btn>
-        <q-btn flat round dense icon="chevron_left" aria-label="Previous slide" :disable="!index" @click="move(-1)" />
+        <q-btn flat round dense icon="chevron_left" :aria-label="$t('Previous slide')" :disable="!index" @click="move(-1)" />
         <span aria-live="polite">{{ index + 1 }} / {{ slides.length }}</span>
-        <q-btn flat round dense icon="chevron_right" aria-label="Next slide" :disable="index + 1 >= slides.length" @click="move(1)" />
+        <q-btn flat round dense icon="chevron_right" :aria-label="$t('Next slide')" :disable="index + 1 >= slides.length" @click="move(1)" />
         <SlideRecording v-if="presenting" :slide="slide" :motion="motion" :narrate="narrate" :objects="objects" />
         <q-btn v-if="presenting && slide.notes"  flat dense no-caps :label="showNotes ? 'Hide notes' : 'Show notes'" @click="showNotes = !showNotes" />
       </q-toolbar>

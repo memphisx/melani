@@ -1,11 +1,11 @@
 <template>
   <q-menu v-model="shown" :target="anchor" no-parent-event anchor="bottom left" self="top left"
-    class="mm-overlay-menu" aria-label="Rename file" :persistent="busy">
+    class="mm-overlay-menu" :aria-label="$t('Rename file')" :persistent="busy">
     <q-card style="width: 380px; max-width: 95vw; overflow-wrap: anywhere">
       <q-form @submit="apply">
         <q-card-section>
-          <div class="text-h6 q-mb-sm">Rename file</div>
-          <q-input v-model="name" dense outlined autofocus label="File name" :disable="busy" />
+          <div class="text-h6 q-mb-sm">{{ $t('Rename file') }}</div>
+          <q-input v-model="name" dense outlined autofocus :label="$t('File name')" :disable="busy" />
           <template v-if="plan.length > 1">
             <q-checkbox v-model="include" :disable="busy" :label="'Rename related notes (' + (plan.length - 1) + ')'" />
             <p v-if="!include" class="text-caption">Notes keep their filenames and may no longer appear beside this document.</p>

@@ -314,3 +314,21 @@ test('worksheet calculates and previews merged letters without editing the sourc
   await button(page,'New merged draft').click();
   await expect(page.locator('.ProseMirror:visible')).toHaveText('Hello Dana, total 24');
 });
+
+test('German setup and worksheet controls preserve formula identifiers',async({page})=>{
+  await page.goto('/');
+  await page.getByLabel('Language',{exact:true}).click();
+  await page.getByRole('option',{name:'Deutsch'}).click();
+  await button(page,'Weiter').click();
+  await button(page,'Schreiben beginnen').click();
+  await expect(page.getByRole('main').getByRole('button',{name:'Neue Datei'})).toBeVisible();
+  await page.keyboard.press('F1');
+  const input=page.getByLabel('Befehl suchen');
+  await input.fill('Arbeitsblatt');
+  await input.press('Enter');
+  await expect(page.getByLabel('Zellwert oder Formel')).toBeVisible();
+  await page.getByLabel('A1',{exact:true}).fill('10');
+  await page.getByLabel('B1',{exact:true}).fill('=A1*2');
+  await page.getByLabel('C1',{exact:true}).click();
+  await expect(page.getByLabel('B1',{exact:true})).toHaveValue('20');
+});

@@ -5,33 +5,33 @@
     order (the same rule as the window actions); ⋯ lists them under their group names. At the right end the
     document count opens the document picker.
   -->
-  <div ref="row" class="mm-toolrow" role="toolbar" aria-label="Formatting">
+  <div ref="row" class="mm-toolrow" role="toolbar" :aria-label="$t('Formatting')">
     <template v-for="(g, i) in shown" :key="g.id">
       <span v-if="i > 0" class="mm-toolrow__sep" aria-hidden="true" />
-      <q-btn v-if="g.id === 'style'" flat dense no-caps class="mm-tool mm-tool--text" :disable="disabled" aria-label="Paragraph style">
-        <span>Style</span><q-icon name="expand_more" size="16px" />
+      <q-btn v-if="g.id === 'style'" flat dense no-caps class="mm-tool mm-tool--text" :disable="disabled" :aria-label="$t('Paragraph style')">
+        <span>{{ $t('Style') }}</span><q-icon name="expand_more" size="16px" />
         <q-menu class="mm-overlay-menu">
           <q-list dense style="min-width: 200px">
             <q-item v-for="s in STYLES" :key="s.cmd" v-close-popup clickable @click="emit('exec', s.cmd)">
-              <q-item-section :class="s.cls">{{ s.label }}</q-item-section>
+              <q-item-section :class="s.cls">{{ $t(s.label) }}</q-item-section>
             </q-item>
           </q-list>
         </q-menu>
       </q-btn>
       <template v-else>
         <q-btn
-          v-for="t in g.tools" :key="t.id" flat dense class="mm-tool" :icon="t.icon" :aria-label="t.label"
+          v-for="t in g.tools" :key="t.id" flat dense class="mm-tool" :icon="t.icon" :data-tool="t.id" :aria-label="$t(t.label)"
           :disable="disabled || t.disabled" :class="{ 'mm-on': t.active }" @click="t.run()"
         >
           <q-badge v-if="t.badge" floating rounded color="primary">{{ t.badge }}</q-badge>
-          <q-tooltip>{{ t.label }}<template v-if="t.keys"> · {{ t.keys }}</template></q-tooltip>
+          <q-tooltip>{{ $t(t.label) }}<template v-if="t.keys"> · {{ t.keys }}</template></q-tooltip>
         </q-btn>
       </template>
     </template>
 
     <span class="mm-toolrow__gap" />
 
-    <q-btn v-if="folded.length" flat dense class="mm-tool" icon="more_horiz" aria-label="More tools">
+    <q-btn v-if="folded.length" flat dense class="mm-tool" data-tool="more" icon="more_horiz" :aria-label="$t('More tools')">
       <q-menu class="mm-overlay-menu" anchor="bottom right" self="top right">
         <q-list dense style="min-width: 240px">
           <template v-for="g in folded" :key="g.id">
@@ -39,12 +39,12 @@
             <template v-if="g.id === 'style'">
               <q-item v-for="s in STYLES" :key="s.cmd" v-close-popup clickable :disable="disabled" @click="emit('exec', s.cmd)">
                 <q-item-section avatar><q-icon name="title" /></q-item-section>
-                <q-item-section>{{ s.label }}</q-item-section>
+                <q-item-section>{{ $t(s.label) }}</q-item-section>
               </q-item>
             </template>
             <q-item v-for="t in g.tools" v-else :key="t.id" v-close-popup clickable :disable="disabled || t.disabled" @click="t.run()">
               <q-item-section avatar><q-icon :name="t.icon" /></q-item-section>
-              <q-item-section>{{ t.label }}</q-item-section>
+              <q-item-section>{{ $t(t.label) }}</q-item-section>
               <q-item-section v-if="t.keys" side class="mm-text-3">{{ t.keys }}</q-item-section>
             </q-item>
           </template>

@@ -1,6 +1,6 @@
 <template>
   <q-expansion-item dense :label="'Spelling · '+mode" header-class="q-px-none" @before-show="load">
-    <q-select dense v-model="mode" label="Spelling language" :options="['Automatic','English (US)','Ελληνικά']" />
+    <q-select dense v-model="mode" :label="$t('Spelling language')" :options="['Automatic','English (US)','Ελληνικά']" />
     <div v-if="error" class="text-negative">{{ error }}</div>
     <q-linear-progress v-else-if="!checker || loading" indeterminate />
     <template v-else-if="issue">
@@ -8,12 +8,12 @@
       <div class="q-my-sm">{{ source.slice(Math.max(0,issue.start-32),issue.start) }}<strong class="text-negative">{{ issue.word }}</strong>{{ source.slice(issue.start+issue.word.length,issue.start+issue.word.length+32) }}</div>
       <q-btn v-for="word in options" :key="word" dense flat no-caps class="mm-accent-text q-mr-sm" :label="word" @click="replace(word)" />
       <div>
-        <q-btn flat dense no-caps label="Ignore once" @click="index++" />
-        <q-btn flat dense no-caps label="Add to dictionary" @click="save([...personal,issue.word])" />
+        <q-btn flat dense no-caps :label="$t('Ignore once')" @click="index++" />
+        <q-btn flat dense no-caps :label="$t('Add to dictionary')" @click="save([...personal,issue.word])" />
       </div>
     </template>
-    <div v-else class="text-caption">Spelling check finished. <q-btn dense flat no-caps label="Restart" @click="index=0" /></div>
-    <q-expansion-item dense label="Personal dictionary" header-class="q-px-none">
+    <div v-else class="text-caption">Spelling check finished. <q-btn dense flat no-caps :label="$t('Restart')" @click="index=0" /></div>
+    <q-expansion-item dense :label="$t('Personal dictionary')" header-class="q-px-none">
       <div v-for="word in personal" :key="word">{{ word }}
         <q-btn dense flat round icon="close" :aria-label="'Remove '+word" @click="save(personal.filter(w => w !== word))" />
       </div>

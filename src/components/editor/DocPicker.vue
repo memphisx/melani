@@ -8,7 +8,7 @@
       <div class="row items-center q-mb-sm">
         <span class="text-subtitle1">{{ $t('Open documents') }}</span>
         <q-space />
-        <q-btn flat round icon="close" aria-label="Dismiss document picker" @click="ui.pickerOpen = false" />
+        <q-btn flat round icon="close" :aria-label="$t('Dismiss document picker')" @click="ui.pickerOpen = false" />
       </div>
       <div class="mm-picker__grid">
         <div v-for="d in docs.docs" :key="d.id" class="mm-picker__card" :class="{ 'is-on': d.id === docs.activeId }">
@@ -26,7 +26,7 @@
           </div>
         </div>
         <button type="button" class="mm-picker__card mm-picker__new" @click="newDoc">
-          <q-icon name="add" size="32px" /><span>New document</span>
+          <q-icon name="add" size="32px" /><span>{{ $t('New document') }}</span>
         </button>
       </div>
     </div>

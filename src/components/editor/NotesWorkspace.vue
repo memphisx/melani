@@ -2,22 +2,22 @@
   <q-dialog v-model="opened" maximized :persistent="pending > 0 || !!error" @before-show="load" @show="focusInitial">
     <q-card class="column no-wrap">
       <q-toolbar>
-        <q-btn v-if="small" flat round icon="list" aria-label="Show notes" @click="listing = !listing" />
+        <q-btn v-if="small" flat round icon="list" :aria-label="$t('Show notes')" @click="listing = !listing" />
         <q-toolbar-title>{{ $t('Notes') }}</q-toolbar-title>
-        <q-btn flat dense icon="today" :label="small ? '' : 'Today'" aria-label="Today's note" :disable="blocked" @click="today">
-          <q-tooltip>Today's note</q-tooltip>
+        <q-btn flat dense icon="today" :label="small ? '' : 'Today'" :aria-label="$t('Today\'s note')" :disable="blocked" @click="today">
+          <q-tooltip>{{ $t('Today\'s note') }}</q-tooltip>
         </q-btn>
         <q-btn flat dense icon="add" :label="$t('New note')" :disable="blocked" @click="select(null)" />
-        <q-btn flat round icon="close" aria-label="Close notes" :disable="pending > 0" @click="close" />
+        <q-btn flat round icon="close" :aria-label="$t('Close notes')" :disable="pending > 0" @click="close" />
       </q-toolbar>
       <q-separator />
       <q-banner v-if="error" class="bg-warning text-dark">{{ error }}</q-banner>
       <div class="col row no-wrap overflow-hidden">
         <aside v-show="!small || listing" class="column no-wrap mm-side" :style="{ width: small ? '100%' : '300px' }">
           <div class="q-pa-sm">
-            <q-input v-model="search" outlined dense placeholder="Search notes or #tags" aria-label="Search notes">
+            <q-input v-model="search" outlined dense :placeholder="$t('Search notes or #tags')" :aria-label="$t('Search notes')">
               <template #prepend><q-icon name="search" /></template>
-              <template v-if="search" #append><q-btn flat dense round icon="close" aria-label="Clear search" @click="search = ''" /></template>
+              <template v-if="search" #append><q-btn flat dense round icon="close" :aria-label="$t('Clear search')" @click="search = ''" /></template>
             </q-input>
           </div>
           <q-list class="col scroll">
@@ -35,28 +35,28 @@
         <section v-show="!small || !listing" class="col column no-wrap q-px-md" style="min-width: 0">
           <q-toolbar class="q-px-none mm-capture-actions">
             <span class="col text-caption mm-text-2">{{ error ? 'Unsaved' : pending ? 'Saving…' : current ? 'Saved locally' : 'Quick capture' }}</span>
-            <q-btn flat dense round icon="playlist_add" aria-label="Add task" :disable="blocked" @click="addTask">
-              <q-tooltip>Add task</q-tooltip>
+            <q-btn flat dense round icon="playlist_add" :aria-label="$t('Add task')" :disable="blocked" @click="addTask">
+              <q-tooltip>{{ $t('Add task') }}</q-tooltip>
             </q-btn>
             <template v-if="current">
-              <q-btn flat round icon="edit" class="mm-rename-note" aria-label="Rename note" :disable="blocked" @click="beginRename">
-                <q-tooltip>Rename note</q-tooltip>
+              <q-btn flat round icon="edit" class="mm-rename-note" :aria-label="$t('Rename note')" :disable="blocked" @click="beginRename">
+                <q-tooltip>{{ $t('Rename note') }}</q-tooltip>
               </q-btn>
               <q-btn flat round icon="push_pin" :color="current.pinned ? 'primary' : undefined"
                 :aria-label="current.pinned ? 'Unpin note' : 'Pin note'" :disable="blocked" @click="edit(current.content, !current.pinned)" />
-              <q-btn flat round icon="open_in_new" aria-label="Open copy in editor" :disable="pending > 0" @click="copy">
-                <q-tooltip>Open copy in editor</q-tooltip>
+              <q-btn flat round icon="open_in_new" :aria-label="$t('Open copy in editor')" :disable="pending > 0" @click="copy">
+                <q-tooltip>{{ $t('Open copy in editor') }}</q-tooltip>
               </q-btn>
-              <q-btn flat round icon="delete" aria-label="Delete note" :disable="blocked || pending > 0" @click="remove" />
+              <q-btn flat round icon="delete" :aria-label="$t('Delete note')" :disable="blocked || pending > 0" @click="remove" />
             </template>
           </q-toolbar>
-          <EditorPopup v-model="renaming" target=".mm-rename-note" label="Rename note" :persistent="savingRename">
+          <EditorPopup v-model="renaming" target=".mm-rename-note" :label="$t('Rename note')" :persistent="savingRename">
             <q-card v-if="preview" style="width: 380px; max-width: 95vw; overflow-wrap: anywhere">
               <q-form @submit="applyRename">
                 <q-card-section>
-                  <div class="text-h6">Rename note</div>
+                  <div class="text-h6">{{ $t('Rename note') }}</div>
                   <div class="text-caption q-mb-sm">{{ noteTitle(preview.target.content) }}</div>
-                  <q-input v-model="title" autofocus dense outlined label="New title" :disable="savingRename"
+                  <q-input v-model="title" autofocus dense outlined :label="$t('New title')" :disable="savingRename"
                     :error="!!problem && title !== noteTitle(preview.target.content)" :error-message="problem" hide-bottom-space />
                   <div class="text-subtitle2 q-mt-md">Quick note links</div>
                   <div v-if="!preview.links.length" class="text-caption">No matching links in quick notes.</div>
@@ -68,7 +68,7 @@
                   </div>
                   <p v-if="preview.ambiguous" class="text-caption">Several notes share this title. Links will stay unchanged.</p>
                   <q-checkbox v-else-if="preview.links.some(link => link.ranges.length)" v-model="updateLinks"
-                    :disable="savingRename" label="Update links in quick notes" />
+                    :disable="savingRename" :label="$t('Update links in quick notes')" />
                   <div class="text-caption">Project files and attached copies stay unchanged.</div>
                   <div v-if="renameError" role="alert" class="text-negative">{{ renameError }}</div>
                 </q-card-section>
@@ -80,8 +80,8 @@
             </q-card>
           </EditorPopup>
           <div :key="editorKey" class="col scroll">
-            <q-input ref="editor" borderless autogrow type="textarea" aria-label="Note text" :disable="loading || savingRename"
-              :model-value="current?.content ?? ''" placeholder="Start typing. The first line becomes the title."
+            <q-input ref="editor" borderless autogrow type="textarea" :aria-label="$t('Note text')" :disable="loading || savingRename"
+              :model-value="current?.content ?? ''" :placeholder="$t('Start typing. The first line becomes the title.')"
               @update:model-value="edit(String($event ?? ''))" />
           </div>
           <div class="q-py-sm scroll" style="max-height: 32%">

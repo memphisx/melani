@@ -18,32 +18,32 @@
         </q-item>
       </q-list>
       <div class="row items-center q-gutter-sm q-pt-sm">
-        <q-btn flat no-caps label="Finish review" :disable="working" @click="finish">
+        <q-btn flat no-caps :label="$t('Finish review')" :disable="working" @click="finish">
           <q-tooltip>Keep edits and clear the group undo</q-tooltip>
         </q-btn>
         <q-space />
-        <q-btn flat no-caps icon="undo" label="Undo replacements" :disable="working || !canUndo" @click="undo" />
+        <q-btn flat no-caps icon="undo" :label="$t('Undo replacements')" :disable="working || !canUndo" @click="undo" />
         <q-btn v-if="saveable" no-caps color="primary" :label="'Save eligible files (' + saveable + ')'" :loading="working" @click="save" />
       </div>
     </template>
     <template v-else>
       <form class="row q-col-gutter-sm items-center" @submit.prevent="preview">
         <div class="col-12 col-sm-6">
-          <q-input v-model="find" outlined dense label="Find in Markdown" :maxlength="500" />
+          <q-input v-model="find" outlined dense :label="$t('Find in Markdown')" :maxlength="500" />
         </div>
         <div class="col-12 col-sm-6">
-          <q-input v-model="replacement" outlined dense label="Replace with" :maxlength="2000" />
+          <q-input v-model="replacement" outlined dense :label="$t('Replace with')" :maxlength="2000" />
         </div>
         <div class="col-12 col-sm-4">
-          <q-select v-model="scope" outlined dense label="Search in" :options="scopes" />
+          <q-select v-model="scope" outlined dense :label="$t('Search in')" :options="scopes" />
         </div>
         <div class="col-12 col-sm row items-center options">
-          <q-checkbox v-model="caseSensitive" dense label="Match case" />
-          <q-checkbox v-model="regex" dense label="Regular expression" />
+          <q-checkbox v-model="caseSensitive" dense :label="$t('Match case')" />
+          <q-checkbox v-model="regex" dense :label="$t('Regular expression')" />
         </div>
         <div class="col-12 col-sm-auto row justify-end">
-          <q-btn v-if="searching" flat no-caps label="Stop" @click="clear" />
-          <q-btn v-else no-caps type="submit" label="Preview changes" :disable="busy || !find || working" />
+          <q-btn v-if="searching" flat no-caps :label="$t('Stop')" @click="clear" />
+          <q-btn v-else no-caps type="submit" :label="$t('Preview changes')" :disable="busy || !find || working" />
         </div>
       </form>
       <div class="text-caption mm-text-2 q-py-sm">
@@ -55,7 +55,7 @@
       <template v-else-if="groups">
         <q-separator />
         <div class="row items-center q-py-xs">
-          <q-checkbox :model-value="selection(all)" label="Select all" @update:model-value="toggle(all)" />
+          <q-checkbox :model-value="selection(all)" :label="$t('Select all')" @update:model-value="toggle(all)" />
           <q-space />
           <span aria-live="polite">{{ selected.size }} of {{ all.length }} selected · {{ groups.length }} {{ scope === 'Quick notes' ? 'note' : 'document' }}{{ groups.length === 1 ? '' : 's' }}</span>
         </div>
@@ -80,7 +80,7 @@
               </q-item>
             </q-list>
           </section>
-          <q-btn v-if="limit < all.length" flat no-caps label="Show more changes" @click="limit += 100" />
+          <q-btn v-if="limit < all.length" flat no-caps :label="$t('Show more changes')" @click="limit += 100" />
         </div>
         <q-separator />
         <div class="row justify-end q-pt-sm">

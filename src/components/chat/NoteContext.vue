@@ -1,5 +1,5 @@
 <template>
-  <q-btn v-if="parent && chat.current" dense flat no-caps icon="attach_file" label="Send with notes…"
+  <q-btn v-if="parent && chat.current" dense flat no-caps icon="attach_file" :label="$t('Send with notes…')"
     :disable="chat.busy || !message.trim()" @click="open" />
   <q-dialog v-model="shown">
     <q-card style="width: 620px; max-width: 95vw" class="column no-wrap">
@@ -27,7 +27,7 @@
       </q-card-section>
       <q-card-actions align="right">
         <q-btn flat :label="$t('Cancel')" v-close-popup />
-        <q-btn color="primary" icon="send" label="Send with selected notes"
+        <q-btn color="primary" icon="send" :label="$t('Send with selected notes')"
           :disable="!notes.length || loading || chat.busy" @click="submit" />
       </q-card-actions>
     </q-card>

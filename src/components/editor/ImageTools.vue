@@ -1,9 +1,9 @@
 <template>
-  <EditorPopup v-model="open" label="Document images" target=".mm-toolrow [aria-label='Image…'], .mm-toolrow [aria-label='More tools']">
+  <EditorPopup v-model="open" :label="$t('Document images')" target=".mm-toolrow [data-tool=image], .mm-toolrow [data-tool=more]">
     <q-card class="column no-wrap" style="width: min(390px, 94vw); max-height: 85vh">
       <q-toolbar>
-        <q-toolbar-title>Document images</q-toolbar-title>
-        <q-btn flat dense round icon="close" aria-label="Close images" v-close-popup />
+        <q-toolbar-title>{{ $t('Document images') }}</q-toolbar-title>
+        <q-btn flat dense round icon="close" :aria-label="$t('Close images')" v-close-popup />
       </q-toolbar>
       <q-separator />
       <div class="scroll q-pa-md q-gutter-y-sm">
@@ -15,29 +15,29 @@
         <input ref="picker" type="file" hidden accept="image/png,image/jpeg,image/gif" @change="embed" />
         <template v-if="embedded">
           <img :src="url" alt="" style="width:100%; height:110px; object-fit:contain" />
-          <q-btn flat dense no-caps label="Use a URL or path" @click="url = ''" />
+          <q-btn flat dense no-caps :label="$t('Use a URL or path')" @click="url = ''" />
         </template>
-        <q-input v-else v-model="url" dense outlined label="Image URL or path" />
+        <q-input v-else v-model="url" dense outlined :label="$t('Image URL or path')" />
         <q-btn flat dense no-caps icon="attach_file" :label="embedded ? 'Replace embedded image' : 'Embed image file'"
           :disable="loading" @click="picker?.click()" />
-        <q-input v-model="alt" dense outlined label="Alternative text" />
-        <q-input v-if="images[selected]?.style.title" v-model="style.title" dense outlined label="Image title" />
-        <q-input v-model="style.caption" dense outlined label="Caption" />
-        <q-select v-model="style.align" dense outlined label="Alignment" :options="alignments" map-options emit-value />
+        <q-input v-model="alt" dense outlined :label="$t('Alternative text')" />
+        <q-input v-if="images[selected]?.style.title" v-model="style.title" dense outlined :label="$t('Image title')" />
+        <q-input v-model="style.caption" dense outlined :label="$t('Caption')" />
+        <q-select v-model="style.align" dense outlined :label="$t('Alignment')" :options="alignments" map-options emit-value />
         <div class="row items-center">
           <span class="text-caption">Width</span>
-          <q-slider v-model="style.width" class="col q-mx-md" aria-label="Image width" :min="5" :max="100" :step="5" />
+          <q-slider v-model="style.width" class="col q-mx-md" :aria-label="$t('Image width')" :min="5" :max="100" :step="5" />
           <span>{{ style.width === 100 ? 'Auto' : style.width + '%' }}</span>
         </div>
         <div v-if="error" class="mm-error text-caption">{{ error }}</div>
       </div>
       <q-separator />
       <q-card-actions align="right">
-        <q-btn v-if="selected >= 0" flat dense round icon="delete_outline" aria-label="Remove image from document"
+        <q-btn v-if="selected >= 0" flat dense round icon="delete_outline" :aria-label="$t('Remove image from document')"
           @click="remove = !remove"><q-tooltip>Remove from document</q-tooltip></q-btn>
         <q-space />
         <q-btn flat :label="$t('Cancel')" v-close-popup />
-        <q-btn v-if="remove" color="negative" label="Remove image" @click="apply(true)" />
+        <q-btn v-if="remove" color="negative" :label="$t('Remove image')" @click="apply(true)" />
         <q-btn v-else color="primary" :label="selected < 0 ? 'Insert image' : 'Apply changes'"
           :disable="loading || !url.trim()" @click="apply(false)" />
       </q-card-actions>

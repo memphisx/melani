@@ -5,11 +5,11 @@
       <q-btn flat dense round size="sm" icon="note_add" :aria-label="$t('New file')" @click="newFile()">
         <q-tooltip>{{ $t('New file') }}</q-tooltip>
       </q-btn>
-      <q-btn flat dense round size="sm" icon="refresh" aria-label="Refresh" @click="reload">
-        <q-tooltip>Refresh</q-tooltip>
+      <q-btn flat dense round size="sm" icon="refresh" :aria-label="$t('Refresh')" @click="reload">
+        <q-tooltip>{{ $t('Refresh') }}</q-tooltip>
       </q-btn>
-      <q-btn flat dense round size="sm" icon="close" aria-label="Close folder" @click="ws.closeFolder()">
-        <q-tooltip>Close folder</q-tooltip>
+      <q-btn flat dense round size="sm" icon="close" :aria-label="$t('Close folder')" @click="ws.closeFolder()">
+        <q-tooltip>{{ $t('Close folder') }}</q-tooltip>
       </q-btn>
     </AppHeader>
     <!-- Tabs in the sidebar (setting): switch between the project's files and the open documents. -->
@@ -20,7 +20,7 @@
       </q-tabs>
     </div>
     <template v-if="!sideTabs || ui.sidePane === 'files'">
-    <q-input v-model="filter" dense clearable placeholder="Filter files" class="q-pa-sm">
+    <q-input v-model="filter" dense clearable :placeholder="$t('Filter files')" class="q-pa-sm">
       <template #prepend><q-icon name="search" size="xs" /></template>
     </q-input>
     <q-scroll-area class="col" @contextmenu="(e: MouseEvent) => ui.showContextMenu(e, rootMenu())">

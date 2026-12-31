@@ -1,8 +1,8 @@
 <template>
-  <section class="column no-wrap fit" aria-label="Document review">
+  <section class="column no-wrap fit" :aria-label="$t('Document review')">
     <q-toolbar>
       <q-toolbar-title>{{ $t('Review') }}</q-toolbar-title>
-      <q-btn autofocus round flat dense icon="close" aria-label="Close review" @click="emit('close')" />
+      <q-btn autofocus round flat dense icon="close" :aria-label="$t('Close review')" @click="emit('close')" />
     </q-toolbar>
     <q-tabs v-model="tab" dense no-caps align="left" active-class="mm-active">
       <q-tab v-for="t in ['Changes','Comments','Exchange']" :key="t" :name="t" :label="t" />
@@ -10,36 +10,36 @@
     <q-separator />
     <div class="col scroll q-pa-md" v-if="doc && review">
       <div v-if="!doc.path" class="text-caption mm-text-2">Save the document before closing to keep this review.</div>
-      <q-input v-model="author" dense maxlength="80" label="Reviewer name" placeholder="Anonymous" />
+      <q-input v-model="author" dense maxlength="80" :label="$t('Reviewer name')" :placeholder="$t('Anonymous')" />
       <template v-if="tab === 'Changes'">
-        <q-expansion-item v-if="review.decisions?.length" dense header-class="q-px-none" label="Review activity">
+        <q-expansion-item v-if="review.decisions?.length" dense header-class="q-px-none" :label="$t('Review activity')">
           <div v-for="(item,i) in review.decisions" :key="i" class="text-caption q-py-xs">
             {{ item.author }} · {{ item.action }} · Line {{ item.line }} · {{ new Date(item.time).toLocaleString() }}
           </div>
         </q-expansion-item>
-        <q-toggle label="Track changes" :model-value="review.baseline !== null" :disable="busy || !!diff.length"
+        <q-toggle :label="$t('Track changes')" :model-value="review.baseline !== null" :disable="busy || !!diff.length"
           @update:model-value="v => persist({ baseline: v ? doc!.content : null })" />
         <div v-if="review.baseline === null" class="text-caption mm-text-2">Start tracking before editing. Changes are compared with the accepted text.</div>
         <template v-else>
           <div class="text-caption" role="status">{{ diff.length }} pending {{ diff.length === 1 ? 'change' : 'changes' }} · Saving writes the current draft.</div>
           <div v-if="diff.length > batch" class="row items-center justify-between">
-            <q-btn dense round flat icon="chevron_left" aria-label="Previous changes" :disable="offset === 0 || busy" @click="offset -= batch" />
+            <q-btn dense round flat icon="chevron_left" :aria-label="$t('Previous changes')" :disable="offset === 0 || busy" @click="offset -= batch" />
             <span class="text-caption" aria-live="polite">{{ offset+1 }}–{{ Math.min(offset+batch,diff.length) }} of {{ diff.length }}</span>
-            <q-btn dense round flat icon="chevron_right" aria-label="Next changes" :disable="offset+batch >= diff.length || busy" @click="offset += batch" />
+            <q-btn dense round flat icon="chevron_right" :aria-label="$t('Next changes')" :disable="offset+batch >= diff.length || busy" @click="offset += batch" />
           </div>
           <div v-for="(change,i) in diff.slice(offset,offset+batch)" :key="i" class="q-py-sm" role="group" :aria-label="'Change '+(offset+i+1)+' of '+diff.length">
             <div class="text-caption">Line {{ doc.content.slice(0,change.newStart).split('\n').length }}</div>
             <div style="white-space:pre-wrap;overflow-wrap:anywhere"><del v-if="change.removed" class="text-negative">{{ change.removed }}</del><ins v-if="change.added" class="mm-accent-text">{{ change.added }}</ins></div>
-            <q-btn flat dense no-caps label="Accept" :disable="busy" @click="decision(change,true)" />
-            <q-btn flat dense no-caps label="Reject" :disable="busy" @click="decision(change,false)" />
+            <q-btn flat dense no-caps :label="$t('Accept')" :disable="busy" @click="decision(change,true)" />
+            <q-btn flat dense no-caps :label="$t('Reject')" :disable="busy" @click="decision(change,false)" />
             <q-separator />
           </div>
         </template>
       </template>
       <template v-else-if="tab === 'Comments'">
         <div class="text-caption mm-text-2">Select text in the editor, then add a comment.</div>
-        <q-input dense autogrow v-model="message" label="Review comment" />
-        <q-btn flat no-caps class="mm-accent-text" label="Add comment" :disable="busy || !message.trim()" @click="comment" />
+        <q-input dense autogrow v-model="message" :label="$t('Review comment')" />
+        <q-btn flat no-caps class="mm-accent-text" :label="$t('Add comment')" :disable="busy || !message.trim()" @click="comment" />
         <div v-for="thread in review.threads" :key="thread.id" class="q-mt-md" style="overflow-wrap:anywhere">
           <q-separator />
           <div class="text-caption mm-text-2 q-my-sm">“{{ thread.exact }}” · {{ thread.resolved ? 'Resolved' : resolveQuote(doc.content, thread) ? 'Open' : 'Text no longer found' }}</div>
@@ -47,17 +47,17 @@
             <div v-if="thread.credits?.[i]" class="text-caption mm-text-2">{{ thread.credits[i]!.author }} · {{ new Date(thread.credits[i]!.time).toLocaleString() }}</div>
             <span>{{ text }}</span>
           </div>
-          <q-input v-if="!thread.resolved" dense v-model="replies[thread.id]" label="Reply">
-            <template #append><q-btn dense flat round icon="reply" aria-label="Post reply" :disable="busy || !replies[thread.id]?.trim()" @click="respond(thread)" /></template>
+          <q-input v-if="!thread.resolved" dense v-model="replies[thread.id]" :label="$t('Reply')">
+            <template #append><q-btn dense flat round icon="reply" :aria-label="$t('Post reply')" :disable="busy || !replies[thread.id]?.trim()" @click="respond(thread)" /></template>
           </q-input>
           <q-btn dense flat no-caps :label="thread.resolved ? 'Reopen' : 'Resolve'" :disable="busy" @click="respond(thread,true)" />
         </div>
       </template>
       <template v-else>
         <p class="text-caption">Includes the current Markdown, accepted text, comments, reviewer names, dates and decisions. Check both versions for private content before sharing.</p>
-        <q-btn flat no-caps icon="ios_share" label="Export review" @click="download(doc.name + '.review.json',packageReview(review, doc.content))" />
-        <q-file dense clearable v-model="file" label="Review package" accept=".json" />
-        <q-btn flat no-caps label="Open as new draft" :disable="!file || busy" @click="receive" />
+        <q-btn flat no-caps icon="ios_share" :label="$t('Export review')" @click="download(doc.name + '.review.json',packageReview(review, doc.content))" />
+        <q-file dense clearable v-model="file" :label="$t('Review package')" accept=".json" />
+        <q-btn flat no-caps :label="$t('Open as new draft')" :disable="!file || busy" @click="receive" />
       </template>
     </div>
   </section>

@@ -1,10 +1,10 @@
 <template>
-  <EditorPopup v-model="open" label="Table tools"
-    target=".mm-toolrow [aria-label=Table], .mm-toolrow [aria-label='More tools']" @hide="finish">
+  <EditorPopup v-model="open" :label="$t('Table tools')"
+    target=".mm-toolrow [data-tool=table], .mm-toolrow [data-tool=more]" @hide="finish">
     <q-card style="width: min(330px, 94vw); max-height: 85vh" class="scroll">
       <q-toolbar>
-        <q-toolbar-title class="text-subtitle1">Table tools</q-toolbar-title>
-        <q-btn flat round dense icon="close" aria-label="Close table tools" v-close-popup />
+        <q-toolbar-title class="text-subtitle1">{{ $t('Table tools') }}</q-toolbar-title>
+        <q-btn flat round dense icon="close" :aria-label="$t('Close table tools')" v-close-popup />
       </q-toolbar>
       <q-list v-if="cell" class="q-pb-sm">
         <q-item-label header class="mm-menu-header">Row {{ cell.top + 1 }} of {{ cell.map.height }}</q-item-label>

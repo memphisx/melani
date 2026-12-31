@@ -1,14 +1,14 @@
 <template>
-  <q-expansion-item dense label="Footnotes and citations" header-class="q-px-none">
+  <q-expansion-item dense :label="$t('Footnotes and citations')" header-class="q-px-none">
     <div class="q-pb-md">
-      <q-file dense v-model="library" label="Import BibTeX or RIS" accept=".bib,.ris" clearable />
+      <q-file dense v-model="library" :label="$t('Import BibTeX or RIS')" accept=".bib,.ris" clearable />
       <template v-if="library">
-        <q-select dense v-model="style" label="Citation style" map-options emit-value
+        <q-select dense v-model="style" :label="$t('Citation style')" map-options emit-value
           :options="[{label:'APA',value:'apa'},{label:'Harvard',value:'harvard1'},{label:'Vancouver',value:'vancouver'}]" />
-        <q-select dense :model-value="null" label="Imported reference" :options="records" @update:model-value="choose" />
+        <q-select dense :model-value="null" :label="$t('Imported reference')" :options="records" @update:model-value="choose" />
         <div v-if="problem" role="alert" class="text-negative">{{ problem }}</div>
       </template>
-      <q-select dense emit-value map-options v-model="selected" :options="options" label="Reference" />
+      <q-select dense emit-value map-options v-model="selected" :options="options" :label="$t('Reference')" />
       <div v-if="entry" class="text-caption mm-text-2 q-my-xs">
         {{ entry.count }} {{ entry.count === 1 ? 'reference' : 'references' }} ·
         {{ entry.id.startsWith('cite-') ? 'Bibliography' : 'Notes' }}
@@ -21,7 +21,7 @@
       </div>
       <div v-if="error" class="text-negative text-caption" role="alert">{{ error }}</div>
       <div class="row justify-end q-mt-sm">
-        <q-btn v-if="entry?.editable" flat no-caps class="mm-accent-text" label="Update text"
+        <q-btn v-if="entry?.editable" flat no-caps class="mm-accent-text" :label="$t('Update text')"
           :disable="!body.trim() || !changed" @click="update" />
         <q-btn flat no-caps class="mm-accent-text" :disable="entry ? changed : !body.trim()"
           :label="entry ? 'Reuse reference' : citation ? 'Insert citation' : 'Insert footnote'" @click="insert" />

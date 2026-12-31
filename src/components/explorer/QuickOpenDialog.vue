@@ -2,7 +2,7 @@
   <q-dialog :model-value="modelValue" position="top" @update:model-value="emit('update:modelValue', $event)" @show="load">
     <q-card style="width: 560px; max-width: 90vw; margin-top: 64px">
       <q-input
-        ref="input" v-model="q" autofocus dense outlined square placeholder="Go to file…"
+        ref="input" v-model="q" autofocus dense outlined square :placeholder="$t('Go to file…')"
         @keydown.down.prevent="sel = Math.min(sel + 1, results.length - 1)"
         @keydown.up.prevent="sel = Math.max(sel - 1, 0)"
         @keydown.enter.prevent="pick(results[sel])"
