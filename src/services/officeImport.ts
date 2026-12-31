@@ -31,7 +31,7 @@ export function convertOffice(name: string, bytes: Uint8Array) {
       warn('Headers, footers, comments and separate note sections are omitted.');
     }
     if (deck) {
-      if (!/^ppt\/(presentation\.xml|_rels\/presentation\.xml\.rels|slides\/(?:slide\d+\.xml|_rels\/slide\d+\.xml\.rels)|notesSlides\/notesSlide\d+\.xml|media\/[^/]+\.(?:jpe?g|png|gif))$/i.test(file.name)) return false;
+      if (!/^ppt\/(presentation\.xml|_rels\/presentation\.xml\.rels|slides\/(?:slide\d+\.xml|_rels\/slide\d+\.xml\.rels)|charts\/chart\d+\.xml|notesSlides\/notesSlide\d+\.xml|media\/[^/]+\.(?:jpe?g|png|gif))$/i.test(file.name)) return false;
     } else if (!wanted.has(file.name)) {
       const media = word ? /^word\/media\/[^/]+\.(png|gif|jpe?g)$/i : /^Pictures\/[^/]+\.(png|gif|jpe?g)$/i;
       if (!media.test(file.name)) return false;
@@ -180,12 +180,39 @@ export function convertOffice(name: string, bytes: Uint8Array) {
     if (!size) return '';
     if (size * rows.length > 100000) throw new Error('The table is too large to preview.');
     const lines = values.map(row => '| ' + Array.from({ length: size }, (_, i) => row[i] ?? '').join(' | ') + ' |');
-    lines.splice(1, 0, '|' + ' --- |'.repeat(size));
+    const first=rows[0] ? children(rows[0],word?'tc':'table-cell') : [];
+    const rules=Array.from({length:size},(_,i)=>{
+      const para=child(first[i],'p');
+      const alignment=word ? val(child(para,'pPr'),'jc') : attr(para,'style-name').split('_').at(-1);
+      return alignment==='center'?':---:':alignment==='right'||alignment==='end'?'---:':'---';
+    });
+    lines.splice(1,0,'| '+rules.join(' | ')+' |');
     return lines.join('\n');
   }
 
   function blocks(parent: Element): string {
-    return Array.from(parent.children, node => {
+    const nodes=Array.from(parent.children);
+    const isCode=(node:Element)=>node.localName==='p' && (word ? val(child(node,'pPr'),'pStyle')==='MelaniCodeBlock' : attr(node,'style-name')==='Code');
+    return nodes.map((node,i) => {
+      if(isCode(node)){
+        if(!word && i && isCode(nodes[i-1]!))return '';
+        const lines:string[]=[];
+        for(let j=i;j<nodes.length && isCode(nodes[j]!);j++){
+          const raw=(el:Node):string=>{
+            if(el.nodeType===3)return el.textContent ?? '';
+            const e=el as Element;
+            if(e.localName==='br'||e.localName==='line-break')return '\n';
+            if(e.localName==='tab'||e.localName==='s')return inline(e);
+            if(word && e.localName==='t')return e.textContent ?? '';
+            return Array.from(e.childNodes).map(raw).join('');
+          };
+          lines.push(raw(nodes[j]!));
+          if(word)break;
+        }
+        const source=lines.join('\n');
+        const fence='~'.repeat(1+(source.match(/~+/g)??[]).reduce((max,row)=>Math.max(max,row.length),2));
+        return fence+'\n'+source+'\n'+fence;
+      }
       switch (node.localName) {
         case 'p': case 'h': return paragraph(node);
         case 'table': case 'tbl': return table(node);
@@ -263,6 +290,24 @@ function importSlides(xml: (path: string) => Document | undefined, parts: Record
       if (!text) continue;
       if (!title && (['title', 'ctrTitle'].includes(type) || /^Title( |$)/i.test(name))) title = '# ' + escape(text);
       else content.push(escape(text).replace(/^---$/gm, '\\---'));
+    }
+    for(const chart of all(slide,'chart')){
+      const rel=chart.getAttributeNS(relNS,'id');
+      const file=rel && rels.get(rel);
+      const part=file && /^ppt\/charts\/chart\d+\.xml$/.test(file) && xml(file);
+      const series=part && all(part,'barChart').flatMap(b=>all(b,'ser'));
+      let imported=false;
+      if(series && series.length===1){
+        const points=(kind:string)=>{
+          const container=child(series[0],kind);
+          return new Map((container ? all(container,'pt') : []).map(pt=>[attr(pt,'idx'),child(pt,'v')?.textContent ?? '']));
+        };
+        const values=points('val'), labels=points('cat');
+        const rows=[...labels].map(([key,label])=>label.replace(/[\r\n]/g,' ')+': '+(values.get(key)??''));
+        const data=graphic('bars',rows.join('\n'));
+        if(data){content.push(graphicSource(data));imported=true;}
+      }
+      if(!imported)warnings.add('Some chart data could not be represented as Markdown bars.');
     }
     for (const picture of all(slide, 'pic')) {
       const props = all(picture, 'cNvPr')[0];

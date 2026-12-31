@@ -8,8 +8,8 @@ import { toOdt } from '../src/services/export';
 import { toDocx } from '../src/services/word';
 
 const source = [
-  '# Title α', 'Inline `a_b` code', 'Read **this** and [more](https://example.org/).',
-  '- [x] Checked\n- [ ] Todo', '| Key | Value |\n|---|---|\n| Count | 42 |',
+  '# Title α', 'Inline `a_b` code','~~~\nconst result = a_b;\n~~~', 'Read **this** and [more](https://example.org/).',
+  '- [x] Checked\n- [ ] Todo', '| Key | Value |\n|---|---:|\n| Count | 42 |',
   '<!-- pagebreak -->', 'Next page',
 ].join('\n\n');
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -31,7 +31,7 @@ for (const ext of ['docx', 'odt']) {
     const input = ext === 'docx' ? await toDocx(source, 'Title', 'A4') : await toOdt(source, 'A4');
     await choose(page, name, input);
     const preview = page.getByLabel('Markdown preview');
-    for (const text of ['# Title α', '`a_b`', '**this**', '[more](<https://example.org/>)', '- [x] Checked', '| Count | 42 |', '<!-- pagebreak -->']) {
+    for (const text of ['# Title α', '`a_b`','~~~\nconst result = a_b;\n~~~', '**this**', '[more](<https://example.org/>)', '- [x] Checked', '| Count | 42 |', '| --- | ---: |', '<!-- pagebreak -->']) {
       await expect(preview).toContainText(text);
     }
     await button(page, 'Cancel').click();

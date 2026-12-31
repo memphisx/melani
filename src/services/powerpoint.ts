@@ -24,6 +24,19 @@ export async function toPowerPoint(slides: Slide[], title: string, includeNotes 
       fontSize: slideFont(slide), objectName: 'Content',
     });
     for (const [i, data] of slide.images.entries()) {
+      const graphic = slide.graphics[i - (slide.images.length - slide.graphics.length)];
+      if(graphic?.kind==='bars') {
+        const labels=graphic.rows.map(row=>xmlText(row.slice(0,row.lastIndexOf(':')).trim()));
+        const values=graphic.rows.map(row=>Number(row.slice(row.lastIndexOf(':')+1)));
+        const height=4.95/slide.images.length;
+        page.addChart(deck.ChartType.bar,[{name:'Values',labels,values}],{
+          x:slide.text && !left ? 7.93 : .8,y:1.95+i*height,w:slide.text ? 4.6 : 11.73,h:height,
+          barDir:'bar',showValue:true,showLegend:false,chartColors:[palette.accent],
+          catAxisLabelColor:palette.ink,valAxisLabelColor:palette.ink,dataLabelColor:palette.ink,
+          objectName:'Melani bars'
+        });
+        continue;
+      }
       const image = new Image();
       image.src = data;
       await image.decode();
@@ -32,7 +45,6 @@ export async function toPowerPoint(slides: Slide[], title: string, includeNotes 
       const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight);
       const width = image.naturalWidth * scale;
       const height = image.naturalHeight * scale;
-      const graphic = slide.graphics[i - (slide.images.length - slide.graphics.length)];
       let encoded = data;
       if (graphic) {
         const canvas = document.createElement('canvas');

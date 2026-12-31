@@ -79,7 +79,7 @@ export async function toDocx(markdown: string, title: string, paper: PaperSize, 
         return paragraph(inline(n), align === 'inline' ? {} : { alignment: align });
       }
       case 'html': return paragraph(pageBreak.test(n.value) ? [new PageBreak()] : inline(n));
-      case 'code': return paragraph(textRuns(n.value, code), { shading: { fill: 'F3F3F3' } });
+      case 'code': return paragraph(textRuns(n.value, code), { style:'MelaniCodeBlock', shading: { fill: 'F3F3F3' } });
       case 'blockquote': return n.children.flatMap(c => blocks(c, depth, {
         ...options, indent: { left: 480 }, border: { left: { style: BorderStyle.SINGLE, color: 'BBBBBB', size: 12, space: 8 } },
       }));
@@ -117,7 +117,7 @@ export async function toDocx(markdown: string, title: string, paper: PaperSize, 
   const children = blocks(root);
   const doc = new Document({
     title: xmlText(title), creator: 'Melani', numbering: { config: numbering },
-    styles: { characterStyles:[{id:'MelaniInlineCode',name:'Melani Inline Code',run:code}], ...(style ? { default: { document: {
+    styles: { paragraphStyles:[{id:'MelaniCodeBlock',name:'Melani Code Block',run:code}], characterStyles:[{id:'MelaniInlineCode',name:'Melani Inline Code',run:code}], ...(style ? { default: { document: {
       run: { font: style.font, size: style.size * 2 },
       paragraph: { spacing: { after: style.gap * 20, line: Math.round(style.line * 240) } },
     } } } : {}) },

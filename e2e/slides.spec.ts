@@ -167,6 +167,9 @@ test('chart template and slide design round trip through PowerPoint', async ({ p
   await page.keyboard.press('Escape');
   await expect(page.getByLabel('Presentation Markdown')).toHaveValue(/design: Midnight/);
   const deck = await exportDeck(page);
+  const files=Object.keys(unzipSync(deck));
+  expect(files.some(name=>name.endsWith('.xlsx'))).toBe(true);
+  expect(files.some(name=>name.startsWith('ppt/charts/chart'))).toBe(true);
   await button(page, 'Close presentation').click();
   const picker = page.waitForEvent('filechooser');
   await action(page, 'Import file…');
