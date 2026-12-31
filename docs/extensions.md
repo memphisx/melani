@@ -42,3 +42,17 @@ Packs have no executable hooks. They cannot call the host bridge or assistant AP
 A command can include an optional `steps` array. For example, use `"template": "{{selection}}"` and `"steps": ["trim", "unique-lines", "sort-lines", "quote"]` for a sorted quotation list. Other operations are `uppercase` and `lowercase`.
 
 Melani shows the operations before installation. A dedicated worker receives only the expanded text and the names of up to eight built-in operations. It stops after five seconds. Line operations accept at most 50,000 rows. Results open in a separate draft. Packs cannot supply executable JavaScript.
+
+## WebAssembly commands
+
+The [Exclaim example](../src/assets/plugin.json) appends an exclamation mark to a selection. To add a module, set the command's `wasm` field to its base64-encoded binary. The pack size limit still applies. Grant **Run WebAssembly** and each requested template field under **Manage extensions**. The date needs no grant. You can revoke individual permissions, disable the pack or remove it. Built-in template commands continue to work without module permissions.
+
+Melani expands the template and applies any built-in steps first. Each invocation gets a fresh worker and imports only `melani.memory`, a fixed 64-page memory. There are no host functions, file handles or network APIs. The host places UTF-8 input at offset zero and calls `transform` with the byte count. Write UTF-8 output at offset zero and return its byte count. The worker rejects invalid lengths and invalid UTF-8. The buffer holds 4 MiB and the draft limit is two million UTF-16 code units. The five-second worker timeout also covers module startup.
+
+```wat
+(module
+  (import "melani" "memory" (memory 64 64))
+  (func (export "transform") (param $n i32) (result i32)
+    (i32.store8 (local.get $n) (i32.const 33))
+    (i32.add (local.get $n) (i32.const 1))))
+```

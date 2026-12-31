@@ -25,3 +25,14 @@ test('supports only bounded transformation steps',async()=>{
   expect(transform('b\na\nb',['unique-lines','sort-lines','quote'])).toBe('> a\n> b');
   expect(()=>parsePack(JSON.stringify({...example,commands:[{...example.commands[0],steps:['unknown']}]}))).toThrow();
 });
+
+test('WebAssembly has explicit execution and data permissions and only a memory import',async()=>{
+  const {default:example}=await import('@/assets/plugin.json');
+  const {canRun}=await import('@/services/extensions');
+  const {runModule}=await import('@/services/plugin');
+  const pack=parsePack(JSON.stringify(example)),cmd=pack.commands[0]!;
+  expect(canRun({pack,enabled:true,grants:['execute']},cmd)).toBeFalsy();
+  expect(canRun({pack,enabled:true,grants:['execute','selection']},cmd)).toBe(true);
+  expect(await runModule(cmd.wasm!,'Χαίρε')).toBe('Χαίρε!');
+  await expect(runModule('AGFzbQEAAAA=','x')).rejects.toThrow('memory');
+});

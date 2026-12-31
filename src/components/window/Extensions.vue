@@ -17,12 +17,16 @@
             <div v-if="cmd.steps?.length" class="text-caption">{{cmd.steps.join(' → ')}}</div>
             <pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ cmd.template }}</pre>
           </div>
-          <q-btn dense flat no-caps class="mm-accent-text" label="Install commands" @click="install" />
+          <div v-if="required(pending).length" class="text-caption">Grant access for this plugin. Each command receives only its expanded template.</div>
+          <q-checkbox v-for="name in required(pending)" :key="name" v-model="grants" :val="name" :label="permissionLabel(name)" />
+          <q-btn :disable="required(pending).some(k=>!grants.includes(k))" dense flat no-caps class="mm-accent-text" label="Install commands"  @click="install" />
         </div>
         <q-list separator class="q-mt-md">
           <q-item v-for="item in packs" :key="item.pack.id" class="q-px-none">
             <q-item-section>
               <q-item-label>{{ item.pack.name }}</q-item-label>
+              <q-checkbox v-for="name in required(item.pack)" :key="name" dense :model-value="item.grants?.includes(name)??false"
+                :label="permissionLabel(name)" @update:model-value="v=>grant(item,name,v)" />
               <q-item-label caption>{{ item.pack.commands.map(c => c.label).join(' · ') }}</q-item-label>
             </q-item-section>
             <q-item-section side>
@@ -35,6 +39,7 @@
           </q-item>
         </q-list>
         <q-btn flat dense no-caps label="Download example" icon="download" @click="download('writing.json', JSON.stringify(example,null,2))" />
+        <q-btn flat dense no-caps label="Download plugin example" icon="download" @click="download('plugin.json',JSON.stringify(plugin,null,2))" />
       </div>
     </q-card>
   </EditorPopup>
@@ -44,7 +49,16 @@ import { ref, shallowRef, watch } from 'vue';
 import { LocalStorage } from 'quasar';
 import EditorPopup from '@/components/editor/EditorPopup.vue';
 import { download } from '@/services/browser';
-import { parsePack, packKey, type InstalledPack, type CommandPack } from '@/services/extensions';
+import { permissions,parsePack, packKey, type InstalledPack, type CommandPack } from '@/services/extensions';
+import plugin from '@/assets/plugin.json';
+const grants=ref<string[]>([]);
+const required=(p:CommandPack)=>[...new Set(p.commands.filter(c=>c.wasm).flatMap(c=>['execute',...permissions(c)]))];
+const permissionLabel=(name:string)=>name==='execute'?'Run WebAssembly':'Read '+name;
+function grant(item:InstalledPack,name:string,value:boolean){
+  const set=new Set(item.grants);
+  if(value)set.add(name);else set.delete(name);
+  update(packs.value.map(p=>p===item?{...item,grants:[...set]}:p));
+}
 import example from '@/assets/writing.json';
 const open = defineModel<boolean>({required:true});
 const packs = defineModel<InstalledPack[]>('packs',{required:true});
@@ -52,6 +66,7 @@ const emit = defineEmits<{removed:[pack:CommandPack]}>();
 const file = ref<File|null>(null), pending = shallowRef<CommandPack>(), error = ref('');
 function reset() { file.value = null; pending.value = undefined; error.value = ''; }
 watch(file,async input => {
+  grants.value=[];
   pending.value = undefined; error.value = '';
   if (!input) return;
   try {
@@ -71,7 +86,7 @@ function update(next:InstalledPack[]) {
 function install() {
   if (!pending.value) return;
   if (packs.value.some(p => p.pack.id === pending.value!.id)) { error.value = 'Remove the existing pack with this ID first.'; return; }
-  if (update([...packs.value,{pack:pending.value,enabled:true}])) reset();
+  if (update([...packs.value,{pack:pending.value,enabled:true,grants:[...grants.value]}])) reset();
 }
 function remove(item:InstalledPack) {
   if (update(packs.value.filter(p => p !== item))) emit('removed',item.pack);

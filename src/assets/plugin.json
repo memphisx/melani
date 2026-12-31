@@ -1,0 +1,13 @@
+{
+  "format": "melani-commands-1",
+  "id": "example",
+  "name": "Example",
+  "commands": [
+    {
+      "id": "emphasise",
+      "label": "Exclaim",
+      "template": "{{selection}}",
+      "wasm": "AGFzbQEAAAABBgFgAX8BfwITAQZtZWxhbmkGbWVtb3J5AgFAQAMCAQAHDQEJdHJhbnNmb3JtAAAKEAEOACAAQSE6AAAgAEEBags="
+    }
+  ]
+}

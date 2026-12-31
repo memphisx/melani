@@ -268,3 +268,19 @@ test('private rich edits survive a lock in encrypted history',async({page})=>{
   await button(page,'Unlock revision').click();
   await expect(page.getByLabel('Private Markdown')).toHaveValue(/Private heading edited/);
 });
+
+test('WebAssembly commands require execution and document grants', async ({page})=>{
+  await start(page,'item');
+  await command(page,'Manage extensions');
+  const pack=JSON.parse(await readFile('src/assets/plugin.json','utf8'));
+  pack.commands[0].template='{{document}}';
+  await page.locator('input[type=file][accept=".json"]').setInputFiles({name:'x.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
+  await expect(button(page,'Install commands')).toBeDisabled();
+  await page.getByText('Run WebAssembly',{exact:true}).click();
+  await page.getByText('Read document',{exact:true}).click();
+  await button(page,'Install commands').click();
+  await button(page,'Close extensions').click();
+  await expect(button(page,'Close extensions')).toBeHidden();
+  await command(page,'Exclaim');
+  await expect(page.locator('.ProseMirror:visible')).toContainText('item!');
+});
