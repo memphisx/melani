@@ -7,17 +7,24 @@ Use this checklist for each release candidate. Melani retains the original app I
 The test suite includes a migration from a populated version 4 database,
 a 500-chapter manuscript with cross-references, review exchange, local
 command packs, backup rollback, reader annotations, PDF extraction and
-offline English and Greek OCR. The
-browser install test loads the training data and source archive after
+offline English and Greek OCR. The browser install test loads the training data and source archive after
 disconnecting. The LibreOffice checks use generated documents and slides.
 See [compatibility](docs/compatibility.md) for what each check establishes.
+
+## Additional release scenarios
+
+- Reopen a downloaded encrypted workspace in a fresh profile. Use the wrong password and an altered copy. Check that private drafts remain outside scheduled backups.
+- Recover the current draft from a scheduled ZIP and restore its library JSON. Check the seven-copy limit. Confirm portable preferences leave permissions unchanged.
+- Review two disjoint assistant suggestions in both orders. Check overlapping edits and external changes. Test the real Ollama and LanguageTool endpoints using synthetic content.
+- Check table, dashboard and canvas views with keyboard and touch. Test recurring deadlines on month boundaries.
+- Present on a second display, record a short WebM and verify no speaker notes appear. Check the generated Office samples for running text and page numbers.
 
 ## Release checks
 
 1. **Verify distribution.** The project and all three Etesian packages use AGPL-3.0-only. Check third-party notices and corresponding source before publishing. Browser builds include a source download. Verify the deployed archive matches each release and check GHCR package visibility. Test a clean install with a new contributor account and a clean hosted CI run with the automatic token.
-2. **Protect saved work.** Staged desktop writes, content checks and local draft recovery are implemented. A separate writer can still race the final check and replacement. Exercise network filesystems, disk-full errors, extended metadata, hard-link support and native quit with multiple dirty documents. Test note and history continuity across rename and first save.
+2. **Protect saved work.** Desktop writes are serialised per resolved destination in one main process. Tests cover 24 competing writers and a simulated full disk during flush. A separate writer can still race the final check and replacement. Exercise network filesystems, disk-full errors, extended metadata, hard-link support and native quit with multiple dirty documents. Test note and history continuity across rename and first save.
 3. **Review data retention.** API keys are session-only. Project indexing captures unopened text and Markdown files for history. Verify indexing exclusions before opening sensitive projects. Review discussions, branches and reader page notes live separately from automatic file history. Test their retention and export before clearing application data. Drafts and browser documents persist independently of version history. Recovery is best effort and depends on local storage availability.
-4. **Exercise packaged apps.** Verify first launch, file dialogs, Unicode paths, folder watching, external edits, PDF export, dropped images, assistant opt-in and uninstall on each target. Cross-building an architecture does not run it. Add signing and macOS notarization before public downloads. Verify icons and check existing desktop profiles on each platform.
+4. **Exercise packaged apps.** Verify first launch, file dialogs, Unicode paths, folder watching, external edits, PDF export, dropped images, assistant opt-in and uninstall on each target. Cross-building an architecture does not run it. Verify [signing and notarisation](CONTRIBUTING.md#desktop-signing-and-native-arm64-checks) with the release identities. Verify icons and check existing desktop profiles on each platform.
 5. **Expand integration coverage.** Playwright runs the production SPA and unpackaged Electron build. It exercises real editor transitions, split preview, undo, CRLF, tables, fenced code, recovery, downloads, competing browser edits and a real file save with an external conflict. Tests also cover book compilation, keyboard bindings, review exchange, branch merging, math, diagrams and spelling. Native file selection is stubbed. Firefox and WebKit now cover selected editor and conversion flows. Check Safari, raw HTML, front matter, streaming cancellation and undo after assistant edits.
 
 The explorer now skips symlinks and special entries. New assistant opens use the same file list as quick-open, including its eight-level recursion limit. This costs a directory walk per new open. Consider a shared index if large folders become slow. New windows are denied, so provide an explicit external-link action if needed.

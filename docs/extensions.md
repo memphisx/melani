@@ -36,3 +36,9 @@ A UTF-8 JSON file up to 64 KiB supplies one to twenty commands. Set `format` to 
 Substitution runs once. Output opens as ordinary editable Markdown with a size limit of two million characters including template overhead. A template using only literal text and the date works without an open document.
 
 Packs have no executable hooks. They cannot call the host bridge or assistant APIs. As with imported Markdown, check links, embedded content and private text before sharing. Installed packs are stored in this profile. Keep the original JSON for backup. Disable a pack to hide its commands, or remove it to clear its shortcuts. Remove an old pack before installing a replacement with the same ID.
+
+## Transform a draft
+
+A command can include an optional `steps` array. For example, use `"template": "{{selection}}"` and `"steps": ["trim", "unique-lines", "sort-lines", "quote"]` for a sorted quotation list. Other operations are `uppercase` and `lowercase`.
+
+Melani shows the operations before installation. A dedicated worker receives only the expanded text and the names of up to eight built-in operations. It stops after five seconds. Line operations accept at most 50,000 rows. Results open in a separate draft. Packs cannot supply executable JavaScript.

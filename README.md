@@ -194,6 +194,8 @@ reference text and do not publish the linked document's contents.
 
 ### Document properties and collections
 
+Collections can display a property table, a dashboard or a movable canvas. The task planner supports repetition and daily reminders. See [Build a project dashboard](docs/guide.md#build-a-project-dashboard).
+
 Open **Writing tools → Document properties** to add, update or remove text,
 numbers, booleans, dates and comma-separated tags. Use the property name
 `tags` for workspace tags. Melani writes YAML between delimiters at the
@@ -265,6 +267,8 @@ normal editor history and search for its tab. Exclusions leave existing history
 intact and do not prevent other tools from accessing files.
 
 ## Presentations
+
+Use **Slide design** to save custom colours and layouts, apply a master to the deck, edit charts and set transitions. Supported browsers can record a silent WebM in Present mode. See [Present and record](docs/guide.md#present-and-record).
 
 Choose **New presentation** with no document open, or **Presentation** to
 preview the current Markdown file as a 16:9 deck. Use **Add slide** and
@@ -616,6 +620,14 @@ In the rich editor, use fenced `mermaid`, `latex` or `math` blocks, or single-li
 
 Writing tools → Spelling checks US English and Greek locally with automatic or manual language selection. Choose a suggestion, ignore a word once or add it to your personal dictionary on this device. Checks skip front matter, links, code and dollar-delimited math. See the [English](public/dictionary-en-LICENSE.txt) and [Greek](public/dictionary-el-LICENSE.txt) dictionary notices.
 
+For grammar suggestions, open **Writing tools → Grammar** with a local LanguageTool server running on port 8081. Under **Settings → Editing**, custom document styles can add running headers, footers and page numbers. See the [writing guide](docs/guide.md#write-and-reuse-passages).
+
+## Private workspaces and local copies
+
+Choose **F1 → Encrypted workspace** to create a password-protected Markdown file or copy the active draft into one. Save the encrypted download before locking. Private workspaces have no automatic recovery. Copying a draft does not encrypt or erase its original.
+
+**Settings → Setup & reset → Local backups and preferences** offers scheduled copies of open drafts, writing preference transfer and manual downloads. See [what is included](docs/recovery.md#scheduled-local-copies).
+
 ## Library backup and restore
 
 On Android and in the browser, save edits and choose **Back up library**. The default includes saved documents, related notes and quick notes. **Include version history and annotations** also preserves saved file history, assistant annotations, reviews, checkpoints, branches, reader annotations and personal words. Store the unencrypted JSON privately. It may contain deleted text.
@@ -660,7 +672,7 @@ The [Desktop and browser workflow](.github/workflows/desktop.yml) builds and tes
 Each stable release updates `latest`. Prefer a version or digest for a fixed deployment. The publishing job uses the built-in GitHub token with `packages: write`. If an existing package has the same name, grant the repository Actions write access. After the first push, check the package visibility in GitHub and select public if anonymous pulls are intended. Replace the image name in the example with the actual lowercase owner and repository.
 
 ```bash
-docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/owner/repository:v0.1.0
+docker run --rm -p 127.0.0.1:8080:8080 ghcr.io/memphisx/melani:v0.9.0
 ```
 
 ## Saving and recovery
@@ -738,9 +750,9 @@ After checks, six desktop builds and APK verification pass, CI verifies the desk
 | Windows | x64, arm64 | NSIS installer EXE, ZIP |
 | Linux | x64, arm64 | AppImage, tar.gz |
 
-Both macOS jobs run on Intel hosts with explicit Electron targets. CI checks the architecture of the executable in each ZIP and verifies the corresponding DMG.
+By default both macOS jobs run on Intel hosts with explicit Electron targets. CI checks the architecture of the executable in each ZIP and verifies the corresponding DMG.
 
-Each desktop artifact includes SHA256SUMS. Desktop builds are unsigned. On Linux, make the extracted AppImage executable before launching it. To build locally on the target OS, run `npm run build -- --arch arm64 --publish never` or substitute `x64`. Look in `dist/electron/Packaged/`.
+Each desktop artifact includes SHA256SUMS. Desktop builds are unsigned by default. See [desktop signing and native ARM64 checks](CONTRIBUTING.md#desktop-signing-and-native-arm64-checks). On Linux, make the extracted AppImage executable before launching it. To build locally on the target OS, run `npm run build -- --arch arm64 --publish never` or substitute `x64`. Look in `dist/electron/Packaged/`.
 
 GitHub Actions passes its automatic `github.token` to npm through `GITHUB_PACKAGES_TOKEN` with `packages: read`. No personal token secret is configured. If installation fails with 403, check the workflow permissions and the package’s Actions access settings.
 

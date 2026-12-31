@@ -14,3 +14,20 @@ Keep Markdown portable. Shared editing and export logic belongs in src/services.
 - Cover database migrations with populated older schemas. Include a rollback or conflicting-write test for new persistence paths. Do not use personal documents for fixtures.
 
 Use Conventional Commits. A feature or fix on the release branches can trigger automated packaging and publication. Keep test builds local with `--publish never`. Contributions use AGPL-3.0-only.
+
+## Desktop signing and native ARM64 checks
+
+Run the Desktop and browser workflow manually with **native_arm64** enabled to build and smoke-test on ARM64 hosts for Linux, Windows and macOS. The default release matrix still cross-builds ARM64 on x64 hosts. The optional run uses GitHub-hosted runners and requires availability for all three operating systems. Leave **publish_browser** unchecked for a verification build.
+
+Distribution signing is opt-in on main. Store certificate material only in repository secrets. Verify the identity, signing eligibility and certificate handling with the release owner before enabling a flag. If a flag is on, missing credentials or failed verification stop the job.
+
+| Repository variable | Required secrets | Verification |
+| --- | --- | --- |
+| `SIGN_MACOS=true` | `MAC_CERTIFICATE_BASE64` (Developer ID Application P12), `MAC_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_SPECIFIC_PASSWORD` | Code signature and stapled notarisation ticket on the application |
+| `SIGN_WINDOWS=true` | `WINDOWS_CERTIFICATE_BASE64` (PFX), `WINDOWS_CERTIFICATE_PASSWORD` | Authenticode status of installer and executable |
+
+This setup assumes exportable certificates. A hardware-backed or managed signing identity requires its provider's integration. Run a manual verification before relying on a signed release. The local desktop update check does not install downloads.
+
+## Profiling and compatibility
+
+Run `MELANI_PROFILE=1 npx vitest run test/knowledge.test.ts --reporter=verbose --silent=false` to compare two passes over 500 synthetic documents. Heap deltas include garbage collection effects. Timings exclude filesystem reads and editor painting. For native browser and Office checks see [compatibility](docs/compatibility.md).

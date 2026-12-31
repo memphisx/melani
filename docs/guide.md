@@ -34,3 +34,29 @@ For a talk, choose Presentation. Use a separate line containing three hyphens be
 ## Personalise the editor
 
 Use the command palette to assign shortcuts or install a [command pack](extensions.md). On desktop **Settings → Setup & reset** shows the installed version. **Check now** queries GitHub for the latest stable release. The startup check is optional. Download the right platform and architecture from the release page and verify the published checksum before installation.
+
+## Write and reuse passages
+
+Open **Writing tools** for Focus and Typewriter modes. Save a document as `Interview.template.md`. In **Workspace → Templates**, choose **Insert** beside the template to add its Markdown at the current cursor. The inserted copy can be edited independently. **Document** and **Note** still start separate drafts.
+
+In **Settings → Editing**, turn on custom document style to choose type, leading, spacing, margins, a header, a footer and page numbers. The running text appears in DOCX and ODT. Print and PDF output depend on support for CSS page margins. Check long headers and small margins in print preview.
+
+**Writing tools → Grammar** uses a separately installed LanguageTool server at `http://127.0.0.1:8081/v2/check`. Choose **Check grammar** to send the full Markdown draft, including front matter and code, to that address. No check runs while typing. Review the passage and choose a replacement or Skip. Edits invalidate outstanding results. The limit is 50,000 characters and the first 100 matches. Browser permissions and server origin settings may prevent a connection.
+
+## Build a project dashboard
+
+1. Open **Workspace → Collections** and set filters. Enter a collection name before laying out a canvas.
+2. Choose **Table** to compare properties. Choose columns and a sort field, then save. Open a document to edit its properties.
+3. Choose **Dashboard** to see progress, outstanding deadlines and counts for saved collections. Set different filters for each dashboard.
+4. Choose **Canvas** and add matching documents or image thumbnails. Drag a card or use arrow keys on its handle. Select a card, choose **Connect**, then select another card to toggle a line. Wiki links are also shown. Moving or removing a card leaves files unchanged.
+5. Save or update the collection to remember the view. Canvas coordinates, image thumbnails and additional lines stay in local settings under the collection name. Exporting Markdown or a library backup does not transfer them.
+
+**Workspace → Tasks** offers optional daily reminders inside the running app. Enabling reminders reads the current workspace and checks scheduled and overdue tasks on opening and at the next local day. Board and Calendar support daily, weekly and monthly repetition. For example, mark `- [ ] @repeat(weekly) @due(2027-01-04) Send draft` Done in either planner to move its due date one week forward. Direct Markdown checkbox edits simply change the checkbox.
+
+## Present and record
+
+Use **Slide design → Master design** to choose text, background and accent colours. Apply them to this slide or copy its colours and layout across the deck. Save a named design for reuse on this device. The resulting style markers stay in the Markdown. A master is applied as a copy, so changing a saved design later leaves existing slides alone.
+
+Use **Chart editor** to insert or change up to eight bars or flow steps. For bars enter one label and nonnegative number per line, for example `January: 42`. Melani stores the rows in a Markdown fence. PowerPoint receives a picture with the data for Melani to reimport.
+
+Choose **Fade** or **Rise** for live transitions. In Present mode, browsers with WebM recording support offer **Record slides**. Advance the slides, then choose **Save recording**. Recording captures the slide stage at 1280 × 720 without microphone audio, desktop windows or speaker notes. Record short sessions since the video stays in memory until download. Transitions apply during playback in Melani and recording. They are not embedded in PPTX.

@@ -166,8 +166,7 @@ Mermaid and LaTeX. Document exports embed rendered previews as images. Spelling 
 
 The PDF and scan reader provides page notes, bookmarks, excerpt comments, text extraction and
 multi-page offline OCR in Greek and English. Local [command packs](docs/extensions.md) extend the palette
-with Markdown templates. Executable plugins and encrypted workspaces remain
-future options.
+with Markdown templates and bounded worker transformations. Private Markdown workspaces use encrypted downloads. Arbitrary executable plugins remain deferred.
 
 ## Desktop writing assistants
 
@@ -176,6 +175,12 @@ project permissions. The assistant menu and note preview identify the model.
 The composer supports custom suggestions and editable annotation requests.
 Read-only editor tools enforce the same operation list for HTTP and MCP calls.
 Independent CLI permissions remain outside Melani.
+
+Profiles support assistant roles and project instructions. Optional edit previews let writers review each proposal. Ollama can report model details and rank passages from the active draft using a separate embedding model.
+
+## Local workflows
+
+Saved collections offer tables, dashboards and canvases. The planner handles recurring tasks and reminders. The writing tools combine templates, insertable blocks, focus and typewriter modes, local grammar suggestions and export styles. Presentations have reusable colour and layout designs, a chart editor and live WebM recording where supported. See the [workflow guide](docs/guide.md).
 
 ## v1.0 · Release readiness
 

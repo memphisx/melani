@@ -21,3 +21,11 @@ Use **Test connection** before sharing a document. HTTP model discovery does not
 In an empty conversation, choose **Edit suggestions** to store reusable prompts. Keep confidential extracts out of these settings. Project access also permits reads through the available tools, independently of the notes you attached. Disconnect assistants that should no longer have access.
 
 If streaming fails, verify the address, model, credentials and tool support. Start a new conversation after changing accounts. A local endpoint label identifies the address contacted by Melani and cannot guarantee what the server does next.
+
+## Context and edits
+
+Expand **Context and edits** after selecting an assistant. Set its role and project instructions. They are stored locally and prefixed to each outgoing message. Project instructions go to whichever assistant you use in that project. Leave secrets out. The token indicator estimates conversation text at four characters per token. It excludes attachments, tools and provider-side overhead. Ollama profiles can request reported capabilities and the model's maximum context, which can differ from the runtime configuration.
+
+Turn on **Preview assistant edits** before sending a request to queue proposed Melani editor changes. Review the removed and inserted text and accept or reject individual proposals. An approved change updates the working draft. Save normally. Independent edits on the same original passage set can be reviewed in sequence. Overlapping edits and changes made outside the review invalidate the original proposal. Switching projects clears the queue. Preview mode leaves annotation resolution to the writer. Read-only mode still takes priority. Neither option controls external CLI actions.
+
+**Semantic search** requires an embedding model installed in local Ollama on port 11434. Enter a model and query, then choose **Search draft**. This sends the active draft (up to 96,000 characters) and query to that loopback server. Melani ranks 1,500-character passages by cosine similarity and displays up to three. **Insert passage** adds a result to the composer. Review the destination before sending.

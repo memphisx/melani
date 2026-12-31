@@ -9,10 +9,10 @@ original Office file and review an import before saving a Markdown copy.
 | Markdown | Rich edits, source switching, undo, saved revisions, related notes and Unicode | Markdown is the source of truth. Downloaded source includes speaker notes. |
 | Word (.docx) | Export and reimport of headings, emphasis, links, lists, checklists, simple tables, page breaks and an embedded PNG. Writer rendered two pages with the image. | Complex styles, floating objects, tracked changes, headers, footers and comments can be lost. |
 | OpenDocument Text (.odt) | The same sample rendered in Writer with two pages, Unicode, table text and the embedded PNG. Exported image bytes survived reimport. | Advanced page styles, embedded objects and complex tables can change. |
-| PowerPoint (.pptx) | Editable title and body text, embedded PNG, slide order, optional speaker notes and reimport. Impress rendered two slides in both sample decks. Neither rendering showed the private cue. | Melani themes and bar chart data survive direct export and reimport. Graphics are pictures in PowerPoint. Check crowded slides, long titles and speaker notes. Third-party themes, transitions and animations may be lost. |
+| PowerPoint (.pptx) | Editable title and body text, embedded PNG, slide order, optional speaker notes and reimport. Impress rendered two slides in both sample decks. Neither rendering showed the private cue. | Melani themes, including custom colours, and bar chart data survive direct export and reimport. Graphics are pictures in PowerPoint. Check crowded slides, long titles and speaker notes. Third-party themes, transitions and animations may be lost. |
 | EPUB 3 | Exported cover and embedded PNG bytes, Unicode metadata, XML parsing, contents destinations, footnotes and bibliography | Export only. Reflowable layout. Linked images use alt text. No external reader certification. |
 | PDF | Desktop document and slide export. Browser print and Android bridge tests cover audience content. | Output depends on system fonts and print settings. The reader displays pages, extracts text and saves separate page notes. No PDF rewriting or layout-preserving conversion. |
-| Scans | Local English OCR on images and rendered PDF pages. The test recognises printed text in a generated PNG. | One page at a time. Check the result before saving. |
+| Scans | Local English and Greek OCR on images and rendered PDF pages. The test recognises printed text in a generated PNG. | Batch recognition processes pages sequentially. Check the result before saving. |
 | Review JSON | Open the accepted text, changes and comment threads in a new draft. | Melani-specific. Excludes checkpoints and branches. |
 | Book YAML | Relative chapter paths, order, parts, publication styles and goal. | Store chapter files separately. Loading and saving can rewrite YAML. |
 | HTML | Export with paper size, escaped text, reference links, footnotes and page breaks | Export only. Local image references may depend on the original location. |
@@ -53,3 +53,9 @@ physical device and test packaged desktop builds on their target systems.
 ## Visual content and scans
 
 Rendered formulas and Mermaid diagrams export as PNG images. Keep the Markdown for editing. English and Greek OCR run locally. Bookmarks and excerpt comments are stored separately from the source PDF. See [recovery](recovery.md).
+
+## Current verification scope
+
+The generated Word and ODT test reports include running text and page numbering. The LibreOffice check verifies header and footer text and a two-page render. DOCX and ODT inline code from Melani uses a named style on reimport. Other applications may change or drop it. Running text and page numbering are export settings and do not become Markdown on import.
+
+Use `node scripts/safari.mjs` on a Mac already configured for Safari WebDriver to exercise onboarding and typing in a temporary session. This check does not change Safari settings. WebM capture requires a browser supporting canvas capture and MediaRecorder with WebM output.
