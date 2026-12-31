@@ -15,6 +15,14 @@
         label="Role for this assistant"
         placeholder="Copy editor for technical prose"
       />
+      <q-expansion-item dense label="Reusable personas">
+        <q-input dense label="Persona name" v-model="persona" maxlength="64" />
+        <q-btn dense flat no-caps label="Save current role" :disable="!persona.trim()||!settings.s.roles[chat.current.id]?.trim()" @click="savePersona" />
+        <q-item dense v-for="(entry,i) in settings.s.personas" :key="entry.name">
+          <q-item-section><q-btn flat dense no-caps :label="entry.name" @click="settings.s.roles[chat.current.id]=entry.role" /></q-item-section>
+          <q-item-section side><q-btn dense round flat icon="delete" :aria-label="'Remove '+entry.name" @click="settings.s.personas.splice(i,1)" /></q-item-section>
+        </q-item>
+      </q-expansion-item>
       <q-input
         dense
         autogrow
@@ -35,6 +43,15 @@
         @click="inspect"
       />
       <div role="status" class="text-caption">{{ info }}</div>
+      <q-linear-progress v-if="maximum" :value="Math.min(1,estimate/maximum)" aria-label="Estimated context usage" />
+      <LocalModels :profile="chat.current" />
+      <q-expansion-item v-if="ws.root" dense label="Project consistency">
+        <q-input dense maxlength="500" v-model="terms" label="Terms to compare, separated by commas" placeholder="e-mail, email, Email" />
+        <q-btn flat dense no-caps label="Compare usage" @click="checkTerms" :disable="!terms.trim()||!!request" />
+        <q-item v-for="entry in uses" :key="entry.path" dense clickable @click="docs.open(entry.path)">
+          <q-item-section>{{entry.path.slice(scope.length+1)}}<q-item-label caption>{{entry.summary}}</q-item-label></q-item-section>
+        </q-item>
+      </q-expansion-item>
       <q-toggle
         dense
         label="Preview assistant edits"
@@ -71,13 +88,19 @@
           Search sends the active draft and query to Ollama on 127.0.0.1:11434. Insert a passage to review before
           sending.
         </div>
+        <q-toggle v-if="project && ws.root" dense v-model="background" label="Refresh changed documents in the background this session" />
         <q-input dense label="Embedding model" v-model="model" />
         <q-input dense :label="project ? 'Search project by meaning' : 'Search draft by meaning'" v-model="query" />
         <q-btn dense flat no-caps :label="request ? 'Stop search' : project ? 'Search project' : 'Search draft'" @click="request ? reset() : search()" />
         <q-btn v-if="project" dense flat no-caps :label="$t('Clear project index')" :disable="!!request" @click="forget" />
         <div role="status" class="text-caption">{{progress}}</div>
+        <div v-if="project && hits.length">
+          <div class="text-caption">Review the excerpts below. Only selected passages and relative paths go to {{chat.current.name}} when you ask.</div>
+          <q-btn dense flat no-caps label="Ask with selected sources" :disable="!selected.length||chat.busy" @click="ask" />
+          <q-btn dense flat no-caps label="Research draft" :disable="!selected.length" @click="research" />
+        </div>
         <div v-for="(hit, i) in hits" :key="i">
-          <div v-if="hit.path" class="text-caption ellipsis" :title="hit.path">{{hit.path}}</div>
+          <q-checkbox v-if="hit.path" dense v-model="selected" :val="i" :label="hit.path.slice(scope.length+1)" />
           <div class="change">{{ hit.text }}</div>
           <q-btn dense flat no-caps label="Insert passage" @click="chat.preview(hit.path ? hit.path.slice(scope.length+1)+'\n'+hit.text : hit.text)"  />
         </div>
@@ -109,11 +132,67 @@ const info = ref(''),
   model = ref('nomic-embed-text'),
   query = ref(''),
   saving = ref(false);
+import LocalModels from './LocalModels.vue';
+import {variants} from '@/services/agents/research';
 import {host} from '@/boot/host';
 import {projectSearch,forgetProject} from '@/services/agents/projectSearch';
+const persona=ref(''),terms=ref(''),background=ref(false),selected=ref<number[]>([]);
+const uses=ref<{path:string;summary:string}[]>([]);
+const maximum=computed(()=>Number(info.value.match(/(\d+) tokens maximum/)?.[1]??0));
+function savePersona(){
+  const role=settings.s.roles[chat.current!.id],name=persona.value.trim();
+  if(!role||!name)return;
+  if(settings.s.personas.some(p=>p.name===name)){error.value='Choose a unique name.';return;}
+  settings.s.personas.push({name,role});persona.value='';
+}
 const project=ref(false),progress=ref('');
-watch(scope,()=>project.value=false);
+watch([scope,()=>chat.agentId],()=>{project.value=false;terms.value='';uses.value=[];});
+watch(project,()=>background.value=false);
+watch(terms,()=>uses.value=[]);
+watch([background,scope,model,()=>ws.treeRev,()=>ws.contentRev,()=>docs.docs.map(d=>d.content),()=>settings.s.indexExclusions],(_,__,cleanup)=>{
+  if(!background.value||!ws.root||!model.value.trim())return;
+  const c=new AbortController(),root=ws.root;
+  const timer=window.setTimeout(async()=>{
+    if(request.value)return;
+    try{
+      const paths=await ws.listFiles();
+      await projectSearch(root,paths,readProject,'',model.value,c.signal,s=>{if(!c.signal.aborted)progress.value=s;},true);
+    }catch(e){if(!c.signal.aborted)error.value=String(e);}
+  },2500);
+  cleanup(()=>{clearTimeout(timer);c.abort();});
+},{deep:true});
+async function readProject(path:string){return docs.get(path)?.content??await host.call('fs:readFile',{path});}
+async function checkTerms(){
+  reset();uses.value=[];
+  const c=request.value=new AbortController(),input=terms.value;
+  try{
+    for(const path of await ws.listFiles()){
+      if(c.signal.aborted||input!==terms.value)return;
+      const text=await readProject(path);
+      if(c.signal.aborted||input!==terms.value)return;
+      const found=variants(text,input);
+      if(found.length)uses.value.push({path,summary:found.map(t=>t.term+' × '+t.count).join(' · ')});
+    }
+  }catch(e){if(!c.signal.aborted)error.value=String(e);}
+  finally{if(request.value===c)request.value=undefined;}
+}
+function citations(){
+  return selected.value.map((i,n)=>{
+    const hit=hits.value[i]!;
+    return {name:'['+(n+1)+'] '+hit.path!.slice(scope.value.length+1),path:hit.path!,content:hit.text};
+  });
+}
+function ask(){
+  const items=citations();
+  void chat.send(query.value+'\nCite supporting passages using their [number] identifiers.',items,items.map(({name,path})=>({name,path})));
+}
+function research(){
+  const items=citations();
+  const content='# '+query.value+'\n\n'+items.map(item=>'## '+item.name+'\n\n> '+item.content.replaceAll('\n','\n> ')).join('\n\n');
+  docs.newUntitled();docs.update(docs.activeId!,content);
+}
 async function forget(){
+  background.value=false;
   reset();
   if(ws.root)try{await forgetProject(ws.root);progress.value='Project index cleared.';}catch(e){error.value=String(e);}
 }
@@ -134,7 +213,7 @@ const estimate = computed(() =>
 function reset() {
   request.value?.abort();
   request.value = undefined;
-  hits.value = [];progress.value='';
+  hits.value = [];selected.value=[];progress.value='';
   error.value = '';
 }
 watch([() => docs.active?.content, () => docs.activeId, () => chat.agentId, scope, query, model,project,()=>settings.s.indexExclusions], reset);

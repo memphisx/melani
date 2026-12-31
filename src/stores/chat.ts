@@ -23,6 +23,7 @@ export interface ChatMessage {
   agentId: string;
   agentName: string;
   blocks: Block[];
+  sources?:{name:string;path:string}[];
   error?: string;
   ts: number;
 }
@@ -105,7 +106,7 @@ export const useChatStore = defineStore('chat', () => {
     return d ? `\n\nThe active document is "${d.name}" (id: ${d.id}).` : '';
   }
 
-  async function send(text: string, notes: NoteExcerpt[] = []) {
+  async function send(text: string, notes: NoteExcerpt[] = [], sources:{name:string;path:string}[]=[]) {
     if (busy.value || !text.trim()) return;
     const recipient = agentId.value;
     const document = useDocumentsStore().activeId;
@@ -122,7 +123,7 @@ export const useChatStore = defineStore('chat', () => {
 
     const base = { agentId: id, agentName: profile.name, ts: Date.now() };
     messages.value.push({ id: crypto.randomUUID(), role: 'user', blocks: [{ kind: 'text', text }], ...base });
-    const reply = reactive<ChatMessage>({ id: crypto.randomUUID(), role: 'assistant', blocks: [], ...base });
+    const reply = reactive<ChatMessage>({ id: crypto.randomUUID(), role: 'assistant', blocks: [], ...(sources.length?{sources}:{}), ...base });
     messages.value.push(reply);
     const turn = running = {id,reply};
     busy.value = true;

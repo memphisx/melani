@@ -26,6 +26,7 @@ export interface Settings {
   /** the document view: a sheet of paper, or the full window width (like Word's Web Layout) */
   pageLayout: 'page' | 'full';
   paperSize: PaperSize;
+  personas:{name:string;role:string}[];
   language: 'en' | 'el';
   dark: DarkMode;
   fontSize: number;
@@ -74,6 +75,7 @@ const defaults = (): Settings => ({
   tabsAt: 'top',
   pageLayout: 'page',
   paperSize: 'A4',
+  personas:[],
   language: 'en',
   dark: 'auto',
   fontSize: 15,

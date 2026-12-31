@@ -79,6 +79,7 @@
                   <q-avatar size="18px" :color="chat.meta(m.agentId).color" text-color="white" :icon="chat.meta(m.agentId).icon" font-size="11px" />
                   <span>{{ m.agentName }}</span>
                 </div>
+                <q-btn v-for="item in m.sources" :key="item.name" flat dense no-caps icon="description" :label="item.name" @click="openSource(item.path)" />
                 <template v-for="(b, i) in m.blocks" :key="i">
                   <div v-if="b.kind === 'text'" class="mm-msg__text q-mb-xs">{{ b.text }}</div>
                   <q-expansion-item
@@ -141,6 +142,15 @@ import { useAnnotationsStore } from '@/stores/annotations';
 import AnnotationsPanel from '@/components/annotations/AnnotationsPanel.vue';
 
 import { useDocumentsStore } from '@/stores/documents';
+import {useWorkspaceStore} from '@/stores/workspace';
+import { Notify } from 'quasar';
+const workspace=useWorkspaceStore();
+async function openSource(path:string){
+  try{
+    if(!workspace.root||!(await workspace.listFiles()).includes(path))throw Error('Source unavailable in this project.');
+    await docs.open(path);
+  }catch(e){Notify.create({message:String(e),type:'warning'});}
+}
 const docs = useDocumentsStore();
 const chat = useChatStore();
 const settings = useSettingsStore();

@@ -43,8 +43,9 @@ export async function projectSearch(
   model: string,
   signal: AbortSignal,
   progress: (value: string) => void,
+  indexOnly=false,
 ) {
-  if (!root || !query.trim() || !model.trim()) throw Error('Choose a project, query and model.');
+  if (!root || (!indexOnly && !query.trim()) || !model.trim()) throw Error('Choose a project, query and model.');
   signal.throwIfAborted();
   const current = new Set(paths);
   await cache
@@ -52,7 +53,7 @@ export async function projectSearch(
     .equals([root, model])
     .filter((row) => !current.has(row.path))
     .delete();
-  const [target] = await embed([query], model, signal);
+  const [target] = indexOnly?[]:await embed([query], model, signal);
   const hits: { text: string; path: string; score: number }[] = [];
   let n = 0;
   for (const path of paths) {
@@ -66,7 +67,7 @@ export async function projectSearch(
     ).join('.');
     const previous = await cache.get([root, model, path]);
     let vectors = previous?.vectors ?? [];
-    if (previous?.digest !== digest || vectors.length !== chunks.length || vectors[0]?.length !== target!.length) {
+    if (previous?.digest !== digest || vectors.length !== chunks.length || (target && vectors[0]?.length !== target.length)) {
       vectors = [];
       for (let start = 0; start < chunks.length; start += 16) {
         signal.throwIfAborted();
@@ -75,12 +76,13 @@ export async function projectSearch(
       signal.throwIfAborted();
       await cache.put({ root, model, path, digest, vectors });
     }
+    if(!target)continue;
     chunks.forEach((text, i) => {
       hits.push({ text, path, score: cosine(target!, vectors[i]!) });
       hits.sort((a, b) => b.score - a.score);
       if (hits.length > 8) hits.pop();
     });
   }
-  progress('Searched ' + n + ' documents.');
+  progress((indexOnly?'Indexed ':'Searched ') + n + ' documents.');
   return hits;
 }
