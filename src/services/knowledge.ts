@@ -92,3 +92,30 @@ export function inCollection(page: Page, filter: Collection, root: string) {
   if (!key && !value) return true;
   return page.fields.some(f => (!key || fold(f.key) === key) && (!value || fold(f.value) === value));
 }
+
+/** Reuse parsing work only. Callers still read every source before comparing. */
+export function pageCache(maxPages=600,maxChars=2000000) {
+  const pages=new Map<string,Page>();
+  let chars=0;
+  function clear(){pages.clear();chars=0;}
+  function read(entry:Entry) {
+    const {id,name,content,note}=entry;
+    const previous=pages.get(id);
+    if(previous) {
+      pages.delete(id);
+      chars-=previous.content.length;
+    }
+    const page=previous && previous.name===name && previous.content===content && previous.note===note
+      ? previous : indexEntry({id,name,content,...(note ? {note:true} : {})});
+    if(content.length<=maxChars && maxPages>0) {
+      pages.set(id,page); chars+=content.length;
+      while(pages.size>maxPages || chars>maxChars) {
+        const first=pages.values().next().value!;
+        pages.delete(first.id);
+        chars-=first.content.length;
+      }
+    }
+    return page;
+  }
+  return {clear,read};
+}

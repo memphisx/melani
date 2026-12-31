@@ -45,7 +45,9 @@
             <q-select v-model="taskView" dense borderless :disable="working" aria-label="Task view" :options="['List', 'Board', 'Calendar']" />
             <q-toggle v-if="taskView !== 'Board'" v-model="showDone" label="Show completed" dense />
           </div>
-          <q-linear-progress rounded class="q-mt-sm" size="5px" :value="tasks.length ? done / tasks.length : 0" />
+          <q-toggle dense v-model="remind" label="Daily reminders in Melani" />
+          <div v-if="remind" class="text-caption mm-text-2">Reads this workspace on opening and at the start of each day while Melani is running.</div>
+          <q-linear-progress rounded class="q-mt-sm"  size="5px" :value="tasks.length ? done / tasks.length : 0" />
           <q-input v-model="taskQuery" dense aria-label="Filter tasks" placeholder="Filter by task or source" />
         </div>
         <TaskPlanner v-if="taskView !== 'List'" v-model:working="working" :tasks="visibleTasks" :calendar="taskView === 'Calendar'"
@@ -153,7 +155,9 @@
           <svg viewBox="0 0 400 310" class="graph">
             <line v-for="n in nodes" :key="n.page.id" x1="200" y1="155" :x2="n.x" :y2="n.y" stroke="currentColor" opacity=".35"
               :stroke-dasharray="links.neighbours.includes(n.page) ? undefined : '4 4'" />
-            <g v-for="n in nodes" :key="n.page.id" :transform="'translate(' + n.x + ',' + n.y + ')'" role="button" tabindex="0"
+            <line v-for="[a,b] in crossLinks" :key="a.page.id+'-'+b.page.id" :x1="a.x" :y1="a.y" :x2="b.x" :y2="b.y"
+              stroke="var(--hd-c-accent-text)" opacity=".65" />
+            <g v-for="n in nodes"  :key="n.page.id" :transform="'translate(' + n.x + ',' + n.y + ')'" role="button" tabindex="0"
               :aria-label="'Centre on ' + n.page.name" @click="centre(n.page)" @keydown.enter.prevent="centre(n.page)" @keydown.space.prevent="centre(n.page)">
               <title>{{ n.page.name }}</title><circle r="12" fill="var(--hd-c-accent-text)" />
               <text y="28">{{ short(n.page.name) }}</text>
@@ -161,6 +165,7 @@
             <circle cx="200" cy="155" r="18" fill="var(--hd-accent)" />
             <text x="200" y="190">{{ short(current.name) }}</text>
           </svg>
+          <div v-if="crossLinks.length" class="text-caption mm-text-2">Accent lines connect linked neighbours.</div>
           <div v-if="nodes.some(n => !links?.neighbours.includes(n.page))" class="text-caption mm-text-2">Dashed lines show mentions without links.</div>
           <q-pagination v-if="neighbours.length > 8" v-model="slice" :max="Math.ceil(neighbours.length / 8)" :max-pages="5" />
         </div>
@@ -188,7 +193,9 @@ import type { Publication } from '@/services/publication';
 import Collections from './Collections.vue';
 import WorkspaceReplace, { type Batch } from './WorkspaceReplace.vue';
 import type { Edit } from '@/services/replacements';
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch, onBeforeUnmount } from 'vue';
+import { date, LocalStorage, Notify } from 'quasar';
+import { taskPlan } from '@/services/taskBoard';
 import { browserMode } from '@/boot/host';
 import { useDocumentsStore } from '@/stores/documents';
 import { useWorkspaceStore } from '@/stores/workspace';
@@ -208,6 +215,34 @@ function insertBlock(text:string){
 }
 const ws = useWorkspaceStore();
 const tab = ref('Search');
+const reminderKey=computed(()=>'melani.reminders.'+(browserMode?'browser':'desktop:'+(ws.root ?? 'loose')));
+const remind=ref(false);
+const day=ref(date.formatDate(Date.now(),'YYYY-MM-DD'));
+const timer=window.setInterval(()=>{day.value=date.formatDate(Date.now(),'YYYY-MM-DD');},60000);
+onBeforeUnmount(()=>window.clearInterval(timer));
+watch(reminderKey,k=>{remind.value=LocalStorage.getItem(k)===true;},{immediate:true});
+watch(remind,v=>LocalStorage.set(reminderKey.value,v));
+let jumpToTasks=false;
+watch([remind,reminderKey,day], async ([enabled,,today],_,onCleanup)=>{
+  if(!enabled)return;
+  let stale=false;
+  onCleanup(()=>{stale=true;});
+  try {
+    const {pages:items}=await workspacePages(()=>stale);
+    if(stale)return;
+    let count=0;
+    for(const p of items)for(const task of p.tasks) {
+      const {scheduled,due}=taskPlan(task);
+      if(!task.checked && (scheduled===today || (due && due<=today)))count++;
+    }
+    if(count)Notify.create({message:count+' tasks scheduled today or due',timeout:10000,
+      actions:[{label:'Tasks',handler:()=>{
+        if(stale)return;
+        if(opened.value)tab.value='Tasks';
+        else {jumpToTasks=true;opened.value=true;}
+      }}]});
+  } catch {if(!stale)Notify.create({message:'Could not check task reminders.',type:'warning'});}
+},{immediate:true});
 const pages = shallowRef<Page[]>([]);
 const availableTemplates = computed(() => [
   ...pages.value.filter(p => p.template).map(p => ({
@@ -325,6 +360,9 @@ const nodes = computed(() => {
     return { page, x: 200 + 138 * Math.cos(angle), y: 155 + 118 * Math.sin(angle) };
   });
 });
+const crossLinks=computed(()=>nodes.value.flatMap((a,i)=>nodes.value.slice(i+1)
+  .filter(b=>a.page.links.some(n=>b.page.names.includes(n)) || b.page.links.some(n=>a.page.names.includes(n)))
+  .map(b=>[a,b] as const)));
 const short = (name: string) => name.length > 14 ? name.slice(0, 13) + '…' : name;
 const location = (p: Page) => p.note ? 'Quick note' : p.id.startsWith('untitled:') ? 'Open draft' : browserMode ? 'Library · ' + p.id.split('/')[1]?.slice(0,6) : p.id;
 function excerpt(p: Page) {
@@ -337,7 +375,8 @@ async function load() {
   const run = ++generation;
   busy.value = true;
   error.value = query.value = '';
-  tab.value = 'Search';
+  tab.value = jumpToTasks ? 'Tasks' : 'Search';
+  jumpToTasks=false;
   past.value = [];
   future.value = [];
   graphQuery.value = '';

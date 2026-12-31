@@ -40,3 +40,32 @@ it('combines typed properties, YAML tags and project-relative folders with path 
   expect(inCollection(chapter, { ...filter, value: 'true' }, 'C:/Project')).toBe(false);
   expect(inCollection(chapter, { ...filter, value: '' }, 'C:/Project')).toBe(true);
 });
+
+it('uses only current page content and bounds retained index entries',async()=>{
+  const {pageCache}=await import('@/services/knowledge');
+  const cache=pageCache(2,10);
+  const entry={id:'a',name:'a.md',content:'hello'};
+  const first=cache.read(entry);
+  expect(cache.read(entry)).toBe(first);
+  expect(cache.read({...entry,content:'next'}).plain).toBe('next');
+  const latest=cache.read(entry);
+  cache.read({...entry,id:'b',content:'bigger'});
+  expect(cache.read(entry)).not.toBe(latest);
+  cache.clear();
+  expect(cache.read(entry)).not.toBe(first);
+});
+
+it.runIf(process.env.MELANI_PROFILE==='1')('profiles repeated indexing and cross-references',async()=>{
+  const {pageCache}=await import('@/services/knowledge');
+  const entries=Array.from({length:500},(_,i)=>({id:String(i),name:i+'.md',
+    content:'# Chapter '+i+'\n\n[[Chapter '+((i+1)%500)+']]\n\n'+('One paragraph of text. '.repeat(60))+'\n\n- [ ] Task'}));
+  const cache=pageCache();
+  for(const pass of ['cold','repeat']){
+    const heap=process.memoryUsage().heapUsed, start=performance.now();
+    const pages=entries.map(cache.read);
+    const parsed=performance.now();
+    expect(linkIssues(pages)).toEqual([]);
+    console.log(pass,{indexMs:Math.round(parsed-start),linksMs:Math.round(performance.now()-parsed),
+      heapDeltaMiB:Math.round((process.memoryUsage().heapUsed-heap)/1048576)});
+  }
+},30000);
