@@ -6,6 +6,7 @@
 </template>
 
 <script setup lang="ts">
+import {usePageMargins} from '@/composables/pageMargins';
 import { useWikiEditor } from '@/composables/wikiEditor';
 import { useUiStore } from '@/stores/ui';
 import { useDocumentsStore } from '@/stores/documents';
@@ -69,6 +70,7 @@ const pageStyle = computed(() => {
 const tableTools = ref<InstanceType<typeof TableTools>>();
 const host = ref<HTMLElement>();
 const scroller = ref<HTMLElement>();
+const pagesReady=usePageMargins(host,()=>props.modelValue);
 let editor: Editor | null = null;
 /** last markdown we emitted or loaded — avoids feedback loops */
 let header = frontMatter(props.modelValue);
@@ -187,7 +189,7 @@ onMounted(async () => {
   if (disposed) await editor.destroy();
   else {
     if(props.isolated) editor.action(ctx=>ctx.get(editorViewCtx).dom.setAttribute('spellcheck','false'));
-    syncContent(props.modelValue); followJump();
+    syncContent(props.modelValue); pagesReady(); followJump();
   }
 });
 
@@ -378,7 +380,14 @@ defineExpose({ ...handle, scrollToRatio, revealHeading });
   background: var(--hd-c-bg);
   &.mm-typewriter .mm-wysiwyg__page { padding-block: 50vh; }
 
+  .mm-page-decoration { pointer-events:none; user-select:none;  }
+  .mm-page-decoration > div {position:absolute;left:8%;right:8%;height:18px;line-height:18px;font-size:12px;color:var(--hd-c-fg-2,currentColor);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;}
+  .mm-page-decoration .mm-page-gap {left:-1px;right:-1px;background:var(--hd-c-bg);border-block:1px solid var(--hd-c-divider);}
+  .mm-page-decoration .mm-page-number {text-align:right;}
+  .mm-page-decoration .mm-page-foot {right:17%;}
   &__page {
+    position: relative;
+    &[style*="--mm-sheets"] {min-height:var(--mm-sheets)!important;padding-block:max(var(--mm-page-margin,56px),22px);}
     max-width: calc(100% - 48px);
     box-sizing: border-box;
     box-shadow: 0 1px 3px rgba(0, 0, 0, .12);

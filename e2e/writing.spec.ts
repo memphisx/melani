@@ -144,12 +144,19 @@ test('custom document typography keeps the page and leaves Markdown unchanged', 
   await action(page, 'Settings');
   await page.getByText('Editing', { exact: true }).first().click();
   await page.getByText('Custom document style', { exact: true }).click();
+  await page.getByLabel('Export header').fill('Working title');
+  await page.getByLabel('Export footer').fill('Private print');
+  await page.getByText('Number exported pages',{exact:true}).click();
   await page.getByText('Arial', { exact: true }).click();
   await page.getByRole('option', { name: 'Georgia' }).click();
   await page.locator('.mm-settings').getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page.locator('.ProseMirror p')).toHaveCSS('font-family', /Georgia/);
   await expect(page.locator('.mm-wysiwyg__page')).not.toHaveClass(/is-full/);
   await expect(page.locator('.ProseMirror p')).toHaveText('A short paragraph.');
+  await expect(page.locator('.mm-page-head')).toHaveText('Working title');
+  await expect(page.locator('.mm-page-foot')).toHaveText('Private print');
+  await expect(page.locator('.mm-page-number')).toHaveText('1');
+  await expect(page.locator('.ProseMirror')).not.toContainText('Private print');
 });
 
 test('table tools edit rows, columns and Markdown alignment without moving the header', async ({ page }) => {
