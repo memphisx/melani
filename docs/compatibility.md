@@ -9,7 +9,7 @@ original Office file and review an import before saving a Markdown copy.
 | Markdown | Rich edits, source switching, undo, saved revisions, related notes and Unicode | Markdown is the source of truth. Downloaded source includes speaker notes. |
 | Word (.docx) | Export and reimport of headings, emphasis, links, lists, checklists, simple tables, page breaks and an embedded PNG. Writer rendered two pages with the image. | Complex styles, floating objects, tracked changes, headers, footers and comments can be lost. |
 | OpenDocument Text (.odt) | The same sample rendered in Writer with two pages, Unicode, table text and the embedded PNG. Exported image bytes survived reimport. | Advanced page styles, embedded objects and complex tables can change. |
-| PowerPoint (.pptx) | Editable title and body text, embedded PNG, slide order, optional speaker notes and reimport. Impress rendered two slides in both sample decks. Neither rendering showed the private cue. | Melani themes, including custom colours, and bar chart data survive direct export and reimport. Graphics are pictures in PowerPoint. Check crowded slides, long titles and speaker notes. Third-party themes, transitions and animations may be lost. |
+| PowerPoint (.pptx) | Editable title and body text, embedded PNG, slide order, optional speaker notes and reimport. Impress rendered two slides in both sample decks. Neither rendering showed the private cue. | Melani themes, including custom colours, and bar chart data survive direct export and reimport. Simple bar charts export with an editable workbook. Reimport reads a cached single series of up to eight non-negative values. Flow diagrams remain pictures. Check crowded slides, long titles and speaker notes. Third-party themes, transitions and animations may be lost. |
 | EPUB 3 | Exported cover and embedded PNG bytes, Unicode metadata, XML parsing, contents destinations, footnotes and bibliography | Export only. Reflowable layout. Linked images use alt text. No external reader certification. |
 | PDF | Desktop document and slide export. Browser print and Android bridge tests cover audience content. | Output depends on system fonts and print settings. The reader displays pages, extracts text and saves separate page notes. No PDF rewriting or layout-preserving conversion. |
 | Scans | Local English and Greek OCR on images and rendered PDF pages. The test recognises printed text in a generated PNG. | Batch recognition processes pages sequentially. Check the result before saving. |
@@ -19,6 +19,8 @@ original Office file and review an import before saving a Markdown copy.
 
 Linked images in Word and ODT are kept as text where possible. Melani does not
 download them during Office conversion. Use embedded PNG, GIF or JPEG data.
+DOCX and ODT support code blocks and basic centred and right-aligned paragraphs. Check converted styles before editing the copy.
+
 The image round-trip fixture tests PNG. Office imports accept unencrypted
 files up to 32 MiB, with at most 12 MiB of selected XML and media.
 

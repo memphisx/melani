@@ -75,7 +75,7 @@ only on request. Slide PDFs omit notes and use desktop export or browser and And
 
 - Verify exported slides in PowerPoint and LibreOffice, including image
   placement, long titles and speaker notes.
-- Pursue desktop code signing, notarisation and verified updates.
+- Enable the opt-in update feeds when desktop signing and notarisation are configured.
 
 ### Knowledge management
 
@@ -166,7 +166,7 @@ Mermaid and LaTeX. Document exports embed rendered previews as images. Spelling 
 
 The PDF and scan reader provides page notes, bookmarks, excerpt comments, text extraction and
 multi-page offline OCR in Greek and English. Local [command packs](docs/extensions.md) extend the palette
-with Markdown templates and bounded worker transformations. Private Markdown workspaces use encrypted downloads. Arbitrary executable plugins remain deferred.
+with templates and permissioned WebAssembly transformations in dedicated workers. Private Markdown workspaces support rich editing, encrypted downloads, optional encrypted history and idle locking.
 
 ## Desktop writing assistants
 

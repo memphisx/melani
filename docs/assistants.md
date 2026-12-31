@@ -29,3 +29,9 @@ Expand **Context and edits** after selecting an assistant. Set its role and proj
 Turn on **Preview assistant edits** before sending a request to queue proposed Melani editor changes. Review the removed and inserted text and accept or reject individual proposals. An approved change updates the working draft. Save normally. Independent edits on the same original passage set can be reviewed in sequence. Overlapping edits and changes made outside the review invalidate the original proposal. Switching projects clears the queue. Preview mode leaves annotation resolution to the writer. Read-only mode still takes priority. Neither option controls external CLI actions.
 
 **Semantic search** requires an embedding model installed in local Ollama on port 11434. Enter a model and query, then choose **Search draft**. This sends the active draft (up to 96,000 characters) and query to that loopback server. Melani ranks 1,500-character passages by cosine similarity and displays up to three. **Insert passage** adds a result to the composer. Review the destination before sending.
+
+## Project search and index storage
+
+On desktop, open a project, select **Search entire project** and run a semantic search. This sends the query and eligible Markdown passages, including unsaved changes in open files, to Ollama on `127.0.0.1:11434`. Project index exclusions apply. Melani caches file paths, content digests and vectors in local browser storage by project and model. Subsequent searches reuse unchanged entries. Treat this index as sensitive and choose **Clear project index** to remove it.
+
+Review the ranked excerpts and insert the ones you want into the composer. Sending the message shares those excerpts with the selected assistant.

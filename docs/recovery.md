@@ -32,7 +32,11 @@ Pruning automatic history does not remove reviews, reader annotations, library e
 
 Under **Settings → Setup & reset → Local backups and preferences**, choose hourly, daily or weekly, or use **Back up now**. Scheduling is off by default. Melani checks when running and then every five minutes. At most seven unencrypted ZIP copies are retained in this profile. This is the same device and storage origin as the app. Download copies to independent storage.
 
-Extract the ZIP to a new directory. Open or import individual Markdown files under `drafts/`. Browser and Android copies also include `library.json` when library data exists. Use **Restore backup** on that JSON file. The desktop schedule captures open drafts only. Keep a separate backup of project folders, assets, closed files and local history.
+Extract the ZIP to a new directory. Open or import individual Markdown files under `drafts/`. Browser and Android copies also include `library.json` when library data exists. Use **Restore backup** on that JSON file. The desktop profile ZIP captures open drafts only.
+
+On desktop, open a project and select **Choose project backup folder**. Pick a destination outside the project. **Back up now** and the schedule also create separate dated directories there while this project is open. These unencrypted copies include regular files in hidden directories, including Git history and any secrets stored in the project. Index exclusions do not apply. Symbolic links and special files are skipped. Manage external copies yourself. The seven-copy limit applies only to profile ZIPs.
+
+Choose **Restore project copy**, select the dated folder containing `melani-backup.txt`, then choose a destination. Melani restores the saved files under a new directory. Review unsaved work separately in `drafts.zip` if present. App history stored outside the project stays in the original profile.
 
 The same settings page exports and imports a JSON file containing writing, appearance and document style preferences. Inspect settings after importing. Project permissions, credentials, assistant roles, shortcut bindings, canvases and backup schedules are excluded.
 
@@ -40,8 +44,12 @@ The same settings page exports and imports a JSON file containing writing, appea
 
 1. Open **F1 → Encrypted workspace** and choose **New workspace** or **Copy active document**. Use the plus control for additional Markdown documents.
 2. Enter and confirm a password of at least 12 characters. Choose **Save encrypted copy** and keep the downloaded `.melani` file. Each save produces a new download. Keep earlier versions until the new one has reopened successfully.
-3. Choose **Lock workspace** and confirm discarding the in-memory copy. To reopen, enter your password and choose **Unlock file**.
+3. Choose **Lock workspace** and confirm discarding any unsaved edits if prompted. To reopen, enter your password and choose **Unlock file**.
 
-The private editor uses plain Markdown and has no autosave, recovery drafts, assistant integration or password reset. A crash loses private edits since the last export. The file limit is 64 MiB and 1,000 pages. Copying an existing document leaves the original, its history and backups in their original form. The main library, normal project folders and ordinary Office exports are outside the encrypted file.
+Use **Rich editing** to switch from Markdown to formatted text. The private editor is separate from the assistant and ordinary recovery drafts.
+
+Choose **Enable encrypted history** for local autosave and locking after five minutes of inactivity. Melani keeps up to 20 encrypted revisions per history in this profile. Choose **Local encrypted revision**, enter the password and select **Unlock revision** to recover one. **Delete local history** removes the local revisions for that history. Export a separate copy first. Without history, only manually exported files survive closing the workspace. There is no password reset.
+
+The file limit is 64 MiB and 1,000 pages. Copying an existing document leaves the original, its history and backups in their original form. The main library, normal project folders and ordinary Office exports are outside the encrypted file.
 
 The version 1 container uses Web Crypto with PBKDF2-SHA-256 (600,000 iterations, random 16-byte salt) and AES-256-GCM (random 12-byte IV). The password is never included in the exported file. The format has not had independent security review.

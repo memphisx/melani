@@ -194,7 +194,7 @@ reference text and do not publish the linked document's contents.
 
 ### Document properties and collections
 
-Collections can display a property table, a dashboard or a movable canvas. The task planner supports repetition and daily reminders. See [Build a project dashboard](docs/guide.md#build-a-project-dashboard).
+Collections can display a property table, a dashboard or a movable canvas with groups, zoom and portable layouts. The task planner supports repetition and daily reminders. See [Build a project dashboard](docs/guide.md#build-a-project-dashboard).
 
 Open **Writing tools → Document properties** to add, update or remove text,
 numbers, booleans, dates and comma-separated tags. Use the property name
@@ -268,7 +268,7 @@ intact and do not prevent other tools from accessing files.
 
 ## Presentations
 
-Use **Slide design** to save custom colours and layouts, apply a master to the deck, edit charts and set transitions. Supported browsers can record a silent WebM in Present mode. See [Present and record](docs/guide.md#present-and-record).
+Use **Slide design** to save custom colours and layouts, apply a master to the deck, edit charts and set transitions. Supported browsers can record a WebM with optional microphone narration in Present mode. See [Present and record](docs/guide.md#present-and-record).
 
 Choose **New presentation** with no document open, or **Presentation** to
 preview the current Markdown file as a 16:9 deck. Use **Add slide** and
@@ -350,7 +350,7 @@ Check the preview and split crowded slides before exporting.
 
 PowerPoint import extracts titles, text, speaker notes and supported embedded
 images into Markdown. **Insert slide image** embeds a PNG, JPEG or GIF up to 8 MiB in the Markdown file.
-Linked images appear as labels. Melani exports diagrams as PNGs with their
+Linked images appear as labels. Simple bar charts export as editable PowerPoint charts with embedded data. Melani exports diagrams as PNGs with their
 source in picture metadata and records design choices on the accent shape.
 Reimport can recover these while the metadata remains intact. Complex layouts,
 animations and other embedded
@@ -604,7 +604,7 @@ shortcuts may take priority.
 
 ### Extensions
 
-Choose **F1 → Manage extensions** to download an example, inspect templates and install a local command pack. The example creates revision briefs and excerpt cards as new Markdown drafts. Packs can be disabled or removed. See the [command pack guide](docs/extensions.md) for the file format and placeholders.
+Choose **F1 → Manage extensions** to download an example, inspect templates and install a local command pack. The example creates revision briefs and excerpt cards as new Markdown drafts. WebAssembly commands require separate execution and input permissions. Packs can be disabled or removed. See the [command pack guide](docs/extensions.md) for the file format and placeholders.
 
 ## Document review
 
@@ -613,6 +613,14 @@ Use F1 → Review to track net Markdown edits against a local accepted baseline.
 ### Compare and merge
 
 Workspace → Compare shows two Markdown texts and their differences. Create named checkpoints or editable branches on the left document. Save branch edits before switching views. On desktop, load Git revisions from the current branch for a tracked file. Pick a common ancestor to merge lines, or select a branch to use its starting text. Resolve conflicts individually. Opening a version or merge creates a new unsaved draft. Versions and review state are local to this installation.
+
+## Interface language
+
+Choose English or Ελληνικά during setup or in **Settings → Appearance**. Greek covers setup, navigation, command search and common controls. Some tools and messages still use English. This preference is independent of spelling and OCR language.
+
+## Project search by meaning
+
+On desktop, **Search entire project** in the assistant options searches Markdown with a local Ollama embedding model. Review passages before sharing them. See [project search and index storage](docs/assistants.md#project-search-and-index-storage).
 
 ## Local writing aids
 
@@ -624,9 +632,9 @@ For grammar suggestions, open **Writing tools → Grammar** with a local Languag
 
 ## Private workspaces and local copies
 
-Choose **F1 → Encrypted workspace** to create a password-protected Markdown file or copy the active draft into one. Save the encrypted download before locking. Private workspaces have no automatic recovery. Copying a draft does not encrypt or erase its original.
+Choose **F1 → Encrypted workspace** to create a password-protected Markdown file or copy the active draft into one. Save the encrypted download before locking. Enable encrypted history for local autosave, revision recovery and a five-minute idle lock. The private editor supports Markdown and rich editing. Copying a draft does not encrypt or erase its original.
 
-**Settings → Setup & reset → Local backups and preferences** offers scheduled copies of open drafts, writing preference transfer and manual downloads. See [what is included](docs/recovery.md#scheduled-local-copies).
+**Settings → Setup & reset → Local backups and preferences** offers external desktop project backups, scheduled copies of open drafts, writing preference transfer and manual downloads. See [what is included](docs/recovery.md#scheduled-local-copies).
 
 ## Library backup and restore
 
@@ -636,7 +644,7 @@ Use **Restore backup** to preview the archive and **Restore copies** to create s
 
 ## Desktop updates
 
-In Settings → Setup & reset, use **Check now** or enable **Check on startup** to query GitHub for stable releases. Startup checks are off by default. Download and install updates manually.
+In Settings → Setup & reset, use **Check now** or enable **Check on startup** to query GitHub for stable releases. Startup checks are off by default. Signed stable Windows and macOS builds can also download a stable update at startup and install it when you quit. Enable this separately in the same settings panel. Changes take effect on the next launch. Unsigned packages, Linux and Android use manual installation.
 
 ## Android APK
 
