@@ -148,3 +148,17 @@ test('review a reimport against both a draft and a saved copy before cancelling'
   await button(page, 'Cancel').click();
   await expect(rich).toContainText('Pending');
 });
+
+test('import keeps inherited Word headings, notes and positions after merged cells',async({page})=>{
+ await start(page);
+ const input=zipSync({
+  'word/document.xml':strToU8('<document><body><p><pPr><pStyle val="Custom"/></pPr><r><t>Document</t><footnoteReference id="1"/></r></p><tbl><tr><tc><tcPr><gridSpan val="2"/></tcPr><p><r><t>Left</t></r></p></tc><tc><p><r><t>Right</t></r></p></tc></tr></tbl></body></document>'),
+  'word/styles.xml':strToU8('<styles><style styleId="Custom"><basedOn val="Title"/></style><style styleId="Title"><name val="Heading 2"/></style></styles>'),
+  'word/footnotes.xml':strToU8('<footnotes><footnote id="1"><p><r><t>Reference</t></r></p></footnote></footnotes>')
+ });
+ await choose(page,'example.docx',input);
+ const preview=page.getByLabel('Markdown preview');
+ await expect(preview).toContainText('## Document[^footnote1]');
+ await expect(preview).toContainText('[^footnote1]: Reference');
+ await expect(preview).toContainText('| Left |  | Right |');
+});

@@ -21,14 +21,14 @@ export function convertOffice(name: string, bytes: Uint8Array) {
   const word = /\.docx$/i.test(name);
   const main = word ? 'word/document.xml' : 'content.xml';
   const wanted = new Set(word
-    ? [main, 'word/_rels/document.xml.rels', 'word/styles.xml', 'word/numbering.xml']
+    ? [main, 'word/_rels/document.xml.rels', 'word/styles.xml', 'word/numbering.xml','word/footnotes.xml','word/endnotes.xml']
     : [main, 'styles.xml']);
   let total = 0;
   const warnings = new Set<string>();
   const warn = (message: string) => { warnings.add(message); };
   const parts = unzipSync(bytes, { filter: file => {
-    if (/^word\/(header|footer|comments|footnotes|endnotes)/.test(file.name) && file.originalSize > 0) {
-      warn('Headers, footers, comments and separate note sections are omitted.');
+    if (/^word\/(header|footer|comments)/.test(file.name) && file.originalSize > 0) {
+      warn('Headers, footers and comments are omitted.');
     }
     if (deck) {
       if (!/^ppt\/(presentation\.xml|_rels\/presentation\.xml\.rels|slides\/(?:slide\d+\.xml|_rels\/slide\d+\.xml\.rels)|charts\/chart\d+\.xml|notesSlides\/notesSlide\d+\.xml|media\/[^/]+\.(?:jpe?g|png|gif))$/i.test(file.name)) return false;
@@ -63,6 +63,24 @@ export function convertOffice(name: string, bytes: Uint8Array) {
       if (child(list, 'list-level-style-number')) orderedLists.add(attr(list, 'name'));
     }
     for (const style of all(source, 'style')) styles.set(attr(style, word ? 'styleId' : 'name'), style);
+  }
+  function chain(id:string){
+    const result:Element[]=[];
+    for(let i=0;i<16&&id;i++){
+      const style=styles.get(id);
+      if(!style||result.includes(style))break;
+      result.push(style);
+      id=word?val(style,'basedOn'):attr(style,'parent-style-name');
+    }
+    return result;
+  }
+  const noteParts=new Map<string,Element>(),usedNotes=new Map<string,string>();
+  for(const kind of ['footnote','endnote']){
+    const notes=word&&xml('word/'+kind+'s.xml');
+    if(notes)for(const note of all(notes,kind)){
+      const id=attr(note,'id');
+      if(/^\d+$/.test(id)&&!attr(note,'type'))noteParts.set(kind+id,note);
+    }
   }
   const links = new Map<string, string>();
   const rels = xml('word/_rels/document.xml.rels');
@@ -108,7 +126,18 @@ export function convertOffice(name: string, bytes: Uint8Array) {
         warn('Images and embedded objects without supported local data are replaced with labels.');
         return escape('[' + alt + ']');
       }
-      case 'del': case 'moveFrom': case 'annotation': case 'note':
+      case 'footnoteReference': case 'endnoteReference': case 'note': {
+        const key=node.localName==='note'?'note'+(attr(node,'id')||usedNotes.size+1):node.localName.replace('Reference','')+attr(node,'id');
+        const body=word?noteParts.get(key):child(node,'note-body');
+        if(!body||!/^[-a-zA-Z0-9_]+$/.test(key)){warn('Some notes could not be imported.');return '';}
+        if(!usedNotes.has(key)){
+          usedNotes.set(key,'');
+          const text=children(body,'p').map(p=>p.textContent?.trim()).filter(Boolean).join(' ');
+          usedNotes.set(key,escape(text));
+        }
+        return '[^'+key+']';
+      }
+      case 'del': case 'moveFrom': case 'annotation':
         warn('Deleted text, annotations and embedded notes are omitted.');
         return '';
       case 'pPr': case 'rPr': case 'instrText': return '';
@@ -121,10 +150,15 @@ export function convertOffice(name: string, bytes: Uint8Array) {
       }
       case 'r': case 'span': {
         const style = word ? child(node, 'rPr') : child(styles.get(attr(node, 'style-name')), 'text-properties');
-        const on = (tag: string) => child(style, tag) && !['0', 'false', 'off'].includes(val(style, tag));
-        const bold = word ? on('b') : attr(style, 'font-weight') === 'bold';
-        const italic = word ? on('i') : attr(style, 'font-style') === 'italic';
-        const strike = word ? on('strike') : attr(style, 'text-line-through-style') === 'solid';
+        const runStyles=word?[style,...chain(val(style,'rStyle')).map(s=>child(s,'rPr'))]:chain(attr(node,'style-name')).map(s=>child(s,'text-properties'));
+        const on=(tag:string)=>{
+          const first=runStyles.find(s=>child(s,tag));
+          return !!first&&!['0','false','off'].includes(val(first,tag));
+        };
+        const inherited=(name:string)=>runStyles.map(s=>attr(s,name)).find(Boolean);
+        const bold = word ? on('b') : inherited('font-weight') === 'bold';
+        const italic = word ? on('i') : inherited('font-style') === 'italic';
+        const strike = word ? on('strike') : inherited('text-line-through-style') === 'solid';
         if ((word && val(style,'rStyle')==='MelaniInlineCode') || (!word && attr(node,'style-name')==='C')) {
           const text=all(node,'t').map(t=>t.textContent).join('') || node.textContent || '';
           if (text && !/[\r\n]/.test(text)) {
@@ -148,7 +182,8 @@ export function convertOffice(name: string, bytes: Uint8Array) {
     const props = child(node, 'pPr');
     const id = word ? val(props, 'pStyle') : attr(node, 'style-name');
     const style = styles.get(id);
-    const title = word ? val(style, 'name') || id : id;
+    const names=chain(id).map(s=>word?val(s,'name')||attr(s,'styleId'):attr(s,'name'));
+    const title=names.find(n=>/^(?:heading|Heading_20_)\s*[1-6]$|quote/i.test(n))||names[0]||id;
     const value = inline(node);
     if (id === 'PageBreak') return '<!-- pagebreak -->';
     if (id === 'HR') return '---';
@@ -174,18 +209,38 @@ export function convertOffice(name: string, bytes: Uint8Array) {
 
   function table(node: Element) {
     const rows = word ? children(node, 'tr') : all(node, 'table-row');
-    const values = rows.map(row => children(row, word ? 'tc' : 'table-cell').map(cell =>
-      children(cell, 'p').map(inline).join(' ').replace(/\n/g, ' ').replace(/\|/g, '\\|')));
-    const size = values.reduce((max, row) => Math.max(max, row.length), 0);
-    if (!size) return '';
-    if (size * rows.length > 100000) throw new Error('The table is too large to preview.');
-    const lines = values.map(row => '| ' + Array.from({ length: size }, (_, i) => row[i] ?? '').join(' | ') + ' |');
-    const first=rows[0] ? children(rows[0],word?'tc':'table-cell') : [];
-    const rules=Array.from({length:size},(_,i)=>{
-      const para=child(first[i],'p');
-      const alignment=word ? val(child(para,'pPr'),'jc') : attr(para,'style-name').split('_').at(-1);
-      return alignment==='center'?':---:':alignment==='right'||alignment==='end'?'---:':'---';
-    });
+    const values:string[][]=[],rules:string[]=[];
+    let size=0,characters=0;
+    const repeat=(s:string)=>{
+      const n=Number(s||1);
+      if(!Number.isInteger(n)||n<1||n>10000)throw Error('The table is too large to preview.');
+      return n;
+    };
+    for(const row of rows){
+      const line:string[]=[];
+      for(const cell of Array.from(row.children).filter(c=>word?c.localName==='tc':['table-cell','covered-table-cell'].includes(c.localName))){
+        const span=word?repeat(val(child(cell,'tcPr'),'gridSpan')):1;
+        const count=word?1:repeat(attr(cell,'number-columns-repeated'));
+        if(span>1||child(child(cell,'tcPr'),'vMerge')||attr(cell,'number-columns-spanned')||attr(cell,'number-rows-spanned'))
+          warn('Merged cells become text followed by empty cells in Markdown.');
+        const text=children(cell,'p').map(inline).join(' ').replace(/\n/g,' ').replace(/\|/g,'\\|');
+        const para=child(cell,'p');
+        const alignment=word?val(child(para,'pPr'),'jc'):attr(para,'style-name').split('_').at(-1);
+        if(line.length+count*span>10000)throw Error('The table is too large to preview.');
+        for(let i=0;i<count;i++)for(let j=0;j<span;j++){
+          line.push(j?'':text);
+          if(!values.length)rules.push(alignment==='center'?':---:':alignment==='right'||alignment==='end'?'---:':'---');
+        }
+      }
+      size=Math.max(size,line.length);
+      const copies=word?1:repeat(attr(row,'number-rows-repeated'));
+      characters+=line.reduce((n,v)=>n+v.length,0)*copies;
+      if((values.length+copies)*Math.max(1,size)>100000||characters>xmlLimit)throw Error('The table is too large to preview.');
+      for(let i=0;i<copies;i++)values.push(line);
+    }
+    if(!size)return '';
+    while(rules.length<size)rules.push('---');
+    const lines=values.map(row=>'| '+Array.from({length:size},(_,i)=>row[i]??'').join(' | ')+' |');
     lines.splice(1,0,'| '+rules.join(' | ')+' |');
     return lines.join('\n');
   }
@@ -233,7 +288,8 @@ export function convertOffice(name: string, bytes: Uint8Array) {
       }
     }).filter(Boolean).join('\n\n');
   }
-  const markdown = blocks(root).trimEnd();
+  const bodyText=blocks(root).trimEnd();
+  const markdown=[bodyText,...[...usedNotes].map(([id,text])=>'[^'+id+']: '+text)].join('\n\n');
   if (!markdown.trim()) throw new Error('No readable document text was found.');
   return { markdown, warnings: [...warnings] };
 }
@@ -306,6 +362,16 @@ function importSlides(xml: (path: string) => Document | undefined, parts: Record
         const rows=[...labels].map(([key,label])=>label.replace(/[\r\n]/g,' ')+': '+(values.get(key)??''));
         const data=graphic('bars',rows.join('\n'));
         if(data){content.push(graphicSource(data));imported=true;}
+      }
+      if(!imported&&part){
+        const lines=all(part,'ser').slice(0,32).flatMap((ser,i)=>{
+          const points=(key:string)=>new Map((child(ser,key)?all(child(ser,key)!,'pt'):[]).map(pt=>[attr(pt,'idx'),child(pt,'v')?.textContent??'']));
+          const categories=points('cat'),values=points('val');
+          const name=child(ser,'tx')?.textContent?.trim()||'Series '+(i+1);
+          const clean=(text:string)=>escape(text.replace(/[\r\n]+/g,' ')).replaceAll('|','\\|');
+          return [...values].slice(0,500).map(([key,value])=>'| '+clean(name)+' | '+clean(categories.get(key)??key)+' | '+clean(value)+' |');
+        });
+        if(lines.length){content.push(['| Series | Category | Value |','| --- | --- | ---: |',...lines].join('\n'));imported=true;warnings.add('Complex charts use a data table of up to 32 series and 500 points each.');}
       }
       if(!imported)warnings.add('Some chart data could not be represented as Markdown bars.');
     }
