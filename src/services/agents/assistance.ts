@@ -48,7 +48,7 @@ export async function capabilities(p: AgentProfile) {
     .filter(Boolean)
     .join(' · ');
 }
-function cosine(a: number[], b: number[]) {
+export function cosine(a: number[], b: number[]) {
   if (!a.length || a.length !== b.length || !a.every(Number.isFinite) || !b.every(Number.isFinite))
     throw Error('Invalid embeddings.');
   const dot = (x: number[], y: number[]) => x.reduce((n, v, i) => n + v * y[i]!, 0);

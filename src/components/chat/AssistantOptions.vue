@@ -65,16 +65,21 @@
       </div>
       <div role="alert">{{ error }}</div>
       <q-expansion-item dense label="Semantic search">
-        <div class="text-caption">
+        <q-toggle v-if="ws.root" v-model="project" dense label="Search entire project" />
+        <div v-if="project && ws.root" class="text-caption">Sends the query and indexed Markdown files, including open edits, to local Ollama on 127.0.0.1:11434. Stores paths and vectors on this device. Index exclusions apply.</div>
+        <div v-else class="text-caption">
           Search sends the active draft and query to Ollama on 127.0.0.1:11434. Insert a passage to review before
           sending.
         </div>
         <q-input dense label="Embedding model" v-model="model" />
-        <q-input dense label="Search draft by meaning" v-model="query" />
-        <q-btn dense flat no-caps label="Search draft" @click="search" :loading="!!request" />
+        <q-input dense :label="project ? 'Search project by meaning' : 'Search draft by meaning'" v-model="query" />
+        <q-btn dense flat no-caps :label="request ? 'Stop search' : project ? 'Search project' : 'Search draft'" @click="request ? reset() : search()" />
+        <q-btn v-if="project" dense flat no-caps label="Clear project index" :disable="!!request" @click="forget" />
+        <div role="status" class="text-caption">{{progress}}</div>
         <div v-for="(hit, i) in hits" :key="i">
+          <div v-if="hit.path" class="text-caption ellipsis" :title="hit.path">{{hit.path}}</div>
           <div class="change">{{ hit.text }}</div>
-          <q-btn dense flat no-caps label="Insert passage" @click="chat.preview(hit.text)" />
+          <q-btn dense flat no-caps label="Insert passage" @click="chat.preview(hit.path ? hit.path.slice(scope.length+1)+'\n'+hit.text : hit.text)"  />
         </div>
       </q-expansion-item>
     </div>
@@ -104,7 +109,15 @@ const info = ref(''),
   model = ref('nomic-embed-text'),
   query = ref(''),
   saving = ref(false);
-const hits = ref<{ text: string }[]>([]),
+import {host} from '@/boot/host';
+import {projectSearch,forgetProject} from '@/services/agents/projectSearch';
+const project=ref(false),progress=ref('');
+watch(scope,()=>project.value=false);
+async function forget(){
+  reset();
+  if(ws.root)try{await forgetProject(ws.root);progress.value='Project index cleared.';}catch(e){error.value=String(e);}
+}
+const hits = ref<{ text: string; path?:string }[]>([]),
   request = shallowRef<AbortController>();
 const pending = computed(() => proposals.value.filter((p) => p.agent === chat.agentId && p.root === ws.root));
 const estimate = computed(() =>
@@ -121,10 +134,10 @@ const estimate = computed(() =>
 function reset() {
   request.value?.abort();
   request.value = undefined;
-  hits.value = [];
+  hits.value = [];progress.value='';
   error.value = '';
 }
-watch([() => docs.active?.content, () => docs.activeId, () => chat.agentId, scope, query, model], reset);
+watch([() => docs.active?.content, () => docs.activeId, () => chat.agentId, scope, query, model,project,()=>settings.s.indexExclusions], reset);
 watch(
   () => [chat.current?.model, chat.current?.url, chat.agentId],
   () => (info.value = ''),
@@ -166,6 +179,13 @@ async function search() {
   reset();
   const c = (request.value = new AbortController());
   try {
+    const root=ws.root;
+    if(project.value && root){
+      const paths=await ws.listFiles();
+      const results=await projectSearch(root,paths,async path=>docs.get(path)?.content ?? await host.call('fs:readFile',{path}),query.value,model.value,c.signal,s=>{if(!c.signal.aborted)progress.value=s;});
+      if(!c.signal.aborted)hits.value=results;
+      return;
+    }
     const rows = await retrieve(
       docs.active?.content ?? '',
       query.value,
