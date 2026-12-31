@@ -69,6 +69,9 @@ export function connections(pages: Page[], selected: Page) {
 }
 
 export const templates = [
+  { name:'Book manuscript',text:'---\ntitle: My book\n---\n# Preface\n\n<!-- pagebreak -->\n\n# Chapter one\n\n## First scene\n\n<!-- pagebreak -->\n\n# Acknowledgements\n' },
+  { name:'Academic paper',text:'# Paper title\n\nAuthor · Affiliation\n\n## Abstract\n\n## Introduction\n\n## Methods\n\n## Results\n\n## Discussion\n\n## Conclusions\n\n## References\n' },
+  { name:'Report',text:'# Report\n\n## Executive summary\n\n## Objectives\n\n## Findings\n\n## Recommendations\n\n## Appendix\n' },
   { name: 'Character sheet', text: '---\npublish: false\n---\n# Character\n\n## Motivation\n\n## Relationships\n\n## Arc\n' },
   { name: 'Location sheet', text: '---\npublish: false\n---\n# Location\n\n## Geography\n\n## Atmosphere\n\n## Scenes\n' },
   { name: 'Research sheet', text: '---\npublish: false\n---\n# Research\n\n## Sources\n\n## Evidence\n\n## Questions\n' },

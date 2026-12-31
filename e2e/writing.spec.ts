@@ -612,3 +612,13 @@ test('collection table, dashboard and canvas reuse the same project data',async(
   await view('Canvas');
   await expect(card).toBeVisible();
 });
+
+test('import a local bibliography for offline citation formatting',async({page})=>{
+ await start(page,'A claim');
+ await action(page,'Writing tools');
+ await page.getByText('Footnotes and citations',{exact:true}).click();
+ await page.locator('input[accept=".bib,.ris"]').setInputFiles({name:'library.bib',mimeType:'text/plain',buffer:Buffer.from('@book{book,title={Example},author={Doe, Jane},year={2024}}')});
+ await page.getByLabel('Imported reference').click();
+ await page.getByRole('option',{name:'Example'}).click();
+ await expect(page.getByLabel('Bibliography entry')).toHaveValue(/Doe, J.*2024/);
+});

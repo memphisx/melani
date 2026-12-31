@@ -1,3 +1,4 @@
+import { layoutSections } from './sections';
 import { imageStyle } from './images';
 import { documentStyle, type DocumentStyle } from './documentStyle';
 import {
@@ -114,21 +115,26 @@ export async function toDocx(markdown: string, title: string, paper: PaperSize, 
       default: return [];
     }
   }
-  const children = blocks(root);
+  const parts=layoutSections(root);
+  const content=parts.map(({root})=>blocks(root));
   const doc = new Document({
     title: xmlText(title), creator: 'Melani', numbering: { config: numbering },
     styles: { paragraphStyles:[{id:'MelaniCodeBlock',name:'Melani Code Block',run:code}], characterStyles:[{id:'MelaniInlineCode',name:'Melani Inline Code',run:code}], ...(style ? { default: { document: {
       run: { font: style.font, size: style.size * 2 },
       paragraph: { spacing: { after: style.gap * 20, line: Math.round(style.line * 240) } },
     } } } : {}) },
-    sections: [{
-      ...(style?.header ? {headers:{default:new Header({children:[new Paragraph(xmlText(style.header))]})}} : {}),
-      ...(style?.footer || style?.pageNumbers ? {footers:{default:new Footer({children:[new Paragraph({
-        children:[new TextRun(xmlText(style.footer ?? '')), ...(style.pageNumbers ? [new TextRun({children:['  ', PageNumber.CURRENT]})] : [])],
+    sections: parts.map(({layout},index)=>{
+      const children=content[index]!;
+      const header=layout?.header||style?.header,footer=layout?.footer||style?.footer;
+      return {
+      ...(header ? {headers:{default:new Header({children:[new Paragraph(xmlText(header))]})}} : {}),
+      ...(footer || style?.pageNumbers ? {footers:{default:new Footer({children:[new Paragraph({
+        children:[new TextRun(xmlText(footer ?? '')), ...(style?.pageNumbers ? [new TextRun({children:['  ', PageNumber.CURRENT]})] : [])],
       })]})}} : {}),
-      properties: { page: { size: { width, height },
+      properties: { ...(layout?{column:{count:layout.columns,equalWidth:true,space:480}}:{}),
+        page: { size: { width, height,...(layout?.landscape?{orientation:'landscape' as const}:{}) },
       margin: { top: margin, bottom: margin, left: margin, right: margin } } },
-      children: children.length ? children : [new Paragraph('')] }],
+      children: children.length ? children : [new Paragraph('')] };}),
   });
   return new Uint8Array(await Packer.toArrayBuffer(doc));
 }

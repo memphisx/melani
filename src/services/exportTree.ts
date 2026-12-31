@@ -1,5 +1,6 @@
 import type { Definition, FootnoteDefinition, Nodes, Root } from 'mdast';
 import { audienceMarkdown } from './slides';
+import { numberReferences } from './sections';
 import { parseMarkdown } from './markdown';
 
 export const pageBreak = /^\s*<!--\s*pagebreak\s*-->\s*$/i;
@@ -53,5 +54,6 @@ export function exportTree(markdown: string): Root {
       root.children.push(...note.children);
     }
   }
+  numberReferences(root);
   return root;
 }

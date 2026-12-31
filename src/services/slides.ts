@@ -126,10 +126,11 @@ export function splitDeck(markdown: string, breaks: ReturnType<typeof parseDeck>
 
 // A document-format export of a deck must not expose speaker notes either.
 export function audienceMarkdown(source: string) {
-  if (!source.includes(notesMarker)) return source;
+  if (!source.includes(notesMarker) && !source.includes('<!-- playback: ')) return source;
   let result = source;
   for (const slide of slidesFromMarkdown(source).reverse()) {
     if (slide.notesStart !== undefined) result = result.slice(0, slide.notesStart) + result.slice(slide.end);
+    if (slide.playbackRange) result=result.slice(0,slide.playbackRange[0])+result.slice(slide.playbackRange[1]);
   }
   return result;
 }

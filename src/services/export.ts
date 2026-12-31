@@ -1,3 +1,4 @@
+import { layoutSections,readSection } from './sections';
 import { documentStyle, type DocumentStyle } from './documentStyle';
 /**
  * Export a Markdown document as HTML (for PDF printing) or OpenDocument Text (.odt).
@@ -49,7 +50,7 @@ export function html(n: Nodes, epub?: { anchors: Map<Nodes, string> }): string {
     }
     case 'table': return `<table>${n.children.map((r, i) => `<tr>${r.children.map((c, j) => `<${i ? 'td' : 'th'}${n.align?.[j] ? ` style="text-align:${n.align[j]}"` : ''}>${c.children.map((x) => html(x as Nodes, epub)).join('')}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>`;
     case 'footnoteDefinition': return '';
-    case 'html': return pageBreak.test(n.value) ? '<div style="break-before:page"></div>' : esc(n.value);
+    case 'html': return pageBreak.test(n.value)||readSection(n.value) ? '<div style="break-before:page"></div>' : esc(n.value);
     default: return kids();
   }
 }
@@ -63,6 +64,16 @@ export function toHtml(md: string, title: string, paper: PaperSize, fullWidth: b
     style?.footer ? `@bottom-center { content: ${cssString(style.footer)}; }` : '',
     style?.pageNumbers ? '@bottom-right { content: counter(page); }' : '',
   ].join(' ');
+  let sectionCss='';
+  const body=layoutSections(parse(md)).map(({layout,root},i)=>{
+    if(!layout)return html(root);
+    const header=layout.header||style?.header,footer=layout.footer||style?.footer;
+    const size=layout.landscape?p.h+' '+p.w:p.w+' '+p.h;
+    sectionCss+='@page melani'+i+' {size:'+size+';'+
+      (header?'@top-center{content:'+cssString(header)+'}':'')+
+      (footer?'@bottom-center{content:'+cssString(footer)+'}':'')+'}';
+    return '<section style="page:melani'+i+';column-count:'+layout.columns+(i?';break-before:page':'')+'">'+html(root)+'</section>';
+  }).join('');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
 @page { size: ${p.w} ${p.h}; margin: ${style ? style.margin + 'mm' : '2cm'}; ${running} }
 body { font: 11pt/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #222; ${fullWidth ? '' : 'max-width: 100%;'} }
@@ -73,7 +84,7 @@ pre { padding: 8px 10px; border-radius: 4px; white-space: pre-wrap; } code { pad
 blockquote { margin: 0 0 1em; padding-left: 12px; border-left: 3px solid #ccc; color: #555; }
 table { border-collapse: collapse; margin-bottom: 1em; } th, td { border: 1px solid #bbb; padding: 4px 8px; } th { background: #eee; }
 img { max-width: 100%; } a { color: #1a5fb4; }
-</style></head><body>${html(parse(md))}</body></html>`;
+${sectionCss}</style></head><body>${body}</body></html>`;
 }
 
 // ── ODT ──
@@ -121,7 +132,7 @@ function odtBlock(n: Nodes, ctx: Ctx): string {
       return `<table:table table:style-name="T"><table:table-column table:number-columns-repeated="${cols}"/>${n.children.map((r, i) =>
         `<table:table-row>${r.children.map((c, j) => `<table:table-cell table:style-name="TC" office:value-type="string"><text:p text:style-name="${i ? 'Table_20_Contents' : 'Table_20_Heading'}${n.align?.[j] ? '_' + n.align[j] : ''}">${c.children.map((x) => odtInline(x as Nodes, ctx)).join('')}</text:p></table:table-cell>`).join('')}</table:table-row>`).join('')}</table:table>`;
     }
-    case 'html': return pageBreak.test(n.value) ? '<text:p text:style-name="PageBreak"/>' : `<text:p text:style-name="Text_20_body">${esc(n.value)}</text:p>`;
+    case 'html': return pageBreak.test(n.value)||readSection(n.value) ? '<text:p text:style-name="PageBreak"/>' : `<text:p text:style-name="Text_20_body">${esc(n.value)}</text:p>`;
     default: return '';
   }
 }
