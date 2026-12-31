@@ -40,6 +40,7 @@
             <q-tooltip>New conversation</q-tooltip>
           </q-btn>
         </q-toolbar>
+        <AssistantOptions />
         <q-separator />
 
         <q-scroll-area ref="scroll" class="col">
@@ -125,6 +126,7 @@
 </template>
 
 <script setup lang="ts">
+import AssistantOptions from "./AssistantOptions.vue";
 import { destination } from '@/services/agents/types';
 import { storeToRefs } from 'pinia';
 import NoteContext from './NoteContext.vue';

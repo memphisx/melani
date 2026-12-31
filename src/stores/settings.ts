@@ -36,6 +36,9 @@ export interface Settings {
   /** master switch — AI is off until the user opts in */
   aiEnabled: boolean;
   checkUpdates: boolean;
+  previewEdits: boolean;
+  roles: Record<string,string>;
+  instructions: Record<string,string>;
   readOnlyTools: boolean;
   suggestions: string[];
   enabledTypes: AgentType[];
@@ -74,6 +77,7 @@ const defaults = (): Settings => ({
   typewriter: false,
   aiEnabled: false,
   checkUpdates: false,
+  previewEdits:false, roles:{}, instructions:{},
   readOnlyTools: false,
   suggestions: [...defaultSuggestions],
   enabledTypes: [],

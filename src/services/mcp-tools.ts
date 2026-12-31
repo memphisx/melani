@@ -1,3 +1,4 @@
+import { propose } from './agents/assistance';
 import type { McpToolDef } from 'src-shared/host-api';
 import { host } from '@/boot/host';
 import { useDocumentsStore } from '@/stores/documents';
@@ -218,6 +219,8 @@ async function runAuthorized(name: string, args: Args, agentId: string, check:()
       }
       const next = d.content.slice(0, range.start) + replace + d.content.slice(range.end);
       check();
+      if (useSettingsStore().s.previewEdits) return propose({agent:agentId,root:useWorkspaceStore().root,
+        doc:d.id,name:d.name,before:d.content,start:range.start,end:range.end,replacement:replace});
       await docs.replaceContent(d.id, next, 'agent', 'Assistant edit',check);
       return `Edited ${d.name} (${range.end - range.start} chars → ${replace.length} chars). Unsaved; the user will review.`;
     }
@@ -225,11 +228,14 @@ async function runAuthorized(name: string, args: Args, agentId: string, check:()
     case 'replace_document': {
       const d = targetDoc(args);
       check();
+      if (useSettingsStore().s.previewEdits) return propose({agent:agentId,root:useWorkspaceStore().root,
+        doc:d.id,name:d.name,before:d.content,start:0,end:d.content.length,replacement:String(args.content ?? '')});
       await docs.replaceContent(d.id, String(args.content ?? ''), 'agent', 'Assistant rewrite',check);
       return `Replaced ${d.name}.`;
     }
 
     case 'resolve_annotation': {
+      if (useSettingsStore().s.previewEdits) throw Error('The reviewer resolves notes in preview mode.');
       const { a } = await findAnnotation(String(args.annotationId));
       check();
       await annos.patch(a.id, { status: 'resolved' });

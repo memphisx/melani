@@ -1,3 +1,5 @@
+import { instructions, proposals } from '@/services/agents/assistance';
+import { LOOSE_FILES } from './settings';
 import { defineStore } from 'pinia';
 import { computed, reactive, ref, watch } from 'vue';
 import type { AgentProvider, ChatEvent } from '@/services/agents/types';
@@ -37,7 +39,7 @@ export const useChatStore = defineStore('chat', () => {
     draft.value = [draft.value.trim(),prompt].filter(Boolean).join('\n\n');
   }
   watch(() => settings.s.readOnlyTools, () => invalidate());
-  watch(() => ws.root, () => { draft.value = ''; });
+  watch(() => ws.root, () => { draft.value = ''; proposals.value=[]; newChat(); });
   const instances = new Map<string, AgentProvider>();
 
   const project = computed(() => ws.root);
@@ -111,6 +113,8 @@ export const useChatStore = defineStore('chat', () => {
     if (!id || busy.value) return;
     if (notes.length && (id !== recipient || agentId.value !== id || useDocumentsStore().activeId !== document)) return;
     const profile = settings.agent(id)!;
+    const guidance = instructions(settings.s.roles?.[id] ?? '',settings.s.instructions?.[project.value ?? LOOSE_FILES] ?? '');
+    if (guidance) text = guidance+'\n\n'+text;
     const p = provider(id);
     const history = messages.value
       .filter((m) => m.agentId === id && !m.error)
