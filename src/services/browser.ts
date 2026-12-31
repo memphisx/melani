@@ -107,6 +107,7 @@ export const browserBridge: HostBridge = {
         const { path, data } = payload as Req<'fs:writeBytes'>;
         return download(path, data);
       }
+      case 'app:updates': return false;
       case 'app:platform': return 'browser';
       case 'app:setTitle': document.title = (payload as Req<'app:setTitle'>).title; return;
       default: throw new Error('Desktop-only action: ' + channel);

@@ -18,6 +18,26 @@ for arch in x64 arm64; do
       cp "$dir/$name" release/
     done
   done
+  # Only signature-verified builds on main receive a stable feed.
+  for target in win mac; do
+    case "$target" in
+      win) [[ "${SIGN_WINDOWS:-}" == true ]] || continue; ext=exe; suffix="" ;;
+      mac) [[ "${SIGN_MACOS:-}" == true ]] || continue; ext=zip; suffix="-mac" ;;
+    esac
+    name="melani-$version-$target-$arch.$ext"
+    hash=$(openssl dgst -sha512 -binary "release/$name" | openssl base64 -A)
+    size=$(wc -c < "release/$name")
+    cat > "release/melani-$arch$suffix.yml" <<EOF
+version: "$version"
+files:
+  - url: "$name"
+    sha512: "$hash"
+    size: $size
+path: "$name"
+sha512: "$hash"
+releaseDate: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+EOF
+  done
 done
 apk="melani-$version-android.apk"
 test -s "artifacts/android/$apk"

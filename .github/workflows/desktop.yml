@@ -244,6 +244,8 @@ jobs:
           path: artifacts
       - run: bash scripts/assemble-release.sh "$VERSION"
         env:
+          SIGN_MACOS: ${{ github.ref == 'refs/heads/main' && vars.SIGN_MACOS == 'true' }}
+          SIGN_WINDOWS: ${{ github.ref == 'refs/heads/main' && vars.SIGN_WINDOWS == 'true' }}
           VERSION: ${{ needs.check.outputs.build_version }}
       - uses: actions/upload-artifact@v7
         with:

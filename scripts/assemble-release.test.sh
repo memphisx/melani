@@ -31,6 +31,13 @@ test "$(wc -l < release/SHA256SUMS)" -eq 15
 cmp artifacts/android/melani-1.2.3-android.apk release/melani-1.2.3-android.apk
 unzip -tq release/melani-1.2.3-browser.zip
 mv release good
+SIGN_WINDOWS=true SIGN_MACOS=true bash "$script" 1.2.3
+test "$(wc -l < release/SHA256SUMS)" -eq 19
+for arch in x64 arm64; do
+  grep -F "melani-1.2.3-win-$arch.exe" "release/melani-$arch.yml"
+  grep -F "melani-1.2.3-mac-$arch.zip" "release/melani-$arch-mac.yml"
+done
+mv release signed
 echo corrupt >> artifacts/desktop-Windows-arm64/melani-1.2.3-win-arm64.exe
 if bash "$script" 1.2.3 > corrupt.log 2>&1; then exit 1; fi
 grep -q 'FAILED' corrupt.log

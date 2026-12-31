@@ -1,3 +1,4 @@
+import { desktopUpdates } from './services/updates';
 import {copyProject} from './services/projectCopies';
 import { gitHistory, gitRevision } from './services/gitHistory';
 import { renameFiles } from './services/rename';
@@ -104,6 +105,7 @@ const handlers: { [C in Channel]?: Handler<C> } = {
   'mcp:result': mcpSvc.result,
   'app:paths': () => ({ home: app.getPath('home'), userData: app.getPath('userData') }),
   'app:setTitle': ({ title }) => mainWindow?.setTitle(title),
+  'app:updates': ({ start }) => desktopUpdates(start === true),
   'app:platform': () => platform,
   'edit:command': ({ cmd }) => {
     const wc = mainWindow?.webContents;

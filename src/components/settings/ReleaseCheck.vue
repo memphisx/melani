@@ -2,8 +2,11 @@
   <q-item>
     <q-item-section>
       <q-item-label>Melani {{ version }}</q-item-label>
-      <q-item-label caption>Check GitHub for stable versions. Download and install updates manually.</q-item-label>
-      <q-toggle v-model="settings.s.checkUpdates" dense class="q-mt-sm" :label="$t('Check on startup')" />
+      <q-item-label v-if="!supported" caption>Check GitHub for stable versions. Download and install updates manually.</q-item-label>
+      <q-toggle v-if="supported" v-model="settings.s.automaticUpdates" dense class="q-mt-sm"
+        label="At startup, download stable updates for installation on quit" />
+      <q-item-label v-if="supported" caption>Changes apply on the next launch. A staged update installs when you quit.</q-item-label>
+      <q-toggle v-if="!supported || !settings.s.automaticUpdates" v-model="settings.s.checkUpdates" dense class="q-mt-sm" :label="$t('Check on startup')" />
       <div role="status" class="q-mt-sm text-caption">{{ status }}</div>
       <q-input v-if="available" dense readonly label="Release page" :model-value="releasePage" @focus="select" />
     </q-item-section>
@@ -11,7 +14,12 @@
   </q-item>
 </template>
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { host } from '@/boot/host';
+const supported = ref(false);
+onMounted(async () => {
+  supported.value = await host.call('app:updates', { start: false }).catch(() => false);
+});
 import { stableRelease, releasePage, version } from '@/services/releases';
 import { useSettingsStore } from '@/stores/settings';
 const settings = useSettingsStore();

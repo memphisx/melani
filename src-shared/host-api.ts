@@ -119,6 +119,7 @@ export interface HostChannels {
   /** Clipboard/editing commands on the focused element (works for paste, which the page alone may not do). */
   'edit:command': [{ cmd: 'cut' | 'copy' | 'paste' | 'selectAll' }, void];
   /** 'darwin' | 'win32' | 'linux' … so the renderer can pick conventions. */
+  'app:updates': [{ start: boolean }, boolean];
   'app:platform': [void, string];
 }
 

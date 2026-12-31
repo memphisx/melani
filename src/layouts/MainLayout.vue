@@ -424,7 +424,13 @@ function onKey(e: KeyboardEvent) {
 }
 
 onMounted(async () => {
-  if (browserMode || !settings.s.checkUpdates) return;
+  if (browserMode) return;
+  if (settings.s.automaticUpdates === true) {
+    try {
+      if (await host.call('app:updates', { start: true })) return;
+    } catch { /* Fall back to optional notification checks when offline. */ }
+  }
+  if (!settings.s.checkUpdates) return;
   try {
     const {stableRelease, version} = await import('@/services/releases');
     const tag = await stableRelease(version);

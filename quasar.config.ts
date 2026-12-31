@@ -52,6 +52,10 @@ export default defineConfig(() => ({
       icon: fileURLToPath(new URL('./src-electron/electron-assets/icons/melani' + (process.platform === 'linux' ? '.png' : ''), import.meta.url)),
       electronVersion: createRequire(import.meta.url)('electron/package.json').version,
       artifactName: '${name}-${version}-${os}-${arch}.${ext}',
+      ...(process.env.MELANI_SIGN === 'true' ? {
+        extraMetadata: { melaniSigned: true },
+        publish: { provider: 'generic' as const, url: 'https://github.com/memphisx/melani/releases/latest/download/' },
+      } : {}),
       forceCodeSigning: process.env.MELANI_SIGN === 'true',
       mac: { extendInfo:{ NSMicrophoneUsageDescription:'Melani uses your microphone when you choose to narrate a slide recording.' }, target: ['dmg', 'zip'], notarize: process.env.MELANI_SIGN === 'true' },
       win: { target: ['nsis', 'zip'] },

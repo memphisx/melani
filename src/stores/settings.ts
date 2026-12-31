@@ -38,6 +38,7 @@ export interface Settings {
   aiEnabled: boolean;
   backupFolders:Record<string,string>;
   backupEvery: number;
+  automaticUpdates: boolean;
   checkUpdates: boolean;
   previewEdits: boolean;
   roles: Record<string,string>;
@@ -82,6 +83,7 @@ const defaults = (): Settings => ({
   aiEnabled: false,
   backupFolders:{},
   backupEvery: 0,
+  automaticUpdates: false,
   checkUpdates: false,
   previewEdits:false, roles:{}, instructions:{},
   readOnlyTools: false,
