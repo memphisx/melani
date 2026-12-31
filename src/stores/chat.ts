@@ -39,7 +39,7 @@ export const useChatStore = defineStore('chat', () => {
     draft.value = [draft.value.trim(),prompt].filter(Boolean).join('\n\n');
   }
   watch(() => settings.s.readOnlyTools, () => invalidate());
-  watch(() => ws.root, () => { draft.value = ''; proposals.value=[]; newChat(); });
+  watch(() => ws.root, () => { draft.value = ''; proposals.value=[]; });
   const instances = new Map<string, AgentProvider>();
 
   const project = computed(() => ws.root);

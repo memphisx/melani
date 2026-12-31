@@ -53,3 +53,18 @@ it('advertises read tools and blocks direct and relayed write requests during re
   expect(docs.open).not.toHaveBeenCalled();
   expect(patch).not.toHaveBeenCalled();
 });
+
+it('queues editor changes for individual approval without applying or resolving them',async()=>{
+  const {proposals}=await import('@/services/agents/assistance');
+  Object.assign(settings.s,{previewEdits:true});
+  const doc={id:'/book/p.md',path:'/book/p.md',name:'p.md',content:'one two'};
+  docs.get.mockReturnValue(doc);
+  try {
+    await runTool('apply_edit',{id:doc.id,find:'one',replace:'three'},'editor');
+    await runTool('replace_document',{id:doc.id,content:'four'},'editor');
+    expect(proposals.value.map(p=>p.replacement)).toEqual(['three','four']);
+    expect(doc.content).toBe('one two');
+    await expect(runTool('resolve_annotation',{annotationId:'a'},'editor')).rejects.toThrow('reviewer');
+    expect(patch).not.toHaveBeenCalled();
+  } finally {proposals.value=[];Object.assign(settings.s,{previewEdits:false});}
+});
