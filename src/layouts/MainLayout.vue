@@ -45,6 +45,18 @@
       <router-view />
     </q-page-container>
 
+    <EditorPopup v-model="outputOpen" target=".mm-winbar__actions" label="Command output" @hide="output=undefined">
+      <q-card v-if="output" class="column no-wrap" style="width:min(520px,94vw);max-height:75vh">
+        <q-toolbar>
+          <q-toolbar-title>{{output.command.label}}</q-toolbar-title>
+          <q-btn dense flat round v-close-popup icon="close" :aria-label="$t('Close')" />
+        </q-toolbar>
+        <pre class="scroll q-pa-md" style="white-space:pre-wrap;overflow-wrap:anywhere">{{output.content}}</pre>
+        <q-card-actions v-if="output.command.output==='append'" align="right">
+          <q-btn flat no-caps label="Append to document" @click="appendOutput" />
+        </q-card-actions>
+      </q-card>
+    </EditorPopup>
     <Worksheet v-model="sheetOpen" />
     <PrivateWorkspace v-model="privateOpen" />
     <Extensions v-model="extensionsOpen" v-model:packs="packs" @removed="clearBindings" />
@@ -262,13 +274,33 @@ function clearBindings(pack:CommandPack) {
   custom.value = next;
 }
 import {canRun,runTransforms} from '@/services/extensions';
+import EditorPopup from '@/components/editor/EditorPopup.vue';
+const outputOpen=ref(false);
+const output=ref<{command:DraftCommand;content:string;id:string|null;before:string}>();
+async function appendOutput(){
+  const item=output.value;
+  const check=()=>{
+    if(!item||item.command.output!=='append'||!item.id||item.id!==docs.activeId||docs.active?.content!==item.before||
+       !packs.value.some(pack=>canRun(pack,item.command)))throw Error('Document or permission changed. Run the command again.');
+  };
+  try{
+    check();
+    await docs.replaceContent(item!.id!,item!.before+'\n\n'+item!.content,'user','Extension addition',check);
+    outputOpen.value=false;
+  }catch(e){$q.notify({message:String(e),type:'warning'});}
+}
 async function runExtension(command:DraftCommand) {
   try {
     const allowed=()=>packs.value.some(item=>canRun(item,command));
     if(!allowed())throw Error('Approve the required permissions in Manage extensions.');
+    const id=docs.activeId,before=docs.active?.content??'';
+    if(command.output==='append'&&!id)throw Error('Open a document first.');
     let content = createDraft(command,docs.active ?? undefined,ui.activeEditor?.getSelection()?.text ?? '');
     if(command.steps?.length || command.wasm) content=await runTransforms(content,command.steps??[],command.wasm);
     if(!allowed())return;
+    if(command.output==='report'||command.output==='append'){
+      output.value={command,id,before,content};outputOpen.value=true;return;
+    }
     docs.newUntitled();
     docs.update(docs.activeId!,content);
   } catch(e) { $q.notify({type:'warning',message:String(e)}); }

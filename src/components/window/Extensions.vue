@@ -7,13 +7,13 @@
       </q-toolbar>
       <q-separator />
       <div class="scroll q-pa-md">
-        <div class="text-caption mm-text-2">Command packs create new Markdown drafts. Inspect the templates below before installing. Only install packs from sources you trust.</div>
+        <div class="text-caption mm-text-2">Commands can create drafts, display reports or propose text to append. Inspect the templates below before installing. Only install packs from sources you trust.</div>
         <q-file v-model="file" accept=".json" clearable dense label="Import command pack" />
         <div v-if="error" class="text-negative text-caption" role="alert">{{ error }}</div>
         <div v-if="pending" class="q-my-md">
           <div class="text-subtitle1">{{ pending.name }}</div>
           <div v-for="cmd in pending.commands" :key="cmd.id">
-            <strong>{{ cmd.label }}</strong>
+            <strong>{{ cmd.label }}</strong> · {{cmd.output??'draft'}}
             <div v-if="cmd.steps?.length" class="text-caption">{{cmd.steps.join(' → ')}}</div>
             <pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ cmd.template }}</pre>
           </div>
@@ -49,11 +49,11 @@ import { ref, shallowRef, watch } from 'vue';
 import { LocalStorage } from 'quasar';
 import EditorPopup from '@/components/editor/EditorPopup.vue';
 import { download } from '@/services/browser';
-import { permissions,parsePack, packKey, type InstalledPack, type CommandPack } from '@/services/extensions';
+import { grantsFor,parsePack, packKey, type InstalledPack, type CommandPack } from '@/services/extensions';
 import plugin from '@/assets/plugin.json';
 const grants=ref<string[]>([]);
-const required=(p:CommandPack)=>[...new Set(p.commands.filter(c=>c.wasm).flatMap(c=>['execute',...permissions(c)]))];
-const permissionLabel=(name:string)=>name==='execute'?'Run WebAssembly':'Read '+name;
+const required=(p:CommandPack)=>[...new Set(p.commands.flatMap(grantsFor))];
+const permissionLabel=(name:string)=>name==='execute'?'Run WebAssembly':name==='append'?'Propose additions':'Read '+name;
 function grant(item:InstalledPack,name:string,value:boolean){
   const set=new Set(item.grants);
   if(value)set.add(name);else set.delete(name);

@@ -56,3 +56,13 @@ Melani expands the template and applies any built-in steps first. Each invocatio
     (i32.store8 (local.get $n) (i32.const 33))
     (i32.add (local.get $n) (i32.const 1))))
 ```
+
+## Results and metadata
+
+The optional `output` field accepts `draft` (default), `report` (read-only text) or `append` (a proposed addition). An addition requires a separate permission and an explicit click on **Append to document**. Changing the target document or revoking the permission invalidates the proposal.
+
+Use `{{properties}}` to receive a JSON object containing front matter fields with dotted names for nested keys. This requires the properties grant. The following entry can be added to a pack's commands array.
+
+```json
+{"id":"metadata","label":"Inspect metadata","output":"report","template":"{{properties}}"}
+```

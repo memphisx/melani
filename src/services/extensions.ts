@@ -1,13 +1,14 @@
+import {properties} from './properties';
 import { operations,type Operation } from './transforms';
 import { checklist } from './markdown';
 import { writingStats } from './writing';
 
-export interface DraftCommand { id:string; label:string; template:string; steps?:Operation[]; wasm?:string }
+export interface DraftCommand { id:string; label:string; template:string; steps?:Operation[]; wasm?:string; output?:'draft'|'report'|'append' }
 export interface CommandPack { format:'melani-commands-1'; id:string; name:string; commands:DraftCommand[] }
 export interface InstalledPack { pack:CommandPack; enabled:boolean; grants?:string[] }
 export const packKey = 'melani.commands.v1';
 export const commandId = (pack:CommandPack, command:DraftCommand) => ['extension',pack.id,command.id].join(':');
-const tokens = ['date','name','selection','document','outline','tasks','words'];
+const tokens = ['date','name','selection','document','outline','tasks','words','properties'];
 function fields(value:unknown,keys:string[]) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(key => !keys.includes(key))) {
     throw new Error('Unexpected command pack fields.');
@@ -25,7 +26,8 @@ export function parsePack(source:string): CommandPack {
     !Array.isArray(pack.commands) || !pack.commands.length || pack.commands.length > 20) throw new Error('Invalid command pack.');
   const seen = new Set<string>();
   for (const cmd of pack.commands) {
-    fields(cmd,['id','label','template','steps','wasm']);
+    fields(cmd,['id','label','template','steps','wasm','output']);
+    if(cmd.output!==undefined && !['draft','report','append'].includes(cmd.output))throw Error('Unknown command output.');
     if(cmd.wasm!==undefined && (typeof cmd.wasm!=='string'||!/^AGFzbQE[A-Za-z0-9+/]*={0,2}$/.test(cmd.wasm)))throw Error('Invalid WebAssembly plugin.');
     if (cmd.steps!==undefined && (!Array.isArray(cmd.steps) || cmd.steps.length>8 ||
         cmd.steps.some(op=>!operations.includes(op)))) throw Error('Invalid transformations.');
@@ -56,6 +58,7 @@ export function createDraft(cmd:DraftCommand,doc:{name:string;content:string}|un
         case 'document': value = text; break;
         case 'selection': value = selection; break;
         case 'tasks': value = checklist(text).filter(t => !t.checked).map(t => '- [ ] '+t.label).join('\n'); break;
+        case 'properties': value=JSON.stringify(Object.fromEntries(properties(text,true).fields.map(f=>[f.key,f.value]))); break;
         case 'words': value = String((stats ??= writingStats(text)).words); break;
         case 'outline': value = (stats ??= writingStats(text)).outline.map(h => '  '.repeat(h.depth-1)+'- '+h.label).join('\n'); break;
         default: throw new Error('Unknown placeholder.');
@@ -73,8 +76,12 @@ export function permissions(cmd:DraftCommand) {
   return [...new Set([...cmd.template.matchAll(/{{(.*?)}}/g)].map(m=>m[1]!).filter(t=>t!=='date'))];
 }
 export function canRun(pack:InstalledPack,command:DraftCommand){
-  return pack.enabled && pack.pack.commands.includes(command) && (!command.wasm ||
-    (pack.grants?.includes('execute') && permissions(command).every(t=>pack.grants?.includes(t))));
+  return pack.enabled && pack.pack.commands.includes(command) && grantsFor(command).every(key=>pack.grants?.includes(key));
+}
+export function grantsFor(command:DraftCommand){
+  const input=permissions(command);
+  if(!command.wasm && (!command.output||command.output==='draft')&&!input.includes('properties'))return [];
+  return [...(command.wasm?['execute']:[]),...(command.output==='append'?['append']:[]),...input];
 }
 export function runTransforms(input:string,steps:Operation[],wasm?:string) {
   return new Promise<string>((resolve,reject)=>{

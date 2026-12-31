@@ -36,3 +36,11 @@ test('WebAssembly has explicit execution and data permissions and only a memory 
   expect(await runModule(cmd.wasm!,'Χαίρε')).toBe('Χαίρε!');
   await expect(runModule('AGFzbQEAAAA=','x')).rejects.toThrow('memory');
 });
+test('commands requesting metadata and append need both grants',async()=>{
+ const {canRun}=await import('@/services/extensions');
+ const pack=parsePack(JSON.stringify({...example,commands:[{...example.commands[0],output:'append',template:'{{properties}}'}]}));
+ const cmd=pack.commands[0]!;
+ expect(canRun({pack,enabled:true,grants:['properties']},cmd)).toBe(false);
+ expect(canRun({pack,enabled:true,grants:['properties','append']},cmd)).toBe(true);
+ expect(createDraft(cmd,{name:'story',content:'---\nname: Jane\n---\nsecret'},'')).toBe('{"name":"Jane"}');
+});
