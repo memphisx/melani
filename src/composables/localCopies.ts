@@ -47,8 +47,8 @@ export function useCopies() {
       }
       if(root && folder){
         const drafts=docs.docs.filter(d=>d.path && (d.path.startsWith(root+'/') || d.path.startsWith(root+'\\')));
-        const result=await host.call('backup:project',{root,folder,restore:false,...(drafts.length?{drafts:archive(drafts)}:{})});
-        status.value='Saved '+result.path+' · '+result.skipped+' links or special files skipped.';
+        const result=await host.call('backup:project',{root,folder,restore:false,retain:settings.s.backupRetention[root]??0,incremental:settings.s.incrementalCopies,...(drafts.length?{drafts:archive(drafts)}:{})});
+        status.value='Saved '+result.path+' · '+result.skipped+' links or special files skipped · '+result.reused+' cloned · '+result.expired+' moved to trash.'+(result.retentionFailed?' Could not trash older copies.':'');
       } else status.value='Local backup saved.';
       localStorage.setItem(key,String(time));
     } catch (e) {

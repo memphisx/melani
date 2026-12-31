@@ -23,3 +23,24 @@ it('preserves hidden metadata and binary assets, restores separately and rejects
     await rm(base, { recursive: true, force: true });
   }
 });
+
+it('limits retention to matching snapshots and restores selected paths independently', async()=>{
+  const base=await mkdtemp(join(tmpdir(),'melani-retention-'));
+  try{
+    const root=join(base,'drafts'),folder=join(base,'copies'),other=join(base,'other');
+    await Promise.all([mkdir(root),mkdir(folder),mkdir(other)]);
+    await writeFile(join(root,'first.md'),'original');
+    await writeFile(join(root,'second.md'),'private');
+    const trashed:string[]=[];
+    const make=()=>copyProject({root,folder,restore:false,incremental:true,retain:3},async path=>{trashed.push(path);});
+    const first=await make();
+    await copyProject({root:other,folder,restore:false});
+    await make();await make();const last=await make();
+    expect(trashed).toEqual([first.path]);
+    await writeFile(join(first.path,'project','first.md'),'changed');
+    const restored=await copyProject({root:last.path,folder:base,restore:true,selection:['first.md']});
+    expect(await readFile(join(restored.path,'first.md'),'utf8')).toBe('original');
+    await expect(readFile(join(restored.path,'second.md'))).rejects.toThrow();
+    await expect(copyProject({root:last.path,folder:base,restore:true,selection:['..']})).rejects.toThrow();
+  }finally{await rm(base,{recursive:true,force:true});}
+});

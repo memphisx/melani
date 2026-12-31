@@ -36,6 +36,8 @@ export interface Settings {
   typewriter: boolean;
   /** master switch — AI is off until the user opts in */
   aiEnabled: boolean;
+  backupRetention:Record<string,number>;
+  incrementalCopies:boolean;
   backupFolders:Record<string,string>;
   backupEvery: number;
   automaticUpdates: boolean;
@@ -81,6 +83,7 @@ const defaults = (): Settings => ({
   wordGoal: 0,
   typewriter: false,
   aiEnabled: false,
+  backupRetention:{},incrementalCopies:false,
   backupFolders:{},
   backupEvery: 0,
   automaticUpdates: false,

@@ -1,8 +1,8 @@
 import { desktopUpdates } from './services/updates';
-import {copyProject} from './services/projectCopies';
+import {copyProject,backupEntries} from './services/projectCopies';
 import { gitHistory, gitRevision } from './services/gitHistory';
 import { renameFiles } from './services/rename';
-import { app, BrowserWindow, dialog, ipcMain, net, protocol } from 'electron';
+import { shell, app, BrowserWindow, dialog, ipcMain, net, protocol } from 'electron';
 import path from 'node:path';
 import os from 'node:os';
 import { existsSync } from 'node:fs';
@@ -48,7 +48,8 @@ type Handler<C extends Channel> = (req: Req<C>) => Res<C> | Promise<Res<C>>;
 const handlers: { [C in Channel]?: Handler<C> } = {
   'git:history': gitHistory,
   'git:revision': gitRevision,
-  'backup:project': copyProject,
+  'backup:entries': backupEntries,
+  'backup:project': request=>copyProject(request,path=>shell.trashItem(path)),
   'fs:readFile': fsService.readFile,
   'fs:writeFile': fsService.writeFile,
   'fs:copy': async ({ from, to }) => fsp.copyFile(from, to, fsp.constants.COPYFILE_EXCL),
