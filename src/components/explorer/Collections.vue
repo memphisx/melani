@@ -19,9 +19,33 @@
       <q-btn v-if="existing" flat dense round icon="delete" aria-label="Delete collection" @click="save(true)" />
     </div>
     <div v-if="error" role="alert" class="text-negative">{{ error }}</div>
+    <div class="row q-col-gutter-sm">
+      <q-select dense class="col" label="Collection view" v-model="filter.view" :options="['List','Table','Dashboard','Canvas']" />
+      <q-select v-if="filter.view==='Table'" dense multiple use-chips class="col" label="Columns" :options="fields" v-model="filter.columns" />
+      <q-select dense clearable class="col" label="Sort by" v-model="filter.sort" :options="['Filename',...fields]" />
+    </div>
     <div class="text-subtitle2 q-mt-md">{{ results.length }} {{ results.length === 1 ? 'result' : 'results' }}</div>
     <p v-if="!busy && !results.length" class="mm-text-2">No matches. Try removing a filter.</p>
-    <q-list separator>
+    <ProjectCanvas v-if="filter.view==='Canvas'" :pages="results" :storage="storageKey+'.canvas.'+filter.name" @open="emit('open',$event)" />
+    <q-markup-table v-else-if="filter.view==='Table'" flat dense separator="horizontal">
+      <thead><tr><th class="text-left">Document</th><th v-for="key in visible" :key="key" class="text-left">{{key}}</th></tr></thead>
+      <tbody><tr v-for="page in results.slice(0,limit)" :key="page.id">
+        <td><q-btn dense flat no-caps class="mm-accent-text" :label="page.name" @click="emit('open',page)" /></td>
+        <td v-for="key in visible" :key="key">{{value(page,key)}}</td>
+      </tr></tbody>
+    </q-markup-table>
+    <div v-else-if="filter.view==='Dashboard'">
+      <div class="text-subtitle2">{{plans.length}} tasks · {{open.length}} open · {{due.length}} due or overdue</div>
+      <q-linear-progress rounded :value="plans.length ? 1-open.length/plans.length : 0" />
+      <q-list separator>
+        <q-item v-for="item in due.slice(0,limit)" :key="item.page.id+':'+item.task.offset" clickable @click="emit('open',item.page)">
+          <q-item-section>{{item.plan.title}}<q-item-label caption>{{item.page.name}} · {{item.plan.due}}</q-item-label></q-item-section>
+        </q-item>
+      </q-list>
+      <q-btn v-for="item in saved" :key="item.name" dense flat no-caps class="mm-accent-text"
+        :label="item.name+' · '+count(item)" @click="choose(item)" />
+    </div>
+    <q-list v-else separator>
       <q-item v-for="page in results.slice(0, limit)" :key="page.id" clickable @click="emit('open', page)">
         <q-item-section>
           <q-item-label>{{ page.name }}</q-item-label>
@@ -31,23 +55,37 @@
         <q-item-section side><q-icon name="chevron_right" /></q-item-section>
       </q-item>
     </q-list>
-    <q-btn v-if="results.length > limit" flat no-caps label="Show more" @click="limit += 60" />
+    <q-btn v-if="filter.view !== 'Canvas' && (filter.view==='Dashboard' ? due.length : results.length) > limit"  flat no-caps label="Show more" @click="limit += 60" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { LocalStorage } from 'quasar';
+import ProjectCanvas from './ProjectCanvas.vue';
+import { taskPlan } from '@/services/taskBoard';
+import { date, LocalStorage } from 'quasar';
 import { inCollection, type Page, type Collection } from '@/services/knowledge';
 const props = defineProps<{ pages: Page[]; location: (p: Page) => string; root: string; browser: boolean; busy: boolean }>();
 const emit = defineEmits<{ open: [page: Page] }>();
-const blank = (): Collection => ({ name: '', property: '', value: '', tag: '', folder: '' });
+const blank = (): Collection => ({ view:'List', name: '', property: '', value: '', tag: '', folder: '' });
 const filter = ref(blank());
 const saved = ref<Collection[]>([]);
 const error = ref('');
 const limit = ref(60);
 const storageKey = computed(() => 'melani.collections.' + (props.browser ? 'browser' : 'desktop:' + props.root));
-const results = computed(() => props.pages.filter(p => inCollection(p, filter.value, props.root)));
+const value = (p:Page,key:string) => p.fields.find(f=>f.key===key)?.value ?? '';
+const count = (c:Collection) => props.pages.filter(p=>inCollection(p,c,props.root)).length;
+const results = computed(() => {
+  const rows = props.pages.filter(p => inCollection(p, filter.value, props.root));
+  const key = filter.value.sort;
+  const get = (p:Page) => key && key!=='Filename' ? value(p,key) : p.name;
+  return key ? rows.sort((a,b)=>get(a).localeCompare(get(b),undefined,{numeric:true})) : rows;
+});
+const fields = computed(()=>Array.from(new Set(results.value.flatMap(p=>p.fields.map(f=>f.key)))));
+const visible = computed(()=>filter.value.columns?.length ? filter.value.columns : fields.value.slice(0,6));
+const plans = computed(()=>results.value.flatMap(page=>page.tasks.map(task=>({page,task,plan:taskPlan(task)}))));
+const open = computed(()=>plans.value.filter(p=>!p.task.checked));
+const due = computed(()=>open.value.filter(p=>p.plan.due && p.plan.due<=date.formatDate(Date.now(),'YYYY-MM-DD')).sort((a,b)=>a.plan.due.localeCompare(b.plan.due)));
 const existing = computed(() => saved.value.some(c => c.name === filter.value.name.trim()));
 const summary = (p: Page) => p.fields.filter(f => f.value).map(f => f.key + ' · ' + f.value).join('  /  ');
 watch(filter, () => { limit.value = 60; }, { deep: true });
@@ -56,7 +94,7 @@ watch(storageKey, key => {
   choose(blank());
 }, { immediate: true });
 function choose(item: Collection) {
-  filter.value = { ...item };
+  filter.value = {view:'List', ...item};
   error.value = '';
 }
 function save(remove: boolean) {

@@ -7,9 +7,11 @@
       <div class="text-caption ellipsis">{{ current.page.name }}</div>
       <div class="row q-col-gutter-sm">
         <q-select v-model="draft.column" class="col-12 col-sm" dense label="Task status" :options="columns" />
-        <q-input v-model="draft.scheduled" class="col-6 col-sm" dense stack-label type="date" label="Scheduled" />
+        <q-select dense clearable v-model="draft.repeat" class="col-12 col-sm" label="Repeat" :options="['daily','weekly','monthly']" />
+        <q-input v-model="draft.scheduled"  class="col-6 col-sm" dense stack-label type="date" label="Scheduled" />
         <q-input v-model="draft.due" class="col-6 col-sm" dense stack-label type="date" label="Due date" />
       </div>
+      <div v-if="draft.repeat" class="text-caption">Marking this task Done here moves it to its next date.</div>
       <div class="row items-center justify-end q-mt-sm">
         <q-btn flat no-caps label="Open source" :disable="working" @click="emit('open', current.page)" />
         <q-space />
@@ -90,7 +92,7 @@ const groups = computed(() => {
 const events = computed(() => [...new Set(cards.value.flatMap(c => [c.plan.scheduled, c.plan.due]).filter(Boolean).map(s => s.replaceAll('-', '/')))]);
 const agenda = computed(() => cards.value.filter(c => c.plan.scheduled === day.value || c.plan.due === day.value));
 function dates(plan: Plan) {
-  return [plan.scheduled && 'Scheduled ' + plan.scheduled, plan.due && 'Due ' + plan.due].filter(Boolean).join(' · ');
+  return [plan.repeat, plan.scheduled && 'Scheduled ' + plan.scheduled, plan.due && 'Due ' + plan.due].filter(Boolean).join(' · ');
 }
 function edit(card: Card) {
   if (pane.value) pane.value.scrollTop = 0;

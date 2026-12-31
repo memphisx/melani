@@ -78,7 +78,7 @@ export const templates = [
   { name: 'Research note', text: '# Research note\n\n## Source\n\n## Findings\n\n## Questions\n' },
 ];
 
-export interface Collection { name: string; property: string; value: string; tag: string; folder: string }
+export interface Collection { view?: string; columns?: string[]; sort?: string; name: string; property: string; value: string; tag: string; folder: string }
 
 export function inCollection(page: Page, filter: Collection, root: string) {
   const tag = fold(filter.tag.trim()).replace(/^#/, '');

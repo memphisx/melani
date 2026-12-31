@@ -14,3 +14,11 @@ test('task moves preserve source structure, dates, hard breaks and nested items'
   expect(() => changeTask(doing, task, plan)).toThrow();
   expect(() => changeTask(md, task, { ...plan, due: '2027-02-29' })).toThrow();
 });
+
+test('recurring tasks advance dates without changing source prose or skipping February',()=>{
+  const md = '- [ ] @repeat(monthly) @due(2028-01-31) Review';
+  const task = checklist(md)[0]!;
+  const next = changeTask(md,task,{...taskPlan(task),column:'Done'});
+  expect(next).toBe(md.replace('01-31','02-29'));
+  expect(()=>changeTask(md,task,{...taskPlan(task),due:''})).toThrow();
+});
