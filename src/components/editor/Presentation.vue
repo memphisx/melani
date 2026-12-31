@@ -167,7 +167,7 @@
         <q-btn flat round dense icon="chevron_left" :aria-label="$t('Previous slide')" :disable="!index" @click="move(-1)" />
         <span aria-live="polite">{{ index + 1 }} / {{ slides.length }}</span>
         <q-btn flat round dense icon="chevron_right" :aria-label="$t('Next slide')" :disable="index + 1 >= slides.length" @click="move(1)" />
-        <SlideRecording v-if="presenting" :slide="slide" :motion="motion" :narrate="narrate" :objects="objects" />
+        <SlideRecording v-if="presenting" :slide="slide" :motion="motion" :narrate="narrate" :has-audio="slides.some(s=>!!s.playback?.audio)" @mixing="v=>{mixing=v;if(v)stopClip()}" />
         <q-btn v-if="presenting && slide.notes"  flat dense no-caps :label="showNotes ? 'Hide notes' : 'Show notes'" @click="showNotes = !showNotes" />
       </q-toolbar>
     </q-card>
@@ -217,6 +217,7 @@ function attach(file:File|null){
   reader.onerror=()=> $q.notify('Could not read audio.');
   reader.readAsDataURL(file);
 }
+const mixing=ref(false);
 let clip:HTMLAudioElement|undefined;
 function stopClip(){clip?.pause();clip=undefined;}
 onBeforeUnmount(stopClip);
@@ -299,7 +300,7 @@ function createCopy() {
 const slide = computed(() => slides.value[Math.min(index.value, slides.value.length - 1)]!);
 watch([presenting,slide,opened],()=>{
   stopClip();
-  if(opened.value && presenting.value && options.value.audio){
+  if(!mixing.value && opened.value && presenting.value && options.value.audio){
     clip=new Audio(options.value.audio);
     void clip.play().catch(()=>{if(clip)$q.notify('Audio playback unavailable.');});
   }

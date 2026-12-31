@@ -7,10 +7,10 @@
     round
     :icon="active ? 'stop' : 'videocam'"
     :class="{ 'text-negative': active }"
-    :aria-label="active ? 'Save recording' : narrate ? 'Record with microphone' : 'Record slides'"
+    :aria-label="$t(active ? 'Save recording' : narrate ? 'Record with microphone' : 'Record slides')"
     @click="active ? stop() : start()"
   >
-    <q-tooltip>{{ active ? 'Stop and save' : narrate ? 'Record slides with microphone audio' : 'Record slides without audio or notes' }}</q-tooltip>
+    <q-tooltip>{{ active ? 'Stop and save' : narrate ? 'Record slides with microphone audio' : hasAudio?'Record slides with embedded audio':'Record slides without audio or notes' }}</q-tooltip>
   </q-btn>
   <div v-if="active" :data-ready="ready" ref="stage" aria-hidden="true" class="record-stage">
     <SlidePage :slide="slide" />
@@ -22,7 +22,25 @@ import { Notify } from 'quasar';
 import { download } from '@/services/browser';
 import type { Slide } from '@/services/slides';
 import SlidePage from './SlidePage.vue';
-const props = defineProps<{ slide: Slide; motion: string; narrate:boolean;objects:string }>();
+const props = defineProps<{ slide: Slide; motion: string; narrate:boolean;hasAudio:boolean }>();
+const emit=defineEmits<{mixing:[state:boolean]}>();
+let mixer:AudioContext|undefined,bus:MediaStreamAudioDestinationNode|undefined,mic:MediaStream|undefined;
+let source:AudioBufferSourceNode|undefined;
+let generation=0;
+async function soundtrack(){
+  const current=++generation;
+  source?.stop();source=undefined;
+  const audio=props.slide.playback?.audio;
+  if(!mixer||!bus||!audio)return;
+  try{
+    const samples=Uint8Array.from(atob(audio.slice(audio.indexOf(',')+1)),c=>c.charCodeAt(0));
+    const buffer=await mixer.decodeAudioData(samples.buffer);
+    if(current!==generation||!mixer||!bus)return;
+    source=mixer.createBufferSource();
+    source.buffer=buffer;
+    source.connect(bus);source.connect(mixer.destination);source.start();
+  }catch{Notify.create({type:'warning',message:'Could not decode the embedded audio.'});}
+}
 const supported =
   typeof MediaRecorder !== 'undefined' &&
   MediaRecorder.isTypeSupported('video/webm') &&
@@ -88,6 +106,7 @@ async function capture() {
     since = performance.now();
     draw();
     if (recording?.state === 'inactive') recording.start(1000);
+    if(mixer)void soundtrack();
   } catch {
     if (id === revision) fail();
   }
@@ -106,6 +125,15 @@ async function start() {
       if(disposed){stream.getTracks().forEach(t=>t.stop());return;}
     }
     stream ??=new MediaStream();
+    if(props.hasAudio){
+      mixer=new AudioContext();
+      await mixer.resume();
+      if(disposed){stream.getTracks().forEach(t=>t.stop());stop();return;}
+      bus=mixer.createMediaStreamDestination();
+      if(props.narrate){mic=stream;mixer.createMediaStreamSource(mic).connect(bus);}
+      stream=bus.stream;
+      emit('mixing',true);
+    }
     const video=canvas.captureStream(20);
     video.getVideoTracks().forEach(track=>stream!.addTrack(track));
     const parts: Blob[] = [];
@@ -136,6 +164,10 @@ function stop() {
   window.clearInterval(timer);
   if (recording && recording.state !== 'inactive') recording.stop();
   recording?.stream.getTracks().forEach((track) => track.stop());
+  generation++;
+  source?.stop();source=undefined;
+  mic?.getTracks().forEach(t=>t.stop());mic=undefined;
+  if(mixer){void mixer.close();mixer=undefined;bus=undefined;emit('mixing',false);}
   recording = frame = previous = undefined;
 }
 watch(

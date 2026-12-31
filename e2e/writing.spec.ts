@@ -622,3 +622,11 @@ test('import a local bibliography for offline citation formatting',async({page})
  await page.getByRole('option',{name:'Example'}).click();
  await expect(page.getByLabel('Bibliography entry')).toHaveValue(/Doe, J.*2024/);
 });
+
+test('page layout honours a running section header without custom typography',async({page})=>{
+ const section=encodeURIComponent(JSON.stringify({landscape:true,columns:1,header:'Results',footer:'Appendix'}));
+ await start(page,'# Intro\n\nBody\n\n<!-- section: '+section+' -->\n\n# Analysis\n\nDetails');
+ await expect(page.locator('.mm-page-head')).toHaveText('Results');
+ await expect(page.locator('.mm-page-foot')).toHaveText('Appendix');
+ await expect(page.locator('.mm-page-gap')).toHaveCount(1);
+});

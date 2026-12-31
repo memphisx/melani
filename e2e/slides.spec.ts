@@ -258,3 +258,24 @@ test('narrated slides request audio explicitly and stop the microphone after rec
   await button(page,'Save recording').click();
   await expect(page.locator('body')).toHaveAttribute('data-mic','ended');
 });
+
+test('embedded slide audio reaches WebM without microphone permission',async({page,browserName})=>{
+  test.skip(browserName!=='chromium');
+  const wav=Buffer.alloc(16044);
+  wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);
+  wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);
+  wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);
+  wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(16000,40);
+  await action(page,'New presentation');
+  await button(page,'Slide design').click();
+  await page.locator('input[type=file][accept*="audio/mpeg"]').setInputFiles({name:'silent.wav',mimeType:'audio/wav',buffer:wav});
+  await expect(button(page,'Remove audio')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await button(page,'Present').click();
+  await button(page,'Record slides').click();
+  await expect(page.locator('.record-stage')).toHaveAttribute('data-ready','true',{timeout:12000});
+  const download=page.waitForEvent('download');
+  await button(page,'Save recording').click();
+  const bytes=await readFile(await (await download).path());
+  expect(bytes.includes(Buffer.from('A_OPUS'))).toBe(true);
+});
