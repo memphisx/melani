@@ -26,6 +26,7 @@ export interface Settings {
   /** the document view: a sheet of paper, or the full window width (like Word's Web Layout) */
   pageLayout: 'page' | 'full';
   paperSize: PaperSize;
+  focusMinutes:number;focusWords:number;
   journalTemplate:string;
   journalFrequency:string;
   personas:{name:string;role:string}[];
@@ -77,6 +78,7 @@ const defaults = (): Settings => ({
   tabsAt: 'top',
   pageLayout: 'page',
   paperSize: 'A4',
+  focusMinutes:25,focusWords:250,
   journalTemplate:'# {{date}}\n\n',journalFrequency:'Off',
   personas:[],
   language: 'en',

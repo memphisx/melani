@@ -21,6 +21,7 @@
       <WorkspaceReplace v-else-if="tab === 'Replace'" v-model:working="working" v-model:batch="batch"
         :pages="pages" :busy="busy" :location="location" @open="open" @refresh="refresh" />
       <div v-else-if="tab === 'Templates'" class="col scroll q-pa-md">
+        <TemplateLibrary v-model="personal" />
         <div class="text-caption mm-text-2">Start a new Markdown draft or a quick note. Your current file stays open. Save a Markdown file as <code>name.template.md</code> to add your own.</div>
         <q-list separator>
           <q-item v-for="t in availableTemplates" :key="t.key" class="q-px-none">
@@ -244,7 +245,14 @@ watch([remind,reminderKey,day], async ([enabled,,today],_,onCleanup)=>{
   } catch {if(!stale)Notify.create({message:'Could not check task reminders.',type:'warning'});}
 },{immediate:true});
 const pages = shallowRef<Page[]>([]);
+import TemplateLibrary from '@/components/editor/TemplateLibrary.vue';
+const personal=ref(LocalStorage.getItem<{name:string;text:string}[]>('melani.personal.templates')??[]);
+watch(personal,(items)=>{
+  try{LocalStorage.set('melani.personal.templates',items);}
+  catch{Notify.create({type:'negative',message:'Device storage is full. Changes are only available until the workspace closes.'});}
+});
 const availableTemplates = computed(() => [
+  ...personal.value.map(t=>({...t,key:'personal:'+t.name,origin:'On this device'})),
   ...pages.value.filter(p => p.template).map(p => ({
     key: p.id, name: p.name.slice(0, -'.template.md'.length), text: p.content, origin: location(p),
   })),

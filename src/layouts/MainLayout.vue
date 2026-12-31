@@ -128,7 +128,23 @@ const isMac = navigator.userAgent.includes('Mac');
 // Nothing open: no files panel, no views — just the app.
 const hasContent = computed(() => !!ws.root || docs.docs.length > 0);
 // The window title names what is open: the project, else the file, else the app.
-const title = computed(() => ws.root?.split(/[\\/]/).pop() || docs.active?.name || 'Melani');
+import {session} from '@/services/writingSession';
+const remaining=ref('');
+watch([session,()=>ui.focusMode,()=>docs.activeId],([current,focus,id],_,cleanup)=>{
+  if(!current)return;
+  if(!focus||current.id!==id){session.value=undefined;return;}
+  function tick(){
+    const seconds=Math.max(0,Math.ceil((current!.until-Date.now())/1000));
+    const delta=words.value-current!.initial;
+    remaining.value=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' · '+delta+(current!.goal?' / '+current!.goal:'')+' words';
+    if(!seconds||(current!.goal&&delta>=current!.goal)){
+      $q.notify({message:'Session complete · '+delta+' words',timeout:6000});session.value=undefined;
+    }
+  }
+  const timer=window.setInterval(tick,1000);cleanup(()=>clearInterval(timer));
+  tick();
+});
+const title = computed(() => session.value?remaining.value:ws.root?.split(/[\\/]/).pop() || docs.active?.name || 'Melani');
 const drawerBreakpoint = 600;
 // On phones the drawer overlays both the editor and its bottom actions.
 watch([() => $q.screen.width <= drawerBreakpoint, () => docs.activeId, () => ws.root], ([overlay]) => {
@@ -196,6 +212,12 @@ const rawActions = computed<WinAction[]>(() => ui.focusMode ? [
   ...(aiOn.value ? [{ id: 'assistant', icon: 'auto_awesome', label: 'Assistant', active: ui.rightOpen, run: () => (ui.rightOpen = !ui.rightOpen) }] : []),
   ...(docs.active ? [{ id: 'save', icon: 'save', label: browserMode && !androidMode ? 'Save in browser' : 'Save', shortcut: '⌘S', run: () => docs.save() }] : []),
   ...(browserMode && docs.active ? [{ id: 'download', icon: 'download', label: 'Download Markdown', run: () => docs.active && download(docs.active.name, docs.active.content) }] : []),
+  ...(androidMode&&docs.docs.length>1?[-1,1].map(delta=>({
+    id:delta===1?'next-document':'previous-document',icon:delta===1?'navigate_next':'navigate_before',
+    label:delta===1?'Next document':'Previous document',
+    run:()=>{const all=docs.docs;docs.activeId=all[(all.findIndex(d=>d.id===docs.activeId)+delta+all.length)%all.length]!.id;}
+  })):[]),
+  ...(androidMode&&docs.active?[{id:'hide-keyboard',icon:'keyboard_hide',label:'Hide keyboard',run:()=>{if(document.activeElement instanceof HTMLElement)document.activeElement.blur();}}]:[]),
   { id: 'new', icon: 'add', label: 'New file', ...(browserMode ? {} : { shortcut: '⌘N' }), run: () => docs.newUntitled() },
   { id: 'open', icon: 'description', label: browserMode ? 'Import file…' : 'Open file…', shortcut: '⌘O', run: openFile },
   ...(browserMode ? [] : [{ id: 'office', icon: 'file_open', label: 'Import Office file…', run: pickOffice }]),

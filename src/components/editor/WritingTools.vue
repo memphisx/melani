@@ -38,6 +38,13 @@
           <q-btn flat no-caps class="mm-accent-text" icon="center_focus_strong" label="Focus mode"
             @click="startFocus" />
         </div>
+        <q-expansion-item dense label="Writing session" header-class="q-px-none">
+          <div class="row q-gutter-sm">
+            <q-input class="col" dense type="number" min="1" max="240" v-model.number="s.focusMinutes" label="Minutes" />
+            <q-input class="col" dense type="number" min="0" max="50000" v-model.number="s.focusWords" label="New words" />
+          </div>
+          <q-btn dense flat no-caps label="Start writing session" :disable="!docs.active || !(s.focusMinutes>=1&&s.focusMinutes<=240&&s.focusWords>=0&&s.focusWords<=50000)" @click="timed=true;startFocus()" />
+        </q-expansion-item>
         <q-separator />
         <DocumentOutline v-if="!s.outlinePinned || $q.screen.width < 900" @jump="queueJump" />
         <q-toggle v-else v-model="s.outlinePinned" label="Pinned outline" />
@@ -77,6 +84,8 @@ watch(() => expanded.value && ui.writingOpen && docs.active?.path, async (path, 
   if (current) activity.value = result;
 });
 // Wait for Quasar to restore focus before moving the caret.
+import {session} from '@/services/writingSession';
+let timed=false;
 let focusing = false;
 function startFocus() {
   focusing = true;
@@ -89,6 +98,10 @@ function queueJump(offset: number, index: number) {
 function finishJump() {
   if (focusing) {
     focusing = false;
+    if(timed&&docs.active){
+      session.value={until:Date.now()+s.focusMinutes*60000,initial:writingStats(docs.active.content).words,goal:s.focusWords,id:docs.active.id};
+    }
+    timed=false;
     ui.focusMode = true;
     ui.activeEditor?.focus();
   }
