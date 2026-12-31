@@ -47,6 +47,10 @@ writeFileSync('dist/spa/source.zip', zipSync(files));
 
 // Keep install metadata in the production browser distribution only.
 const site = 'dist/spa/';
+const {build}=await import('vite');
+await build({configFile:false,publicDir:false,logLevel:'error',build:{outDir:site,emptyOutDir:false,
+  lib:{entry:'src/oneDriveRedirect.ts',formats:['es'],fileName:()=> 'onedrive.js'}}});
+writeFileSync(site+'onedrive.html','<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>Melani</title><body><script type="module" src="./onedrive.js"></script>');
 copyFileSync('scripts/melani-192.png', site + 'melani-192.png');
 copyFileSync('src-electron/electron-assets/icons/melani.png', site + 'melani-512.png');
 writeFileSync(site + 'manifest.webmanifest', JSON.stringify({

@@ -22,6 +22,7 @@
     "test:visual": "node scripts/screenshots.mjs --check"
   },
   "dependencies": {
+    "@azure/msal-browser": "5.32.0",
     "@citation-js/core": "0.9.2",
     "@citation-js/plugin-bibtex": "0.9.2",
     "@citation-js/plugin-csl": "0.9.2",

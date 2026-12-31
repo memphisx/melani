@@ -60,3 +60,9 @@ Use **Slide design → Master design** to choose text, background and accent col
 Use **Chart editor** to insert or change up to eight bars or flow steps. For bars enter one label and nonnegative number per line, for example `January: 42`. Melani stores the rows in a Markdown fence. PowerPoint receives a picture with the data for Melani to reimport.
 
 Choose **Fade** or **Rise** for live transitions. **Object animation** brings in slide elements in sequence. These playback settings apply to the show. In Present mode, browsers with WebM recording support offer **Record slides**. Advance the slides, then choose **Save recording**. Recording captures the slide stage at 1280 × 720 and omits desktop windows and speaker notes. For narration, enable **Include microphone when recording** in Slide design, choose **Record with microphone** and grant audio access. Otherwise recordings are silent. Record short sessions since the video stays in memory until download. Transitions and object animations apply during playback in Melani and recording. They are not embedded in PPTX.
+
+## Import from OneDrive
+
+Use the built web app on HTTPS or localhost. For a deployment you operate, register a single-page application in Microsoft Entra with the redirect URL displayed in **F1 → Import from OneDrive**. The URL ends in `/onedrive.html`. Allow the intended Microsoft account types and delegated Microsoft Graph **Files.Read**. Use the public application ID. There is no client secret in Melani.
+
+Paste the application ID, select **Sign in to Microsoft**, review consent and browse your drive. Choose a Markdown, text, DOCX, ODT or PPTX file up to 32 MiB. Office files open in the existing conversion preview. Edits stay in local copies. Closing the panel drops the in-memory connection, but your Microsoft browser sign-in may persist. This feature requires network access. Desktop and Android users can import files from their operating system's OneDrive folder or picker.

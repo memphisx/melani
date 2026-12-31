@@ -190,8 +190,7 @@ records verified conversions and remaining native application checks.
 
 ## Deferred decisions
 
-Direct Microsoft 365 and OneDrive access is an optional future integration.
-Local files already available through the operating system come first.
+The built browser version supports optional read-only OneDrive imports with a deployment-specific Microsoft app registration. Remote write-back and managed synchronisation are outside the local workflow.
 Managed sync, accounts, hosted storage and collaboration remain separate
 commercial product decisions. The same applies to team administration,
 managed AI, hosted backups, publishing and enterprise integrations. Review
