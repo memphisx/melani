@@ -45,6 +45,7 @@
       <router-view />
     </q-page-container>
 
+    <Worksheet v-model="sheetOpen" />
     <PrivateWorkspace v-model="privateOpen" />
     <Extensions v-model="extensionsOpen" v-model:packs="packs" @removed="clearBindings" />
     <Commands ref="commands" v-model="palette" v-model:custom="custom" :actions="commandsList" :defaults="defaults" :mac="isMac" />
@@ -226,6 +227,8 @@ const defaults: Record<string,string> = { save: '⌘S', open: '⌘O', export: '�
 if (!browserMode) Object.assign(defaults, { folder: '⇧⌘O', new: '⌘N', close: '⌘W', quick: '⌘P' });
 const actions = computed(() => configuredActions.value.map(a => ({ ...a, label: tr(a.label) })));
 const configuredActions = computed(() => rawActions.value.map(a => custom.value[a.id] ? { ...a, shortcut: custom.value[a.id]! } : a));
+import Worksheet from '@/components/editor/Worksheet.vue';
+const sheetOpen=ref(false);
 import PrivateWorkspace from "@/components/editor/PrivateWorkspace.vue";
 const privateOpen = ref(false);
 const extensionsOpen = ref(false);
@@ -251,6 +254,7 @@ async function runExtension(command:DraftCommand) {
 const commandsList = computed(() => commandItems.value.map(a => ({ ...a, label: tr(a.label) })));
 const commandItems = computed<WinAction[]>(() => [
   ...actions.value,
+  { id:'worksheet',label:'Worksheet',icon:'table_chart',run:()=>sheetOpen.value=true },
   { id:"private-workspace", label:"Encrypted workspace", icon:"lock", run:() => privateOpen.value = true },
   { id:'extensions', label:'Manage extensions', icon:'extension', run:() => extensionsOpen.value = true },
   ...packs.value.filter(p => p.enabled).flatMap(({pack}) => pack.commands.map(command => ({

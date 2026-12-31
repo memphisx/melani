@@ -303,3 +303,14 @@ test('Greek interface persists without translating document content', async ({pa
   await page.keyboard.type('Appearance');
   await expect(editor).toContainText('Appearance');
 });
+
+test('worksheet calculates and previews merged letters without editing the source',async({page})=>{
+  await start(page,'Hello {{Name}}, total {{Total}}');
+  await command(page,'Worksheet');
+  await page.locator('input[type=file][accept=".csv,.json"]').setInputFiles({name:'data.csv',mimeType:'text/csv',buffer:Buffer.from('Name,Price,Total\nDana,12,=B2*2')});
+  await expect(page.getByLabel('C2',{exact:true})).toHaveValue('24');
+  await button(page,'Mail merge').click();
+  await expect(page.getByText('Hello Dana, total 24',{exact:true})).toBeVisible();
+  await button(page,'New merged draft').click();
+  await expect(page.locator('.ProseMirror:visible')).toHaveText('Hello Dana, total 24');
+});

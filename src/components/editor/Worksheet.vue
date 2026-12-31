@@ -1,0 +1,90 @@
+<template>
+  <EditorPopup v-model="open" target=".mm-winbar__actions" :label="$t('Worksheet')" maximized>
+    <q-card class="column no-wrap" :style="$q.screen.lt.sm?{}:{width:'720px',maxWidth:'92vw',maxHeight:'82vh'}">
+      <q-toolbar>
+        <q-toolbar-title>{{ $t('Worksheet') }}</q-toolbar-title>
+        <q-btn flat round dense icon="close" :aria-label="$t('Close')" v-close-popup />
+      </q-toolbar>
+      <div class="q-px-md scroll">
+        <div class="row items-center q-gutter-xs">
+          <q-file dense class="col" :model-value="null" accept=".csv,.json" label="Open CSV or sheet" @update:model-value="load" />
+          <q-btn dense flat no-caps label="Read first table" :disable="!docs.active" @click="run(()=>reset(fromTable(docs.active!.content)))" />
+          <q-btn dense flat icon="save" label="Save sheet" no-caps @click="download('sheet.json',JSON.stringify({format:'melani-sheet-1',...data}))" />
+        </div>
+        <div class="text-caption q-mt-sm">Use =B2*C2 or =SUM(B2:B5). Save a sheet to retain formulas and layout. Opening another sheet replaces this one.</div>
+        <div class="row items-center q-gutter-xs">
+          <q-input dense class="col" :prefix="address" label="Cell value or formula" v-model="data.rows[r]![c]" maxlength="16000" />
+          <q-btn dense flat round icon="add" aria-label="Add row" :disable="data.rows.length>=1000" @click="data.rows.push(data.widths.map(()=>''))"><q-tooltip>Add row</q-tooltip></q-btn>
+          <q-btn dense flat round icon="view_column" aria-label="Add column" :disable="data.widths.length>=26" @click="addColumn"><q-tooltip>Add column</q-tooltip></q-btn>
+          <q-btn flat dense no-caps label="Merge right" :disable="!mergeable" @click="data.spans[address]=span+1" />
+          <q-btn flat dense no-caps label="Split" :disable="span===1" @click="delete data.spans[address]" />
+        </div>
+        <div class="row items-center q-gutter-md"><span class="text-caption">Column {{column(c)}} · {{data.widths[c]}} px</span>
+          <q-slider class="col" dense v-model="data.widths[c]" aria-label="Column width" :min="72" :max="480" />
+        </div>
+        <div class="scroll q-mb-sm" style="max-height:35vh">
+          <table class="worksheet" :style="{width:40+data.widths.reduce((a,b)=>a+b,0)+'px'}">
+            <colgroup><col style="width:40px"/><col v-for="(w,i) in data.widths" :key="i" :style="{width:w+'px'}"/></colgroup>
+            <thead><tr><th/><th v-for="(_,i) in data.widths" :key="i">{{column(i)}}</th></tr></thead>
+            <tbody><tr v-for="(row,i) in values" :key="i">
+              <th>{{i+1}}</th>
+              <td v-for="j in columns(data,i)" :key="j" :colspan="data.spans[cell(i,j)]??1" :class="{'text-primary':i===r&&j===c}">
+                <input :aria-label="cell(i,j)" :value="i===r&&j===c?data.rows[i]![j]:row[j]" maxlength="16000"
+                  @focus="r=i;c=j" @input="data.rows[i]![j]=($event.target as HTMLInputElement).value" />
+              </td>
+            </tr></tbody>
+          </table>
+        </div>
+        <div v-if="error" role="alert" class="text-negative">{{error}}</div>
+        <div class="row q-gutter-xs q-pb-md">
+          <q-btn dense flat no-caps label="CSV values" @click="download('sheet.csv',csv(values))" />
+          <q-btn dense flat no-caps label="HTML table" @click="download('table.html',htmlTable(data,values))" />
+          <q-btn dense flat no-caps label="New Markdown table" @click="draft(table(values))" />
+          <q-btn dense flat no-caps label="Mail merge" :disable="!docs.active" @click="preview" />
+        </div>
+        <div v-if="letters.length" class="q-pb-md">
+          <div class="text-caption">{{letters.length}} letters · preview of first record</div>
+          <div style="white-space:pre-wrap;overflow-wrap:anywhere">{{letters[0]?.slice(0,3000)}}</div>
+          <q-btn flat dense no-caps label="New merged draft" @click="draft(letters.join('\n\n&lt;!-- pagebreak --&gt;\n\n'))" />
+          <q-btn flat dense no-caps label="Download letters" @click="saveLetters" />
+        </div>
+      </div>
+    </q-card>
+  </EditorPopup>
+</template>
+<script setup lang="ts">
+import {computed,ref,watch} from 'vue';
+import EditorPopup from './EditorPopup.vue';
+import {useDocumentsStore} from '@/stores/documents';
+import {download} from '@/services/browser';
+import {sheet,cell,column,columns,fromTable,calculate,table,importSheet,csv,htmlTable,mergeLetters,type Sheet} from '@/services/sheet';
+import {zipSync,strToU8} from 'fflate';
+const open=defineModel<boolean>({required:true}),docs=useDocumentsStore();
+const data=ref(sheet([['','',''],['','',''],['','','']]));
+const error=ref(''),r=ref(0),c=ref(0),letters=ref<string[]>([]);
+const address=computed(()=>cell(r.value,c.value));
+const span=computed(()=>data.value.spans[address.value]??1);
+const mergeable=computed(()=>data.value.rows[r.value]?.[c.value+span.value]===''&&!data.value.spans[cell(r.value,c.value+span.value)]);
+const values=computed(()=>calculate(data.value.rows));
+watch([data,()=>docs.active?.content,open],()=>{letters.value=[];error.value='';},{deep:true});
+function run(fn:()=>void){error.value='';try{fn();}catch(e){error.value=String(e);}}
+function reset(s:Sheet){r.value=c.value=0;data.value=s;}
+async function load(file:File|null){
+  if(!file)return;
+  if(file.size>4000000){error.value='Use a file under 4 MB.';return;}
+  try{reset(importSheet(await file.text(),/\.json$/i.test(file.name)));}catch(e){error.value=String(e);}
+}
+function addColumn(){data.value.widths.push(132);data.value.rows.forEach(row=>row.push(''));}
+function draft(content:string){docs.newUntitled();docs.update(docs.activeId!,content);open.value=false;}
+function preview(){run(()=>{letters.value=mergeLetters(docs.active!.content,values.value);});}
+function saveLetters(){
+  const files=Object.fromEntries(letters.value.map((text,i)=>['letter-'+(i+1)+'.md',strToU8(text)]));
+  download('letters.zip',zipSync(files));
+}
+</script>
+<style scoped>
+.worksheet{table-layout:fixed;border-collapse:collapse}
+.worksheet td,.worksheet th{border:1px solid var(--hd-c-divider);padding:4px}
+.worksheet td:focus-within{outline:2px solid var(--q-primary);outline-offset:-2px}
+.worksheet input{width:100%;border:0;background:transparent;color:inherit;outline:none;font:inherit}
+</style>
