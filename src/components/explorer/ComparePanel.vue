@@ -7,6 +7,22 @@
       <q-btn flat dense no-caps label="Branch" :disable="!name.trim() || busy" @click="snapshot(true)" />
       <q-btn v-if="gitPath" dense flat no-caps label="Git history" @click="history" />
     </div>
+    <q-expansion-item v-if="gitPath" label="Local Git" dense @before-show="loadBranches">
+      <div class="text-caption">{{ branches.find(item=>item.current)?.name || 'Detached or empty repository' }} · Local operations only</div>
+      <div class="row items-center q-gutter-xs">
+        <q-input class="col" dense label="New Git branch" v-model="branchName" />
+        <q-btn dense flat no-caps label="Create branch" :disable="busy||!branchName.trim()" @click="change('create',branchName)" />
+      </div>
+      <div class="row items-center q-gutter-xs">
+        <q-select class="col" dense label="Local branch" v-model="destination" :options="branches.filter(b=>!b.current).map(b=>b.name)" />
+        <q-btn dense flat no-caps label="Switch branch" :disable="busy||!destination" @click="change('switch',destination)" />
+      </div>
+      <div class="row items-center q-gutter-xs">
+        <q-input class="col" dense label="Git commit message" v-model="message" />
+        <q-btn dense flat no-caps label="Commit saved file" :disable="busy||!message.trim()" @click="change('commit',message)" />
+      </div>
+      <div role="status" class="text-caption">{{gitStatus}}</div>
+    </q-expansion-item>
     <q-select v-if="commits.length" dense label="Compare Git revision" :options="commits"
       :model-value="null" :option-label="c => c && c.commit.slice(0,8)+' '+c.subject" @update:model-value="revision" />
     <q-select dense v-model="right" :options="choices" option-label="name" label="Right document or version" />
@@ -57,6 +73,29 @@ const left = shallowRef(props.pages.find(p => p.id === docs.activeId) ?? props.p
 const right = shallowRef<Choice>(), base = shallowRef<Choice>();
 const review = shallowRef<Review>();
 const name = ref(''), draft = ref(''), busy = ref(false), error = ref('');
+const branches=ref<{name:string;current:boolean}[]>([]);
+const destination=ref(''),branchName=ref(''),message=ref(''),gitStatus=ref('');
+async function loadBranches(){
+  const path=gitPath.value;
+  try{const list=await host.call('git:branches',{path});if(path===gitPath.value)branches.value=list;}
+  catch(e){error.value=String(e);}
+}
+async function change(action:'create'|'switch'|'commit',value:string){
+  const path=gitPath.value;
+  if(docs.docs.some(d=>d.content!==d.savedContent&&(action==='switch'||d.path===path))){
+    error.value='Save pending changes first.';return;
+  }
+  busy.value=true;gitStatus.value=error.value='';
+  try{
+    await host.call('git:change',{path,action,value});
+    if(path!==gitPath.value)return;
+    destination.value=branchName.value=message.value='';
+    gitStatus.value='Local Git operation complete.';
+    await loadBranches();
+    if(action==='switch')emit('close');
+    else if(action==='commit')await history();
+  }catch(e){error.value=String(e);}finally{busy.value=false;}
+}
 const commits = ref<GitRevision[]>([]), git = ref<Choice[]>([]);
 const label = (p: Page) => p && p.name + ' · ' + p.id;
 const gitPath = computed(() => !browserMode && left.value && !left.value.note && !left.value.id.startsWith('untitled:') ? left.value.id : '');
@@ -75,6 +114,7 @@ watch(right, value => {
   base.value = value?.origin != null ? { name:'Branch point', content:value.origin } : undefined;
 });
 watch(left, async page => {
+  branches.value=[];destination.value=branchName.value=message.value=gitStatus.value='';
   review.value = right.value = base.value = undefined;
   git.value = []; commits.value = []; error.value = ''; name.value = '';
   if (!page) return;

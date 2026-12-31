@@ -27,3 +27,23 @@ it('reads literal nested filenames and committed blobs without changing pending 
     await expect(gitRevision({ path, commit: 'HEAD' })).rejects.toThrow('Invalid');
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+import {gitChange,localBranches} from '../src-electron/services/gitHistory';
+it('commits only the tracked file, preserves other staged changes and switches clean branches',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'melani-branches-'));
+ try{
+   const git=(...args:string[])=>execFileSync('git',args,{cwd:dir}).toString();
+   git('init','-q');git('config','user.name','Test');git('config','user.email','test@example.org');git('config','commit.gpgSign','false');
+   const path=join(dir,'a.md'),other=join(dir,'b.md');
+   await writeFile(path,'one');await writeFile(other,'two');git('add','.');git('commit','-qm','start');
+   await gitChange({path,action:'create',value:'draft'});
+   await writeFile(other,'staged');git('add','b.md');await writeFile(path,'three');
+   await gitChange({path,action:'commit',value:'first only'});
+   expect(git('diff','--cached','--name-only').trim()).toBe('b.md');
+   await expect(gitChange({path,action:'switch',value:'draft'})).rejects.toThrow('pending');
+   git('commit','-qm','second');
+   await gitChange({path,action:'switch',value:'draft'});
+   expect((await localBranches({path})).find(b=>b.current)?.name).toBe('draft');
+   expect(await readFile(path,'utf8')).toBe('one');
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

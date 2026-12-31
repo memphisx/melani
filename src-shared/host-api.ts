@@ -77,6 +77,8 @@ export interface GitRevision { commit: string; ts: number; subject: string }
 
 /** Channel map: request → response. Single source of truth for both sides. */
 export interface HostChannels {
+  'git:branches': [{path:string},{name:string;current:boolean}[]];
+  'git:change': [{path:string;action:'create'|'switch'|'commit';value:string},void];
   'git:history': [{ path: string }, GitRevision[]];
   'git:revision': [{ path: string; commit: string }, string];
   'backup:entries': [{root:string},string[]];

@@ -1,6 +1,6 @@
 import { desktopUpdates } from './services/updates';
 import {copyProject,backupEntries} from './services/projectCopies';
-import { gitHistory, gitRevision } from './services/gitHistory';
+import { gitHistory, gitRevision, localBranches, gitChange } from './services/gitHistory';
 import { renameFiles } from './services/rename';
 import { shell, app, BrowserWindow, dialog, ipcMain, net, protocol } from 'electron';
 import path from 'node:path';
@@ -46,6 +46,17 @@ const mcpSvc = createMcpService((c) => emit('mcp:call', c));
 
 type Handler<C extends Channel> = (req: Req<C>) => Res<C> | Promise<Res<C>>;
 const handlers: { [C in Channel]?: Handler<C> } = {
+  'git:branches': localBranches,
+  'git:change': async request=>{
+    const {action,value,path}=request;
+    const choice=await dialog.showMessageBox({
+      type:'question',title:'Local Git',message:action==='commit'?'Commit the saved file?':action==='switch'?'Switch the whole repository to this branch?':'Create a local branch?',
+      detail:path+'\n'+value+'\nOnly continue for a trusted repository. Git may run configured hooks and filters.',
+      buttons:['Cancel','Continue'],defaultId:0,cancelId:0
+    });
+    if(choice.response!==1)throw Error('Git operation cancelled.');
+    await gitChange(request);
+  },
   'git:history': gitHistory,
   'git:revision': gitRevision,
   'backup:entries': backupEntries,
