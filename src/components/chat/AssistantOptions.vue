@@ -46,10 +46,11 @@
       <q-linear-progress v-if="maximum" :value="Math.min(1,estimate/maximum)" :aria-label="$t('Estimated context usage')" />
       <LocalModels :profile="chat.current" />
       <q-expansion-item v-if="ws.root" dense :label="$t('Project consistency')">
+        <div class="text-caption">{{ $t('Leave blank to compare sentence length and repeated words.') }}</div>
         <q-input dense maxlength="500" v-model="terms" :label="$t('Terms to compare, separated by commas')" placeholder="e-mail, email, Email" />
-        <q-btn flat dense no-caps :label="$t('Compare usage')" @click="checkTerms" :disable="!terms.trim()||!!request" />
+        <q-btn flat dense no-caps :label="$t('Compare usage')" @click="checkTerms" :disable="!!request" />
         <q-item v-for="entry in uses" :key="entry.path" dense clickable @click="docs.open(entry.path)">
-          <q-item-section>{{entry.path.slice(scope.length+1)}}<q-item-label caption>{{entry.summary}}</q-item-label></q-item-section>
+          <q-item-section>{{entry.path.slice(scope.length+1)}}<q-item-label caption>{{entry.summary}}<template v-if="entry.average!==undefined">{{entry.average}} {{ $t('words per sentence') }} {{entry.repeats}}</template></q-item-label></q-item-section>
         </q-item>
       </q-expansion-item>
       <q-toggle
@@ -133,11 +134,12 @@ const info = ref(''),
   query = ref(''),
   saving = ref(false);
 import LocalModels from './LocalModels.vue';
+import {writingStats} from '@/services/writing';
 import {variants} from '@/services/agents/research';
 import {host} from '@/boot/host';
 import {projectSearch,forgetProject} from '@/services/agents/projectSearch';
 const persona=ref(''),terms=ref(''),background=ref(false),selected=ref<number[]>([]);
-const uses=ref<{path:string;summary:string}[]>([]);
+const uses=ref<{path:string;summary:string;average?:number;repeats?:string}[]>([]);
 const maximum=computed(()=>Number(info.value.match(/(\d+) tokens maximum/)?.[1]??0));
 function savePersona(){
   const role=settings.s.roles[chat.current!.id],name=persona.value.trim();
@@ -149,7 +151,7 @@ const project=ref(false),progress=ref('');
 watch([scope,()=>chat.agentId],()=>{project.value=false;terms.value='';uses.value=[];});
 watch(project,()=>background.value=false);
 watch(terms,()=>uses.value=[]);
-watch([background,scope,model,()=>ws.treeRev,()=>ws.contentRev,()=>docs.docs.map(d=>d.content),()=>settings.s.indexExclusions],(_,__,cleanup)=>{
+watch([background,scope,model,()=>ws.treeRev,()=>ws.contentRev,()=>background.value&&docs.docs.map(d=>d.content),()=>settings.s.indexExclusions],(_,__,cleanup)=>{
   if(!background.value||!ws.root||!model.value.trim())return;
   const c=new AbortController(),root=ws.root;
   const timer=window.setTimeout(async()=>{
@@ -170,6 +172,11 @@ async function checkTerms(){
       if(c.signal.aborted||input!==terms.value)return;
       const text=await readProject(path);
       if(c.signal.aborted||input!==terms.value)return;
+      if(!input.trim()){
+        const {average,frequent}=writingStats(text).insights();
+        uses.value.push({path,summary:'',average,repeats:frequent.map(([word,n])=>' · '+word+' × '+n).join('')});
+        continue;
+      }
       const found=variants(text,input);
       if(found.length)uses.value.push({path,summary:found.map(t=>t.term+' × '+t.count).join(' · ')});
     }

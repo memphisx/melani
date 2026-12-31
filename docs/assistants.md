@@ -35,3 +35,11 @@ Turn on **Preview assistant edits** before sending a request to queue proposed M
 On desktop, open a project, select **Search entire project** and run a semantic search. This sends the query and eligible Markdown passages, including unsaved changes in open files, to Ollama on `127.0.0.1:11434`. Project index exclusions apply. Melani caches file paths, content digests and vectors in local browser storage by project and model. Subsequent searches reuse unchanged entries. Treat this index as sensitive and choose **Clear project index** to remove it.
 
 Review the ranked excerpts and insert the ones you want into the composer. Sending the message shares those excerpts with the selected assistant.
+
+## Project review and local models
+
+In **Project consistency**, enter comma-separated variants such as `email, e-mail, Email` to compare exact usage. Leave the field blank to compare sentence lengths and repeated words. This check runs locally. Select a result to open its source.
+
+Background refresh is optional. When enabled, it updates changed project embeddings after edits while the assistant panel is active. Check selected sources and the destination assistant before asking a question with citations. Save a role as a persona to reuse it. Turn on **Preview assistant edits** to review proposed edits individually across documents.
+
+With a local Ollama profile, inspect installed models and confirm downloads or removals. Downloads can require network access and substantial disk space. Stopping the wait may leave work running on the Ollama server. Save any conversation you need before switching models.

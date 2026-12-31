@@ -34,9 +34,9 @@ Under **Settings → Setup & reset → Local backups and preferences**, choose h
 
 Extract the ZIP to a new directory. Open or import individual Markdown files under `drafts/`. Browser and Android copies also include `library.json` when library data exists. Use **Restore backup** on that JSON file. The desktop profile ZIP captures open drafts only.
 
-On desktop, open a project and select **Choose project backup folder**. Pick a destination outside the project. **Back up now** and the schedule also create separate dated directories there while this project is open. These unencrypted copies include regular files in hidden directories, including Git history and any secrets stored in the project. Index exclusions do not apply. Symbolic links and special files are skipped. Manage external copies yourself. The seven-copy limit applies only to profile ZIPs.
+On desktop, open a project and select **Choose project backup folder**. Pick a destination outside the project. **Back up now** and the schedule also create separate dated directories there while this project is open. These unencrypted copies include regular files in hidden directories, including Git history and any secrets stored in the project. Index exclusions do not apply. Symbolic links and special files are skipped. By default external copies stay until you remove them. **External retention for this project** can keep the latest 3, 7 or 30 copies. After a successful backup, older marked copies for that project move to the trash. Legacy unmarked folders stay in place. On supported filesystems Melani can clone unchanged files from the preceding copy. Each directory remains independently readable.
 
-Choose **Restore project copy**, select the dated folder containing `melani-backup.txt`, then choose a destination. Melani restores the saved files under a new directory. Review unsaved work separately in `drafts.zip` if present. App history stored outside the project stays in the original profile.
+Choose **Restore project copy**, select the dated folder containing `melani-backup.txt`, then choose a destination. Select all items or individual top-level files and folders. Melani restores the selected files under a new directory. Review unsaved work separately in `drafts.zip` if present. App history stored outside the project stays in the original profile.
 
 The same settings page exports and imports a JSON file containing writing, appearance and document style preferences. Inspect settings after importing. Project permissions, credentials, assistant roles, shortcut bindings, canvases and backup schedules are excluded.
 
@@ -46,7 +46,7 @@ The same settings page exports and imports a JSON file containing writing, appea
 2. Enter and confirm a password of at least 12 characters. Choose **Save encrypted copy** and keep the downloaded `.melani` file. Each save produces a new download. Keep earlier versions until the new one has reopened successfully.
 3. Choose **Lock workspace** and confirm discarding any unsaved edits if prompted. To reopen, enter your password and choose **Unlock file**.
 
-Use **Rich editing** to switch from Markdown to formatted text. The private editor is separate from the assistant and ordinary recovery drafts.
+Use **Rich editing** to switch from Markdown to formatted text. Search across documents in the unlocked workspace and open a result to edit it. Save the encrypted file again after replacements. The private editor is separate from the assistant and ordinary recovery drafts.
 
 Choose **Enable encrypted history** for local autosave and locking after five minutes of inactivity. Melani keeps up to 20 encrypted revisions per history in this profile. Choose **Local encrypted revision**, enter the password and select **Unlock revision** to recover one. **Delete local history** removes the local revisions for that history. Export a separate copy first. Without history, only manually exported files survive closing the workspace. There is no password reset.
 

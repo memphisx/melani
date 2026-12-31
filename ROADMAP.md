@@ -182,6 +182,10 @@ Profiles support assistant roles and project instructions. Optional edit preview
 
 Saved collections offer tables, dashboards and canvases. The planner handles recurring tasks and reminders. The writing tools combine templates, insertable blocks, focus and typewriter modes, local grammar suggestions and export styles. Presentations have reusable colour and layout designs, a chart editor and live WebM recording where supported. See the [workflow guide](docs/guide.md).
 
+## Additional local workflows
+
+The [guide](docs/guide.md#worksheets-and-letters) covers worksheets, mail merge, section layouts, numbering, indexes, project kits and local Git operations. The [assistant guide](docs/assistants.md) covers project sources, model management and review. External copy retention is opt-in per project. The interface includes Greek and German translations.
+
 ## v1.0 · Release readiness
 
 Verify packaged applications across supported platforms, including accessibility,

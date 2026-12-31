@@ -78,11 +78,13 @@ Press **F1 → PDF and scan reader**. Choose a PDF, PNG, JPEG or WebP up to 32 M
 
 Enter a page number and press Enter to jump. With the preview focused, use Page Up and Page Down to move between pages or Home and End to reach the first and last pages. Choose **Open text as new draft** for one page. For several pages, check **Include page in draft** on each one, then **Open selected pages**. Melani keeps your corrections when switching pages and combines selected text in page order with page breaks. Open a draft before closing the reader or changing files to keep your edits.
 
-**Page note** saves automatically on this device. Reopening the same bytes under a new filename retrieves the notes. Editing the PDF creates a different identity. Clear a note by deleting its text. **All notes as Markdown** creates a draft ordered by page. Save this draft for backup. Bookmark pages or select extracted text to comment on an excerpt. Detailed library backups include these annotations. Melani leaves the source file unchanged.
+**Page note** saves automatically on this device. Reopening the same bytes under a new filename retrieves the notes. Editing the PDF creates a different identity. Clear a note by deleting its text. **All notes as Markdown** creates a draft ordered by page. Save this draft for backup. Bookmark pages or select extracted text to comment on an excerpt. Detailed library backups include these annotations. Choose **Annotated PDF** to download a copy with page comments. Melani leaves the source file unchanged.
 
 The browser offline cache includes the reader, OCR engine and English and Greek data. Enable offline use while connected before taking the app offline.
 
 ## Import Office files
+
+The built browser edition also supports [read-only OneDrive imports](docs/guide.md#import-from-onedrive) with your own Microsoft application registration.
 
 On desktop choose **Import Office file**. In the browser or Android app use
 **Import file**. You can also drop a DOCX, ODT or PPTX onto the editor. Files in a
@@ -268,7 +270,7 @@ intact and do not prevent other tools from accessing files.
 
 ## Presentations
 
-Use **Slide design** to save custom colours and layouts, apply a master to the deck, edit charts and set transitions. Supported browsers can record a WebM with optional microphone narration in Present mode. See [Present and record](docs/guide.md#present-and-record).
+Use **Slide design** to save custom colours and layouts, apply a master to the deck, edit charts and set transitions. Embed local audio per slide. Supported browsers can record a WebM with embedded audio and optional microphone narration in Present mode. See [Present and record](docs/guide.md#present-and-record).
 
 Choose **New presentation** with no document open, or **Presentation** to
 preview the current Markdown file as a 16:9 deck. Use **Add slide** and
@@ -429,7 +431,7 @@ body row and last column are protected. Use the editor's Undo to revert
 an edit. Alignment carries through to HTML, PDF, DOCX and ODT exports.
 
 Markdown pipe tables do not encode fixed column widths or merged cells.
-Melani keeps tables portable and lets the renderer size columns.
+Use **F1 → Worksheet** for formulas, CSV mail merge, column widths and horizontal merges. Save worksheet JSON to resume editing. [Worksheet and publishing examples](docs/guide.md#worksheets-and-letters) cover the export options.
 
 ## Writing tools
 
@@ -477,7 +479,7 @@ restoring. The previous draft stays in local history. Save to write the restored
 
 On desktop, **Load Git history** adds up to 100 commits for the current file
 path on the checked-out branch. Git must be available on the application PATH.
-This is optional and read-only. Compare commits, local versions and the draft
+History browsing is read-only. **Workspace → Compare → Local Git** also offers confirmed branch changes and single-file commits for a tracked document. Compare commits, local versions and the draft
 or choose **Open as draft** for an independent unsaved copy. Earlier filenames,
 binary revisions and blobs over 4 MiB are outside this view. Local recovery
 continues to work without Git.
@@ -616,7 +618,7 @@ Workspace → Compare shows two Markdown texts and their differences. Create nam
 
 ## Interface language
 
-Choose English or Ελληνικά during setup or in **Settings → Appearance**. Greek covers setup, navigation, command search and common controls. Some tools and messages still use English. This preference is independent of spelling and OCR language.
+Choose English, Ελληνικά or Deutsch during setup or in **Settings → Appearance**. Greek covers setup, navigation, command search and common controls. Some tools and messages still use English. This preference is independent of spelling and OCR language.
 
 ## Project search by meaning
 

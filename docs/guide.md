@@ -59,10 +59,30 @@ Use **Slide design → Master design** to choose text, background and accent col
 
 Use **Chart editor** to insert or change up to eight bars or flow steps. For bars enter one label and nonnegative number per line, for example `January: 42`. Melani stores the rows in a Markdown fence. PowerPoint receives a picture with the data for Melani to reimport.
 
-Choose **Fade** or **Rise** for live transitions. **Object animation** brings in slide elements in sequence. These playback settings apply to the show. In Present mode, browsers with WebM recording support offer **Record slides**. Advance the slides, then choose **Save recording**. Recording captures the slide stage at 1280 × 720 and omits desktop windows and speaker notes. For narration, enable **Include microphone when recording** in Slide design, choose **Record with microphone** and grant audio access. Otherwise recordings are silent. Record short sessions since the video stays in memory until download. Transitions and object animations apply during playback in Melani and recording. They are not embedded in PPTX.
+Choose **Fade** or **Rise** for live transitions. **Object animation** brings in slide elements in sequence. Use Slide design to store playback choices and embedded local audio on individual slides. Embedding increases the size of the Markdown file. In Present mode, browsers with WebM recording support offer **Record slides**. Advance the slides, then choose **Save recording**. Recording captures the slide stage at 1280 × 720 and omits desktop windows and speaker notes. For narration, enable **Include microphone when recording** in Slide design, choose **Record with microphone** and grant audio access. Embedded audio is mixed into the recording even when the microphone is off. Record short sessions since the video stays in memory until download. Transitions and object animations apply during playback in Melani and recording. They are not embedded in PPTX.
 
 ## Import from OneDrive
 
 Use the built web app on HTTPS or localhost. For a deployment you operate, register a single-page application in Microsoft Entra with the redirect URL displayed in **F1 → Import from OneDrive**. The URL ends in `/onedrive.html`. Allow the intended Microsoft account types and delegated Microsoft Graph **Files.Read**. Use the public application ID. There is no client secret in Melani.
 
 Paste the application ID, select **Sign in to Microsoft**, review consent and browse your drive. Choose a Markdown, text, DOCX, ODT or PPTX file up to 32 MiB. Office files open in the existing conversion preview. Edits stay in local copies. Closing the panel drops the in-memory connection, but your Microsoft browser sign-in may persist. This feature requires network access. Desktop and Android users can import files from their operating system's OneDrive folder or picker.
+
+## Worksheets and letters
+
+Open **F1 → Worksheet** and import a CSV or start with the first Markdown table in a draft. Try a header row of `Name`, `Quantity`, `Price` and `Total`, then enter `=B2*C2` in D2. Save the sheet as JSON to preserve formulas, widths and merged cells. Merge only into empty cells to the right. HTML keeps the layout. CSV and Markdown contain calculated values in a rectangular grid.
+
+Write a draft such as `Hello {{Name}}, your total is {{Total}}.` and choose **Mail merge** in the worksheet. Review the results before creating a combined draft with page breaks or downloading the letters. Keep the template and sheet separately for future runs.
+
+## Publication sections
+
+Under **Writing tools → Publication sections**, select a heading, choose orientation and columns, enter running text and apply the section. Keep the generated Markdown comment immediately before the heading. Page view honours explicit page breaks and running text. Check the exported layout for column flow, landscape width and long blocks.
+
+Include `{{figure:map}}` or `{{table:sales}}` in a caption and use `{{ref:map}}` or `{{ref:sales}}` in the body. Give each caption a unique identifier. Mark `{{index:Island}}` to list the headings containing that entry in the exported index. Import BibTeX or RIS in the citation tools to reuse a bibliography offline.
+
+## Project workflows
+
+- **Workspace → Templates** manages personal templates. Download a project kit and extract it into a new folder to reuse a set of starting drafts.
+- **Writing tools → Writing session** runs a timed session. On Android the editing controls also let you dismiss the keyboard and move between open drafts.
+- In Collections, use dotted property paths for nested fields. Try a calculation such as `{price} * {quantity}` and group the results by a shared property. Canvas supports freehand strokes, shapes and connections. Use Tasks for the timeline and recurring notes.
+- **Workspace → Compare → Local Git** uses the tracked document on the left. Save changes before committing. The commit includes that file alone. Resolve staged changes to that file separately. Switch branches only with a clean working tree. Review the desktop confirmation before proceeding.
+- In **PDF and scan reader**, use **Annotated PDF** to share page comments in a separate PDF. Check their placement in a reader that displays PDF annotations. Keep your original PDF and library backup.

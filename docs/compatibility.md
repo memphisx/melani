@@ -61,3 +61,7 @@ Rendered formulas and Mermaid diagrams export as PNG images. Keep the Markdown f
 The generated Word and ODT test reports include running text and page numbering. The LibreOffice check verifies header and footer text and a two-page render. DOCX and ODT inline code from Melani uses a named style on reimport. Other applications may change or drop it. Running text and page numbering are export settings and do not become Markdown on import.
 
 Use `node scripts/safari.mjs` on a Mac already configured for Safari WebDriver to exercise onboarding and typing in a temporary session. This check does not change Safari settings. WebM capture requires a browser supporting canvas capture and MediaRecorder with WebM output.
+
+## Conversion details
+
+Word import follows inherited heading styles and reads footnotes and spanning table cells. Markdown tables flatten the grid. Keep the original for exact layout. PowerPoint import can extract chart data into a table when the original chart is too complex to represent directly. Embedded slide audio and object playback instructions belong to the Melani deck and WebM workflow. Check native playback separately after exporting a presentation.
