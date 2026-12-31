@@ -19,14 +19,24 @@
     <q-btn dense flat no-caps label="Connect" icon="link" :disable="!selected" @click="from = selected" />
     <q-btn dense flat round aria-label="Remove from canvas" icon="delete" :disable="!selected" @click="remove" />
   </div>
+  <div class="row items-center q-gutter-xs">
+    <q-btn flat round dense icon="zoom_out" aria-label="Zoom out canvas" :disable="zoom<=.25" @click="zoom-=.25" />
+    <q-btn flat dense no-caps :label="Math.round(zoom*100)+'%'" aria-label="Reset canvas zoom" @click="zoom=1" />
+    <q-btn flat round dense icon="zoom_in" aria-label="Zoom in canvas" :disable="zoom>=2" @click="zoom+=.25" />
+    <q-input v-if="active" dense class="col" maxlength="60" label="Group" :model-value="active.group ?? ''" @update:model-value="setGroup" />
+    <q-btn flat dense round icon="download" aria-label="Export canvas" @click="download('layout.canvas.json',exportCanvas({cards,edges}))" />
+    <q-btn flat dense round icon="upload" aria-label="Import canvas" @click="layoutPicker?.click()" />
+    <input ref="layoutPicker" hidden type="file" accept=".canvas.json,application/json" @change="loadLayout" />
+  </div>
   <div class="text-caption mm-text-2">
-    Drag cards or use arrow keys. Lines show document links.
+    Drag empty space to pan. Cards sharing a group move together.
     {{ from ? 'Choose a second card to toggle a connection.' : 'Local layout saved under this collection name.' }}
   </div>
   <div role="alert" class="text-negative">{{ error }}</div>
-  <div class="scroll" style="height: 42vh">
-    <div class="relative-position" style="width: 2400px; height: 1600px">
-      <svg width="2400" height="1600" class="absolute-top-left" aria-hidden="true">
+  <div class="scroll" style="height: 42vh" ref="viewport">
+    <div :style="{width:2400*zoom+'px',height:1600*zoom+'px',overflow:'hidden'}">
+    <div class="relative-position" style="width:2400px;height:1600px;transform-origin:top left" :style="{transform:'scale('+zoom+')'}">
+      <svg width="2400" height="1600" class="absolute-top-left" aria-hidden="true" style="cursor:grab;touch-action:none" @pointerdown="panStart" @pointermove="panMove" @pointerup="pan=undefined" @pointercancel="pan=undefined">
         <line
           v-for="[a, b] in lines"
           :key="a.id + b.id"
@@ -77,7 +87,9 @@
           @click="emit('open', docs.get(c.id)!)"
         />
         <span v-else class="text-caption">Outside current results</span>
+        <div v-if="c.group" class="ellipsis text-caption mm-text-2 absolute-bottom-right q-px-sm" style="max-width:90%">{{c.group}}</div>
       </q-card>
+    </div>
     </div>
   </div>
 </template>
@@ -85,8 +97,34 @@
 import { computed, ref, watch } from 'vue';
 import { LocalStorage } from 'quasar';
 import type { Page } from '@/services/knowledge';
-type Card = { id: string; name: string; x: number; y: number; image?: string };
-type Board = { cards: Card[]; edges: [string, string][] };
+import {download} from '@/services/browser';
+import {Dialog} from 'quasar';
+import {importCanvas,exportCanvas,type Card,type Board} from '@/services/canvasLayout';
+const zoom=ref(1),viewport=ref<HTMLElement>(),layoutPicker=ref<HTMLInputElement>();
+const active=computed(()=>cards.value.find(c=>c.id===selected.value));
+function setGroup(name:string|number|null){if(active.value){active.value.group=String(name??'');save();}}
+let pan:{x:number;y:number}|undefined;
+function panStart(e:PointerEvent){
+  if(!viewport.value)return;
+  (e.currentTarget as SVGElement).setPointerCapture(e.pointerId);
+  pan={x:e.clientX+viewport.value.scrollLeft,y:e.clientY+viewport.value.scrollTop};
+}
+function panMove(e:PointerEvent){
+  if(pan && viewport.value)viewport.value.scrollTo(pan.x-e.clientX,pan.y-e.clientY);
+}
+async function loadLayout(){
+  const file=layoutPicker.value?.files?.[0],scope=props.storage;
+  if(!file || !layoutPicker.value)return;
+  layoutPicker.value.value='';
+  try {
+    if(file.size>5000000)throw Error('Canvas exceeds 5 MB.');
+    const data=importCanvas(await file.text(),props.pages);
+    Dialog.create({message:'Replace this layout with '+data.cards.length+' cards? Only unique document names will reconnect.',cancel:true}).onOk(()=>{
+      if(scope!==props.storage)return;
+      cards.value=data.cards;edges.value=data.edges;selected.value=from.value='';save();
+    });
+  }catch(e){error.value=String(e);}
+}
 const props = defineProps<{ pages: Page[]; storage: string }>();
 const emit = defineEmits<{ open: [page: Page] }>();
 const picker = ref<HTMLInputElement>();
@@ -191,15 +229,17 @@ async function image() {
 let drag: { id: string; dx: number; dy: number } | undefined;
 function start(e: PointerEvent, c: Card) {
   (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  drag = { id: c.id, dx: e.clientX - c.x, dy: e.clientY - c.y };
+  drag = { id: c.id, dx: e.clientX/zoom.value - c.x, dy: e.clientY/zoom.value - c.y };
   select(c);
 }
 function place(c: Card, x: number, y: number) {
-  c.x = Math.min(2220, Math.max(0, x));
-  c.y = Math.min(1490, Math.max(0, y));
+  const members=c.group ? cards.value.filter(a=>a.group===c.group) : [c];
+  const dx=Math.max(...members.map(a=>-a.x),Math.min(x-c.x,...members.map(a=>2220-a.x)));
+  const dy=Math.max(...members.map(a=>-a.y),Math.min(y-c.y,...members.map(a=>1490-a.y)));
+  for(const a of members){a.x+=dx;a.y+=dy;}
 }
 function move(e: PointerEvent, c: Card) {
-  if (drag?.id === c.id) place(c, e.clientX - drag.dx, e.clientY - drag.dy);
+  if (drag?.id === c.id) place(c, e.clientX/zoom.value - drag.dx, e.clientY/zoom.value - drag.dy);
 }
 function finish() {
   if (drag) save();
