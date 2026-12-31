@@ -20,8 +20,27 @@
       </div>
       <q-separator class="q-mt-sm" />
     </div>
-    <div v-if="calendar" class="row q-col-gutter-md">
+    <div v-if="view==='Timeline'||view==='Gantt'" class="q-py-sm">
+      <p v-if="!dated.length">Add a scheduled date or deadline to see tasks here.</p>
+      <q-list separator>
+        <q-item v-for="entry in dated" :key="entry.card.id" clickable :disable="working" @click="edit(entry.card)">
+          <q-item-section>
+            <q-item-label>{{entry.card.plan.title}}</q-item-label>
+            <q-item-label caption>{{entry.start}} – {{entry.end}} · {{entry.card.page.name}}</q-item-label>
+            <div v-if="view==='Gantt'" style="height:10px" class="q-mt-sm">
+              <div class="bg-primary rounded-borders" :style="{height:'100%',minWidth:'3px',marginLeft:(entry.a-range.start)/range.duration*100+'%',width:(entry.b-entry.a+1)/range.duration*100+'%',opacity:entry.card.task.checked?.4:1}"/>
+            </div>
+          </q-item-section>
+        </q-item>
+      </q-list>
+    </div>
+    <div v-else-if="calendar" class="row q-col-gutter-md">
       <div class="col-12 col-sm-auto">
+        <q-expansion-item dense label="Daily note settings">
+          <q-input type="textarea" dense label="Daily note template" maxlength="8000" v-model="settings.s.journalTemplate" />
+          <div v-pre class="text-caption">Use {{date}} and {{weekday}}. Existing notes stay unchanged. Scheduled notes are created while Melani is open.</div>
+          <q-select dense label="Create automatically" v-model="settings.s.journalFrequency" :options="['Off','Daily','Weekdays','Mondays','Monthly']" />
+        </q-expansion-item>
         <q-date v-model="day" minimal flat mask="YYYY-MM-DD" :events="events" no-unset
           style="max-width:100%;min-width:0" />
       </div>
@@ -65,6 +84,8 @@
 import { computed, ref, shallowRef } from 'vue';
 import { date } from 'quasar';
 import { useDocumentsStore } from '@/stores/documents';
+import {useSettingsStore} from '@/stores/settings';
+const settings=useSettingsStore();
 import { dailyNote, replaceNoteText } from '@/services/notes';
 import { changeTask, columns, taskPlan, type Plan, type Column } from '@/services/taskBoard';
 import type { Task } from '@/services/markdown';
@@ -72,7 +93,7 @@ import type { Page } from '@/services/knowledge';
 import type { Edit } from '@/services/replacements';
 
 type Card = { page: Page; task: Task; plan: Plan; id: string };
-const props = defineProps<{ tasks: { page: Page; task: Task }[]; calendar: boolean }>();
+const props = defineProps<{ tasks: { page: Page; task: Task }[]; calendar: boolean;view?:string }>();
 const emit = defineEmits<{ open: [page: Page]; refresh: [edits: Edit[]]; journal: [id: string] }>();
 const working = defineModel<boolean>('working', { required: true });
 const docs = useDocumentsStore();
@@ -84,6 +105,16 @@ const current = shallowRef<Card | null>(null);
 const draft = ref<Plan>({ column: 'To do', scheduled: '', due: '', title: '' });
 const dragged = shallowRef<Card | null>(null);
 const cards = computed(() => props.tasks.map(({ task, page }) => ({ page, task, plan: taskPlan(task), id: page.id + ':' + task.offset })));
+const dated=computed(()=>cards.value.flatMap(card=>{
+ const start=card.plan.scheduled||card.plan.due,end=card.plan.due||start;
+ if(!start||!end)return [];
+ const a=Date.parse(start)/86400000,b=Date.parse(end)/86400000;
+ return Number.isFinite(a+b)?[{card,start,end,a,b:Math.max(a,b)}]:[];
+}).sort((a,b)=>a.a-b.a));
+const range=computed(()=>{
+ const start=dated.value[0]?.a??0;
+ return {start,duration:dated.value.reduce((max,r)=>Math.max(max,r.b),start)-start+1};
+});
 const groups = computed(() => {
   const result: Record<Column, Card[]> = { 'To do': [], 'In progress': [], Done: [] };
   for (const card of cards.value) result[card.plan.column].push(card);
@@ -128,7 +159,7 @@ async function apply({ page, task }: Card, plan: Plan) {
 async function journal() {
   working.value = true;
   try {
-    const note = await dailyNote(new Date(day.value + 'T12:00:00'));
+    const note = await dailyNote(new Date(day.value + 'T12:00:00'),settings.s.journalTemplate);
     emit('journal', note.id);
   } catch (e) { error.value = (e as Error).message; }
   finally { working.value = false; }

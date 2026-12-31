@@ -24,14 +24,27 @@
       <q-select v-if="filter.view==='Table'" dense multiple use-chips class="col" label="Columns" :options="fields" v-model="filter.columns" />
       <q-select dense clearable class="col" label="Sort by" v-model="filter.sort" :options="['Filename',...fields]" />
     </div>
+    <q-expansion-item v-if="filter.view==='Table'" dense label="Calculate and group">
+      <q-input dense v-model="filter.formula" label="Calculated column" maxlength="250" placeholder="{price} * {quantity}" />
+      <div class="row q-col-gutter-sm">
+        <q-select dense clearable class="col" v-model="filter.group" label="Group by" :options="fields" />
+        <q-select dense clearable class="col" v-model="filter.aggregate" label="Summarise" :options="fields" />
+        <q-toggle dense v-model="filter.descending" label="Descending" />
+      </div>
+    </q-expansion-item>
     <div class="text-subtitle2 q-mt-md">{{ results.length }} {{ results.length === 1 ? 'result' : 'results' }}</div>
     <p v-if="!busy && !results.length" class="mm-text-2">No matches. Try removing a filter.</p>
     <ProjectCanvas v-if="filter.view==='Canvas'" :pages="results" :storage="storageKey+'.canvas.'+filter.name" @open="emit('open',$event)" />
     <q-markup-table v-else-if="filter.view==='Table'" flat dense separator="horizontal">
       <thead><tr><th class="text-left">{{ $t('Document') }}</th><th v-for="key in visible" :key="key" class="text-left">{{key}}</th></tr></thead>
-      <tbody><tr v-for="page in results.slice(0,limit)" :key="page.id">
+      <tbody v-for="group in grouped" :key="group.name">
+      <tr v-if="filter.group||filter.aggregate"><th class="text-left" :colspan="visible.length+1">{{group.name}} · {{group.total}} · {{group.summary}}</th></tr>
+      <tr v-for="page in group.rows" :key="page.id">
         <td><q-btn dense flat no-caps class="mm-accent-text" :label="page.name" @click="emit('open',page)" /></td>
-        <td v-for="key in visible" :key="key">{{value(page,key)}}</td>
+        <td v-for="key in visible" :key="key">
+          <q-btn v-if="relation(page,key)" flat dense no-caps :label="value(page,key)" @click="emit('open',relation(page,key)!)" />
+          <template v-else>{{value(page,key)}}</template>
+        </td>
       </tr></tbody>
     </q-markup-table>
     <div v-else-if="filter.view==='Dashboard'">
@@ -73,15 +86,37 @@ const saved = ref<Collection[]>([]);
 const error = ref('');
 const limit = ref(60);
 const storageKey = computed(() => 'melani.collections.' + (props.browser ? 'browser' : 'desktop:' + props.root));
-const value = (p:Page,key:string) => p.fields.find(f=>f.key===key)?.value ?? '';
+import {calculated,summaryValues} from '@/services/collectionMath';
+function relation(page:Page,key:string){
+  const field=page.fields.find(f=>f.type==='Relation'&&f.key===key);
+  if(field){
+    const matches=props.pages.filter(p=>p.names.includes(field.value.toLowerCase()));
+    if(matches.length===1)return matches[0];
+  }
+}
+const value = (p:Page,key:string) => key==='Calculated'&&filter.value.formula?calculated(p,filter.value.formula): p.fields.find(f=>f.key===key)?.value ?? '';
 const count = (c:Collection) => props.pages.filter(p=>inCollection(p,c,props.root)).length;
 const results = computed(() => {
   const rows = props.pages.filter(p => inCollection(p, filter.value, props.root));
   const key = filter.value.sort;
   const get = (p:Page) => key && key!=='Filename' ? value(p,key) : p.name;
-  return key ? rows.sort((a,b)=>get(a).localeCompare(get(b),undefined,{numeric:true})) : rows;
+  if(key)rows.sort((a,b)=>get(a).localeCompare(get(b),undefined,{numeric:true}));
+  return filter.value.descending?rows.reverse():rows;
 });
-const fields = computed(()=>Array.from(new Set(results.value.flatMap(p=>p.fields.map(f=>f.key)))));
+const grouped=computed(()=>{
+  const groups=new Map<string,Page[]>();
+  for(const page of results.value){
+    const name=filter.value.group?value(page,filter.value.group)||'Unset':'All documents';
+    if(!groups.has(name))groups.set(name,[]);
+    groups.get(name)!.push(page);
+  }
+  let remaining=limit.value;
+  return [...groups].map(([name,pages])=>{
+    const rows=pages.slice(0,remaining);remaining-=rows.length;
+    return {name,rows,total:pages.length,summary:filter.value.aggregate?summaryValues(pages.map(p=>value(p,filter.value.aggregate!))):''};
+  }).filter(g=>g.rows.length);
+});
+const fields=computed(()=>[...new Set([...(filter.value.formula?['Calculated']:[]),...results.value.flatMap(p=>p.fields.map(f=>f.key))])]);
 const visible = computed(()=>filter.value.columns?.length ? filter.value.columns : fields.value.slice(0,6));
 const plans = computed(()=>results.value.flatMap(page=>page.tasks.map(task=>({page,task,plan:taskPlan(task)}))));
 const open = computed(()=>plans.value.filter(p=>!p.task.checked));

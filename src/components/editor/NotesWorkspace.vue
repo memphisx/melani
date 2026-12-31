@@ -114,6 +114,8 @@ import EditorPopup from './EditorPopup.vue';
 import { previewRename, renameNote, renameProblem } from '@/services/renameNote';
 import { db, type QuickNote } from '@/services/db';
 import { checklist, toggleTask } from '@/services/markdown';
+import {useSettingsStore as useJournalSettings} from '@/stores/settings';
+const journalSettings=useJournalSettings();
 import { dailyNote, linkedNotes, matchingNotes, noteTags, noteTitle, writeNote } from '@/services/notes';
 import { useDocumentsStore } from '@/stores/documents';
 
@@ -150,7 +152,7 @@ function select(note: QuickNote | null) {
 async function today() {
   loading.value = true;
   try {
-    const note = await dailyNote();
+    const note = await dailyNote(new Date(),journalSettings.s.journalTemplate);
     notes.value = [note, ...notes.value.filter(n => n.id !== note.id)];
     search.value = '';
     select(note);

@@ -40,3 +40,10 @@ test('metadata stays out of prose, exports and slides while task and heading pos
   expect(moveSlide(deck, slidesFromMarkdown(deck), 1, 0).startsWith(header + '# Next')).toBe(true);
   expect(parseMarkdown('---\n# Hello\n---\n').children[0]?.type).toBe('thematicBreak');
 });
+
+test('creates and edits nested properties while keeping comments and relations',()=>{
+ const md=setProperty('# Story','person.name','Text','Helen');
+ const linked=setProperty(md,'person.home','Relation','Athens');
+ expect(properties(linked,true).fields.map(f=>f.value)).toEqual(['Helen','Athens']);
+ expect(setProperty(linked,'person.name','Text','Eleni',true)).toContain('"Eleni"');
+});

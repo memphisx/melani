@@ -25,9 +25,10 @@ export function indexEntry(entry: Entry) {
   const names = [...new Set([entry.note ? entry.name : stem(entry.name), heading].filter(Boolean).map(fold))];
   const wiki = wikiIndex(tree);
   const template = !entry.note && /^.+\.template\.md$/i.test(entry.name);
-  const fields = properties(entry.content).fields;
+  const fields = properties(entry.content,true).fields;
   const tags = new Set(noteTags(prose));
   for (const field of fields) {
+    if(field.type==='Relation')wiki.references.set(fold(field.value),field.value);
     if (fold(field.key) !== 'tags') continue;
     for (const tag of field.value.split(',')) {
       const name = fold(tag.trim()).replace(/^#/, '');
@@ -81,7 +82,7 @@ export const templates = [
   { name: 'Research note', text: '# Research note\n\n## Source\n\n## Findings\n\n## Questions\n' },
 ];
 
-export interface Collection { view?: string; columns?: string[]; sort?: string; name: string; property: string; value: string; tag: string; folder: string }
+export interface Collection { formula?:string; group?:string; aggregate?:string; descending?:boolean; view?: string; columns?: string[]; sort?: string; name: string; property: string; value: string; tag: string; folder: string }
 
 export function inCollection(page: Page, filter: Collection, root: string) {
   const tag = fold(filter.tag.trim()).replace(/^#/, '');

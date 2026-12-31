@@ -42,7 +42,7 @@
         <div class="q-px-md q-pt-md">
           <div class="row items-center justify-between">
             <div class="text-subtitle2">{{ done }} of {{ tasks.length }} complete</div>
-            <q-select v-model="taskView" dense borderless :disable="working" aria-label="Task view" :options="['List', 'Board', 'Calendar']" />
+            <q-select v-model="taskView" dense borderless :disable="working" aria-label="Task view" :options="['List', 'Board', 'Calendar', 'Timeline', 'Gantt']" />
             <q-toggle v-if="taskView !== 'Board'" v-model="showDone" label="Show completed" dense />
           </div>
           <q-toggle dense v-model="remind" label="Daily reminders in Melani" />
@@ -50,7 +50,7 @@
           <q-linear-progress rounded class="q-mt-sm"  size="5px" :value="tasks.length ? done / tasks.length : 0" />
           <q-input v-model="taskQuery" dense aria-label="Filter tasks" placeholder="Filter by task or source" />
         </div>
-        <TaskPlanner v-if="taskView !== 'List'" v-model:working="working" :tasks="visibleTasks" :calendar="taskView === 'Calendar'"
+        <TaskPlanner v-if="taskView !== 'List'" v-model:working="working" :tasks="visibleTasks" :view="taskView" :calendar="taskView === 'Calendar'"
           @open="open" @refresh="refresh" @journal="id => { emit('note', id); opened = false; }" />
         <div v-else class="col scroll q-pa-md">
           <p v-if="!busy && !tasks.length" class="mm-text-2">Start a checklist in a document or note with <code>- [ ] Write a draft</code>.</p>

@@ -14,13 +14,13 @@
           </q-item>
         </q-list>
         <div class="row no-wrap q-gutter-x-sm">
-          <q-input dense class="col" v-model="key" label="Property name" :readonly="editing" />
+          <q-input dense class="col" v-model="key" label="Property name" placeholder="author.name" :readonly="editing" />
           <q-select dense class="col" v-model="type" :options="types" label="Property type" @update:model-value="value = ''" />
         </div>
         <q-toggle v-if="type === 'Boolean'" label="Property value" v-model="value" true-value="true" false-value="false" />
         <q-input v-else dense v-model="value" label="Property value"
           :type="type === 'Date' ? 'date' : type === 'Number' ? 'number' : 'text'"
-          :hint="type === 'Tags' ? 'Separate tags with commas' : 'Stored in YAML at the top of this document'" />
+          :hint="type==='Relation'?'Document name without brackets':type === 'Tags' ? 'Separate tags with commas' : 'Stored in YAML at the top of this document'" />
         <div v-if="error" role="alert" class="text-negative text-caption">{{ error }}</div>
         <div class="row items-center justify-end q-mt-sm">
           <q-btn v-if="editing" flat dense round icon="delete" aria-label="Remove property" @click="apply(true)" />
@@ -41,8 +41,8 @@ import { useDocumentsStore } from '@/stores/documents';
 import { properties, setProperty, removeProperty, type Property, type PropertyType } from '@/services/properties';
 const docs = useDocumentsStore();
 const $q = useQuasar();
-const data = computed(() => properties(docs.active?.content ?? ''));
-const types: PropertyType[] = ['Text', 'Number', 'Boolean', 'Date', 'Tags'];
+const data = computed(() => properties(docs.active?.content ?? '',true));
+const types: PropertyType[] = ['Text', 'Number', 'Boolean', 'Date', 'Tags', 'Relation'];
 const type = ref<PropertyType>('Text');
 const key = ref(''), value = ref(''), error = ref('');
 const editing = ref(false);

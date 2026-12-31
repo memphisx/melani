@@ -50,13 +50,13 @@ export async function writeNote(previous: QuickNote | null, next: QuickNote | nu
   });
 }
 
-export async function dailyNote(now = new Date()) {
+export async function dailyNote(now = new Date(),template='# {{date}}\n\n') {
   const day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
   const id = 'daily:' + day;
   return db.transaction('rw', db.notes, async () => {
     const existing = await db.notes.get(id);
     if (existing) return existing;
-    const note = { id, content: '# ' + day + '\n\n', pinned: false, updatedAt: Date.now() };
+    const note = { id, content: (template||'# {{date}}').replaceAll('{{date}}',day).replaceAll('{{weekday}}',now.toLocaleDateString(undefined,{weekday:'long'})), pinned: false, updatedAt: Date.now() };
     await db.notes.add(note);
     return note;
   });

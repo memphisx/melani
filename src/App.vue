@@ -8,6 +8,8 @@ import { useDocumentsStore } from '@/stores/documents';
 
 import { useDrafts } from '@/composables/drafts';
 
+import {scheduleJournal} from '@/composables/journal';
+scheduleJournal();
 useDrafts();
 import {scheduleCopies} from "@/composables/localCopies";
 scheduleCopies();
