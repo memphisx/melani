@@ -35,6 +35,7 @@ export interface Settings {
   typewriter: boolean;
   /** master switch — AI is off until the user opts in */
   aiEnabled: boolean;
+  backupEvery: number;
   checkUpdates: boolean;
   previewEdits: boolean;
   roles: Record<string,string>;
@@ -76,6 +77,7 @@ const defaults = (): Settings => ({
   wordGoal: 0,
   typewriter: false,
   aiEnabled: false,
+  backupEvery: 0,
   checkUpdates: false,
   previewEdits:false, roles:{}, instructions:{},
   readOnlyTools: false,

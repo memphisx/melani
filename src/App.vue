@@ -9,6 +9,8 @@ import { useDocumentsStore } from '@/stores/documents';
 import { useDrafts } from '@/composables/drafts';
 
 useDrafts();
+import {scheduleCopies} from "@/composables/localCopies";
+scheduleCopies();
 const docs = useDocumentsStore();
 function guardClose(event: BeforeUnloadEvent) {
   if (docs.docs.some(docs.isDirty)) event.preventDefault();

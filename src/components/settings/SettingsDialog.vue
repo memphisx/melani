@@ -235,6 +235,7 @@
           <!-- Setup & reset -->
           <template v-else-if="page === 'reset'">
             <q-list>
+              <LocalCopies />
               <ReleaseCheck v-if="!browserMode" />
               <q-item>
                 <q-item-section>
@@ -259,6 +260,7 @@
 </template>
 
 <script setup lang="ts">
+import LocalCopies from "./LocalCopies.vue";
 import ReleaseCheck from './ReleaseCheck.vue';
 import { browserMode } from '@/boot/host';
 import { computed, ref, watch } from 'vue';
