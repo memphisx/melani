@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      native_arm64:
+        description: Build and launch ARM64 packages on native hosted runners
+        type: boolean
+        default: false
       publish_browser:
         description: Publish a commit-tagged browser image from the default branch
         type: boolean
@@ -100,7 +104,7 @@ jobs:
         # timed out before starting. The Electron target is selected by --arch.
         os: [ubuntu-latest, windows-latest, macos-26-intel]
         arch: [x64, arm64]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ (inputs.native_arm64 && matrix.arch == 'arm64' && fromJSON('{"ubuntu-latest":"ubuntu-26.04-arm","windows-latest":"windows-11-arm","macos-26-intel":"macos-26"}')[matrix.os]) || matrix.os }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -118,13 +122,50 @@ jobs:
           VERSION: ${{ needs.check.outputs.build_version }}
       - name: Package macOS with bounded retries for busy DMG volumes
         if: runner.os == 'macOS'
-        run: bash scripts/package-mac.sh "${{ matrix.arch }}"
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - if: runner.os != 'macOS'
+          MELANI_SIGN: ${{ github.ref == 'refs/heads/main' && vars.SIGN_MACOS == 'true' }}
+          CSC_LINK: ${{ github.ref == 'refs/heads/main' && vars.SIGN_MACOS == 'true' && secrets.MAC_CERTIFICATE_BASE64 || '' }}
+          CSC_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && vars.SIGN_MACOS == 'true' && secrets.MAC_CERTIFICATE_PASSWORD || '' }}
+          APPLE_ID: ${{ github.ref == 'refs/heads/main' && vars.SIGN_MACOS == 'true' && secrets.APPLE_ID || '' }}
+          APPLE_TEAM_ID: ${{ github.ref == 'refs/heads/main' && vars.SIGN_MACOS == 'true' && secrets.APPLE_TEAM_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ github.ref == 'refs/heads/main' && vars.SIGN_MACOS == 'true' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+        run: |
+          if [[ "$MELANI_SIGN" == true ]]; then
+            : "${CSC_LINK:?Missing Mac certificate}" "${CSC_KEY_PASSWORD:?Missing certificate password}"
+            : "${APPLE_ID:?Missing Apple ID}" "${APPLE_TEAM_ID:?Missing team}" "${APPLE_APP_SPECIFIC_PASSWORD:?Missing Apple password}"
+          else
+            unset CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_TEAM_ID APPLE_APP_SPECIFIC_PASSWORD
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
+          bash scripts/package-mac.sh "${{ matrix.arch }}"
+          if [[ "$MELANI_SIGN" == true ]]; then
+            app=$(find dist/electron/Packaged -type d -name Melani.app -print -quit)
+            codesign --verify --deep --strict "$app"
+            xcrun stapler validate "$app"
+          fi
+      - if: runner.os == 'Linux'
         run: npm run build -- --arch ${{ matrix.arch }} --publish never
+      - if: runner.os == 'Windows'
+        shell: pwsh
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          MELANI_SIGN: ${{ github.ref == 'refs/heads/main' && vars.SIGN_WINDOWS == 'true' }}
+          WIN_CSC_LINK: ${{ github.ref == 'refs/heads/main' && vars.SIGN_WINDOWS == 'true' && secrets.WINDOWS_CERTIFICATE_BASE64 || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && vars.SIGN_WINDOWS == 'true' && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
+        run: |
+          if ($env:MELANI_SIGN -eq 'true') {
+            if (!$env:WIN_CSC_LINK -or !$env:WIN_CSC_KEY_PASSWORD) { throw 'Missing Windows signing credentials' }
+          } else {
+            Remove-Item Env:WIN_CSC_LINK, Env:WIN_CSC_KEY_PASSWORD -ErrorAction SilentlyContinue
+          }
+          npm run build -- --arch ${{ matrix.arch }} --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($env:MELANI_SIGN -eq 'true') {
+            $files = @(Get-ChildItem dist/electron/Packaged/*.exe, dist/electron/Packaged/win*-unpacked/Melani.exe)
+            if ($files.Count -lt 2) { throw 'Missing Windows installer or executable' }
+            foreach ($file in $files) {
+              if ((Get-AuthenticodeSignature $file.FullName).Status -ne 'Valid') { throw "Invalid signature on $file" }
+            }
+          }
       - name: Launch the native package and save a Unicode document
         if: (matrix.arch == 'x64' && runner.arch == 'X64') || (matrix.arch == 'arm64' && runner.arch == 'ARM64')
         shell: bash
