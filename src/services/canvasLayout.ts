@@ -1,11 +1,12 @@
-export type Card = { id: string; name: string; x: number; y: number; image?: string; group?: string };
-export type Board = { cards: Card[]; edges: [string, string][] };
+export type Card = { id: string; name: string; x: number; y: number; image?: string; group?: string; shape?: "Box"|"Oval" };
+export type Board = { cards: Card[]; edges: [string, string,string?][]; strokes?:string[] };
 export function exportCanvas(board: Board) {
   const index = new Map(board.cards.map((c, i) => [c.id, i]));
   return JSON.stringify({
     format: 'melani-canvas-1',
     cards: board.cards.map(({ id, ...card }) => card),
-    edges: board.edges.map(([a, b]) => [index.get(a), index.get(b)]),
+    edges: board.edges.map(([a,b,label])=>[index.get(a),index.get(b),...(label?[label]:[])]),
+    strokes:board.strokes??[],
   });
 }
 export function importCanvas(input: string, pages: { name: string; id: string }[]): Board {
@@ -29,6 +30,7 @@ export function importCanvas(input: string, pages: { name: string; id: string }[
       c.x > 2220 ||
       c.y < 0 ||
       c.y > 1490 ||
+      (c.shape!==undefined&&!['Box','Oval'].includes(c.shape))||
       (c.group !== undefined && (typeof c.group !== 'string' || c.group.length > 60)) ||
       (c.image !== undefined &&
         (typeof c.image !== 'string' || !/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(c.image)))
@@ -36,13 +38,14 @@ export function importCanvas(input: string, pages: { name: string; id: string }[
       throw Error('Invalid canvas card.');
     const matches = pages.filter((p) => p.name === c.name);
     const target =
-      !c.image && matches.length === 1 && !linked.has(matches[0]!.id) ? matches[0]!.id : crypto.randomUUID();
+      !c.image && !c.shape && matches.length === 1 && !linked.has(matches[0]!.id) ? matches[0]!.id : crypto.randomUUID();
     linked.add(target);
     return {
       id: target,
       name: c.name,
       x: c.x,
       y: c.y,
+      ...(c.shape?{shape:c.shape}:{}),
       ...(c.group ? { group: c.group } : {}),
       ...(c.image ? { image: c.image } : {}),
     };
@@ -50,12 +53,15 @@ export function importCanvas(input: string, pages: { name: string; id: string }[
   const edges = value.edges.map((pair: number[]) => {
     if (
       !Array.isArray(pair) ||
-      pair.length !== 2 ||
+      ![2,3].includes(pair.length) ||
+      (pair.length===3&&(typeof pair[2]!=='string'||String(pair[2]).length>80))||
       pair[0] === pair[1] ||
-      pair.some((i) => !Number.isInteger(i) || !cards[i])
+      pair.slice(0,2).some((i) => !Number.isInteger(i) || !cards[i])
     )
       throw Error('Invalid connection.');
-    return [cards[pair[0]!]!.id, cards[pair[1]!]!.id];
+    return [cards[pair[0]!]!.id, cards[pair[1]!]!.id,...(pair[2]?[String(pair[2])]:[])];
   });
-  return { cards, edges };
+  const strokes=value.strokes??[];
+  if(!Array.isArray(strokes)||strokes.length>300||strokes.some(line=>typeof line!=='string'||line.length>30000||!/^\d{1,4},\d{1,4}( \d{1,4},\d{1,4})*$/.test(line)))throw Error('Invalid drawing.');
+  return { cards, edges,strokes };
 }

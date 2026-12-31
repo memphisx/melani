@@ -19,3 +19,10 @@ it('transfers grouped layouts without leaking paths or resolving ambiguous names
   expect(['b1', 'b2']).not.toContain(b.cards[1]!.id);
   expect(() => importCanvas(text.replace('"x":1', '"x":-1'), [])).toThrow();
 });
+it('preserves vector marks and labels without linking shapes to file names',()=>{
+ const encoded=exportCanvas({cards:[{id:'a',shape:'Oval',name:'One',x:0,y:4},{id:'b',name:'Two',x:5,y:5}],edges:[['a','b','next']],strokes:['1,2 3,4']});
+ const board=importCanvas(encoded,[{name:'One',id:'document'}]);
+ expect(board.cards[0]?.id).not.toBe('document');
+ expect(board.edges[0]?.[2]).toBe('next');
+ expect(board.strokes).toEqual(['1,2 3,4']);
+});

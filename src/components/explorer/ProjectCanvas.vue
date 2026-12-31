@@ -20,23 +20,31 @@
     <q-btn dense flat round :aria-label="$t('Remove from canvas')" icon="delete" :disable="!selected" @click="remove" />
   </div>
   <div class="row items-center q-gutter-xs">
+    <q-btn flat round dense icon="gesture" aria-label="Freehand drawing" :aria-pressed="drawing" :class="{'mm-accent-text':drawing}" @click="drawing=!drawing" />
+    <q-btn flat round dense icon="undo" aria-label="Undo stroke" :disable="!strokes.length" @click="strokes.pop();save()" />
+    <q-btn flat dense round icon="rectangle" aria-label="Add box" @click="shape('Box')" />
+    <q-btn flat dense round icon="circle" aria-label="Add oval" @click="shape('Oval')" />
     <q-btn flat round dense icon="zoom_out" :aria-label="$t('Zoom out canvas')" :disable="zoom<=.25" @click="zoom-=.25" />
     <q-btn flat dense no-caps :label="Math.round(zoom*100)+'%'" :aria-label="$t('Reset canvas zoom')" @click="zoom=1" />
     <q-btn flat round dense icon="zoom_in" :aria-label="$t('Zoom in canvas')" :disable="zoom>=2" @click="zoom+=.25" />
     <q-input v-if="active" dense class="col" maxlength="60" :label="$t('Group')" :model-value="active.group ?? ''" @update:model-value="setGroup" />
-    <q-btn flat dense round icon="download" :aria-label="$t('Export canvas')" @click="download('layout.canvas.json',exportCanvas({cards,edges}))" />
+    <q-btn flat dense round icon="download" :aria-label="$t('Export canvas')" @click="download('layout.canvas.json',exportCanvas({cards,edges,strokes}))" />
     <q-btn flat dense round icon="upload" :aria-label="$t('Import canvas')" @click="layoutPicker?.click()" />
     <input ref="layoutPicker" hidden type="file" accept=".canvas.json,application/json" @change="loadLayout" />
   </div>
   <div class="text-caption mm-text-2">
-    Drag empty space to pan. Cards sharing a group move together.
+    <q-input v-if="active?.shape" dense maxlength="80" label="Shape text" v-model="active.name" @update:model-value="save" />
+    <q-input v-if="from" dense label="Connector label" maxlength="80" v-model="edgeLabel" />
+    {{ drawing?'Draw on empty space.':'Drag empty space to pan.' }} Cards sharing a group move together.
     {{ from ? 'Choose a second card to toggle a connection.' : 'Local layout saved under this collection name.' }}
   </div>
   <div role="alert" class="text-negative">{{ error }}</div>
   <div class="scroll" style="height: 42vh" ref="viewport">
     <div :style="{width:2400*zoom+'px',height:1600*zoom+'px',overflow:'hidden'}">
     <div class="relative-position" style="width:2400px;height:1600px;transform-origin:top left" :style="{transform:'scale('+zoom+')'}">
-      <svg width="2400" height="1600" class="absolute-top-left" aria-hidden="true" style="cursor:grab;touch-action:none" @pointerdown="panStart" @pointermove="panMove" @pointerup="pan=undefined" @pointercancel="pan=undefined">
+      <svg width="2400" height="1600" class="absolute-top-left" aria-hidden="true" style="cursor:grab;touch-action:none" @pointerdown="panStart" @pointermove="panMove" @pointerup="endPan" @pointercancel="endPan">
+        <polyline v-for="(line,i) in strokes" :key="i" :points="line" stroke="currentColor" stroke-width="3" fill="none" stroke-linejoin="round" />
+        <polyline v-if="stroke" :points="stroke" stroke="currentColor" stroke-width="3" fill="none" />
         <line
           v-for="[a, b] in lines"
           :key="a.id + b.id"
@@ -47,6 +55,7 @@
           stroke="currentColor"
           opacity=".45"
         />
+        <text v-for="[a,b,label] in lines" :key="'text'+a.id+b.id" text-anchor="middle" :x="(a.x+b.x)/2+90" :y="(a.y+b.y)/2+47" fill="currentColor">{{label}}</text>
       </svg>
       <q-card
         v-for="c in cards"
@@ -55,7 +64,7 @@
         bordered
         class="absolute q-pa-sm"
         :class="{ 'mm-active': selected === c.id }"
-        :style="{ left: c.x + 'px', top: c.y + 'px', width: '180px', height: '110px' }"
+        :style="{ left: c.x + 'px', top: c.y + 'px', width: '180px', height: '110px',borderRadius:c.shape==='Oval'?'50%':undefined,textAlign:c.shape?'center':undefined }"
       >
         <q-btn
           flat
@@ -86,7 +95,7 @@
           :label="$t('Open')"
           @click="emit('open', docs.get(c.id)!)"
         />
-        <span v-else class="text-caption">Outside current results</span>
+        <span v-else-if="!c.shape" class="text-caption">Outside current results</span>
         <div v-if="c.group" class="ellipsis text-caption mm-text-2 absolute-bottom-right q-px-sm" style="max-width:90%">{{c.group}}</div>
       </q-card>
     </div>
@@ -103,13 +112,31 @@ import {importCanvas,exportCanvas,type Card,type Board} from '@/services/canvasL
 const zoom=ref(1),viewport=ref<HTMLElement>(),layoutPicker=ref<HTMLInputElement>();
 const active=computed(()=>cards.value.find(c=>c.id===selected.value));
 function setGroup(name:string|number|null){if(active.value){active.value.group=String(name??'');save();}}
+const strokes=ref<string[]>([]),stroke=ref(''),drawing=ref(false),edgeLabel=ref('');
+function shape(kind:'Box'|'Oval'){
+ const id=crypto.randomUUID();add({id,name:kind,shape:kind});selected.value=id;
+}
+function point(e:PointerEvent){
+ const r=(e.currentTarget as SVGElement).getBoundingClientRect();
+ return Math.max(0,Math.min(2400,Math.round((e.clientX-r.left)/zoom.value)))+','+Math.max(0,Math.min(1600,Math.round((e.clientY-r.top)/zoom.value)));
+}
+function endPan(){
+ pan=undefined;
+ if(stroke.value){strokes.value.push(stroke.value);stroke.value='';save();}
+}
 let pan:{x:number;y:number}|undefined;
 function panStart(e:PointerEvent){
   if(!viewport.value)return;
   (e.currentTarget as SVGElement).setPointerCapture(e.pointerId);
+  if(drawing.value){
+    if(strokes.value.length<300)stroke.value=point(e);
+    else error.value='This layout has 300 strokes.';
+    return;
+  }
   pan={x:e.clientX+viewport.value.scrollLeft,y:e.clientY+viewport.value.scrollTop};
 }
 function panMove(e:PointerEvent){
+  if(stroke.value&&stroke.value.length<29980)stroke.value+=' '+point(e);
   if(pan && viewport.value)viewport.value.scrollTo(pan.x-e.clientX,pan.y-e.clientY);
 }
 async function loadLayout(){
@@ -121,7 +148,7 @@ async function loadLayout(){
     const data=importCanvas(await file.text(),props.pages);
     Dialog.create({message:'Replace this layout with '+data.cards.length+' cards? Only unique document names will reconnect.',cancel:true}).onOk(()=>{
       if(scope!==props.storage)return;
-      cards.value=data.cards;edges.value=data.edges;selected.value=from.value='';save();
+      strokes.value=data.strokes??[];cards.value=data.cards;edges.value=data.edges;selected.value=from.value='';save();
     });
   }catch(e){error.value=String(e);}
 }
@@ -145,6 +172,7 @@ watch(
   () => props.storage,
   (key) => {
     const data = LocalStorage.getItem<Board>(key);
+    strokes.value=data?.strokes??[];stroke.value=edgeLabel.value='';drawing.value=false;
     cards.value = data?.cards ?? [];
     edges.value = data?.edges ?? [];
     selected.value = from.value = error.value = '';
@@ -152,23 +180,23 @@ watch(
   { immediate: true },
 );
 const lines = computed(() => {
-  const rows: [Card, Card][] = [];
+  const rows: [Card, Card,string][] = [];
   for (const a of cards.value)
     for (const b of cards.value) {
       if (a.id >= b.id) continue;
       const p = docs.value.get(a.id),
         q = docs.value.get(b.id);
-      if (
-        edges.value.some((e) => e.includes(a.id) && e.includes(b.id)) ||
+      const edge=edges.value.find(([x,y])=>x===a.id&&y===b.id||x===b.id&&y===a.id);
+      if (edge ||
         (p && q && (p.names.some((n) => q.links.includes(n)) || q.names.some((n) => p.links.includes(n))))
       )
-        rows.push([a, b]);
+        rows.push([a,b,edge?.[2]??'']);
     }
   return rows;
 });
 function save() {
   try {
-    LocalStorage.set(props.storage, { cards: cards.value, edges: edges.value });
+    LocalStorage.set(props.storage, { cards: cards.value, edges: edges.value,strokes:strokes.value });
     error.value = '';
   } catch {
     error.value = 'Layout not saved. Local storage is full.';
@@ -176,15 +204,16 @@ function save() {
 }
 function select(c: Card) {
   if (from.value && from.value !== c.id) {
-    const i = edges.value.findIndex((e) => e.includes(from.value) && e.includes(c.id));
-    if (i < 0) edges.value.push([from.value, c.id]);
+    const i = edges.value.findIndex(([a,b])=>a===from.value&&b===c.id||b===from.value&&a===c.id);
+    if (i < 0) edges.value.push([from.value,c.id,edgeLabel.value]);
+    else if(edgeLabel.value)edges.value[i]![2]=edgeLabel.value;
     else edges.value.splice(i, 1);
-    from.value = '';
+    from.value = edgeLabel.value='';
     save();
   }
   selected.value = c.id;
 }
-function add(p: Pick<Card, 'id' | 'name' | 'image'>) {
+function add(p: Pick<Card, 'id' | 'name' | 'image' | 'shape'>) {
   const n = cards.value.length;
   if (cards.value.some((c) => c.id === p.id)) return;
   if (n >= 120) {
@@ -194,6 +223,7 @@ function add(p: Pick<Card, 'id' | 'name' | 'image'>) {
   cards.value.push({
     id: p.id,
     name: p.name,
+    ...(p.shape?{shape:p.shape}:{}),
     ...(p.image ? { image: p.image } : {}),
     x: 10 + (n % 4) * 195,
     y: 10 + (Math.floor(n / 4) % 12) * 125,
@@ -202,7 +232,7 @@ function add(p: Pick<Card, 'id' | 'name' | 'image'>) {
 }
 function remove() {
   cards.value = cards.value.filter((c) => c.id !== selected.value);
-  edges.value = edges.value.filter((e) => !e.includes(selected.value));
+  edges.value = edges.value.filter(([a,b])=>a!==selected.value&&b!==selected.value);
   selected.value = from.value = '';
   save();
 }
