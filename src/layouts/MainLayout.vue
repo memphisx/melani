@@ -45,6 +45,7 @@
       <router-view />
     </q-page-container>
 
+    <PrivateWorkspace v-model="privateOpen" />
     <Extensions v-model="extensionsOpen" v-model:packs="packs" @removed="clearBindings" />
     <Commands ref="commands" v-model="palette" v-model:custom="custom" :actions="commandsList" :defaults="defaults" :mac="isMac" />
     <BookExport v-model="bookOpen" :name="docs.active?.name ?? ''" @export="options => exportDoc('epub', false, options)" />
@@ -223,6 +224,8 @@ const custom = ref(LocalStorage.getItem<Record<string,string>>('melani.shortcuts
 const defaults: Record<string,string> = { save: '⌘S', open: '⌘O', export: '⇧⌘E', settings: '⌘,', bold: '⌘B', italic: '⌘I', annotation: '⇧⌘M' };
 if (!browserMode) Object.assign(defaults, { folder: '⇧⌘O', new: '⌘N', close: '⌘W', quick: '⌘P' });
 const actions = computed(() => rawActions.value.map(a => custom.value[a.id] ? { ...a, shortcut: custom.value[a.id]! } : a));
+import PrivateWorkspace from "@/components/editor/PrivateWorkspace.vue";
+const privateOpen = ref(false);
 const extensionsOpen = ref(false);
 const packs = ref<InstalledPack[]>(LocalStorage.getItem<InstalledPack[]>(packKey) ?? []);
 function clearBindings(pack:CommandPack) {
@@ -240,6 +243,7 @@ function runExtension(command:DraftCommand) {
 }
 const commandsList = computed<WinAction[]>(() => [
   ...actions.value,
+  { id:"private-workspace", label:"Encrypted workspace", icon:"lock", run:() => privateOpen.value = true },
   { id:'extensions', label:'Manage extensions', icon:'extension', run:() => extensionsOpen.value = true },
   ...packs.value.filter(p => p.enabled).flatMap(({pack}) => pack.commands.map(command => ({
     id:commandId(pack,command),label:pack.name+' · '+command.label,icon:'extension',run:() => runExtension(command),
@@ -356,6 +360,7 @@ async function openFile() {
 }
 
 function onKey(e: KeyboardEvent) {
+  if (privateOpen.value) return;
   if (e.key === 'Escape' && ui.focusMode && !document.querySelector('.q-dialog--modal, .q-menu')) ui.focusMode = false;
   if (palette.value) { commands.value?.capture(e); return; }
   const key = chord(e, isMac);
