@@ -40,6 +40,7 @@ const props = defineProps<{
   modelValue: string;
   externalRev: number;
   readonly?: boolean;
+  isolated?: boolean;
   fontSize: number;
   /** folder of the document, for relative image paths */
   baseDir?: string | null | undefined;
@@ -50,7 +51,7 @@ const emit = defineEmits<{ 'update:modelValue': [string]; scroll: [number] }>();
 
 const ui = useUiStore();
 const docs = useDocumentsStore();
-const wiki = useWikiEditor(refreshMarks);
+const wiki = props.isolated ? undefined : useWikiEditor(refreshMarks);
 const settings = useSettingsStore();
 // Page view: a sheet the width of the chosen paper (at 96 dpi), at least one page tall. Full width: the window's width.
 const pageStyle = computed(() => {
@@ -79,7 +80,7 @@ let replacing = false;
 const markKey = new PluginKey<DecorationSet>('mm-annotations');
 const stripMd = (t: string) => t.replace(/[*_`~]|^#{1,6}\s|^>\s|^[-+*]\s|\[|\]\([^)]*\)/gm, '').trim();
 function buildDecos(doc: PMNode): DecorationSet {
-  const decos = renderedBlocks(doc);
+  const decos = props.isolated ? [] : renderedBlocks(doc);
   for (const m of props.marks ?? []) {
     const needle = stripMd(m.text);
     if (!needle) continue;
@@ -100,7 +101,7 @@ function buildDecos(doc: PMNode): DecorationSet {
       return false;
     });
   }
-  wiki.decorate(doc, decos);
+  wiki?.decorate(doc, decos);
   return DecorationSet.create(doc, decos);
 }
 const annotationPlugin = $prose(
@@ -111,7 +112,7 @@ const annotationPlugin = $prose(
         init: (_c, state) => buildDecos(state.doc),
         apply: (tr, old) => (tr.getMeta(markKey) || tr.docChanged ? buildDecos(tr.doc) : old),
       },
-      props: { handleDOMEvents: { click: (_view, e) => wiki.activate(e), keydown: (_view, e) => wiki.activate(e) }, decorations: (state) => markKey.getState(state) },
+      props: { handleDOMEvents: { click: (_view, e) => wiki?.activate(e) ?? false, keydown: (_view, e) => wiki?.activate(e) ?? false }, decorations: (state) => markKey.getState(state) },
     }),
 );
 function refreshMarks() {
@@ -156,7 +157,7 @@ onMounted(async () => {
           const title = String(node.attrs.title ?? '');
           const style = imageStyle(title);
           const css = imageCss(style);
-          const image = ['img', { ...out[1], src: resolveImageSrc(src, props.baseDir ?? null), 'data-src': src,
+          const image = ['img', { ...out[1], src: props.isolated && !/^data:image\/(png|jpeg|gif|webp);base64,/i.test(src) ? 'data:,' : resolveImageSrc(src, props.baseDir ?? null), 'data-src': src,
             title: style.title, 'data-md-title': title, style: css.image }] as const;
           if (!css.block) return image;
           return ['span', { style: css.wrapper, 'data-mm-figure': '' }, image,
@@ -184,12 +185,15 @@ onMounted(async () => {
     .use(annotationPlugin)
     .create();
   if (disposed) await editor.destroy();
-  else { syncContent(props.modelValue); followJump(); }
+  else {
+    if(props.isolated) editor.action(ctx=>ctx.get(editorViewCtx).dom.setAttribute('spellcheck','false'));
+    syncContent(props.modelValue); followJump();
+  }
 });
 
 onBeforeUnmount(() => {
   disposed = true;
-  wiki.dispose();
+  wiki?.dispose();
   void editor?.destroy();
 });
 
@@ -304,7 +308,7 @@ function scrollToRatio(ratio: number) {
 
 function followJump() {
   const target = ui.destination;
-  if (!editor || props.readonly || !target || target.id !== docs.activeId) return;
+  if (props.isolated || !editor || props.readonly || !target || target.id !== docs.activeId) return;
   ui.destination = undefined;
   const { heading, block } = target.range;
   if (heading !== undefined) return revealHeading(heading);

@@ -241,3 +241,30 @@ test('grammar suggestions are explicit and replace only the selected issue',asyn
   await expect(page.locator('.ProseMirror')).toContainText('One error here');
   expect(checks).toBe(1);
 });
+
+test('private rich edits survive a lock in encrypted history',async({page})=>{
+  await start(page,'Ordinary');
+  await command(page,'Encrypted workspace');
+  await button(page,'New workspace').click();
+  await page.getByLabel('Private Markdown').fill('# Private heading');
+  await page.getByText('Rich editing',{exact:true}).click();
+  const editor=page.locator('.mm-private-editor .ProseMirror');
+  await expect(editor).toContainText('Private heading');
+  await editor.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' edited');
+  await page.getByLabel('Workspace password').fill('temporary test password');
+  await page.getByLabel('Confirm password').fill('temporary test password');
+  await button(page,'Enable encrypted history').click();
+  await expect(page.getByText('Encrypted revision saved on this device.')).toBeVisible();
+  await button(page,'Lock workspace').click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.locator(".mm-private-editor")).toHaveCount(0);
+  await expect(page.locator('.ProseMirror')).toHaveText('Ordinary');
+  await command(page,'Encrypted workspace');
+  await page.getByLabel('Workspace password').fill('temporary test password');
+  await page.getByLabel('Local encrypted revision').click();
+  await page.getByRole('option').first().click();
+  await button(page,'Unlock revision').click();
+  await expect(page.getByLabel('Private Markdown')).toHaveValue(/Private heading edited/);
+});

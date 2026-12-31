@@ -1,14 +1,13 @@
 <template>
   <EditorPopup v-model="open" target=".mm-winbar__actions" label="Encrypted workspace" maximized persistent>
-    <q-card class="mm-private-editor column no-wrap q-pa-sm" style="width: 600px; max-width: 100%; max-height: 90vh">
+    <q-card class="mm-private-editor column no-wrap q-pa-sm" @keydown="activity" @pointerdown="activity" @input="activity" style="width: 780px; max-width: 100%; max-height: 90vh">
       <q-toolbar>
         <q-toolbar-title>Encrypted workspace</q-toolbar-title>
         <q-btn flat dense round icon="lock" aria-label="Lock workspace" :disable="busy" @click="close" />
       </q-toolbar>
       <div class="scroll q-pa-sm">
         <div class="text-caption">
-          Separate Markdown files held in memory. Save an encrypted copy before locking. No autosave or password
-          recovery. Original documents and their history stay unchanged.
+          Enable local encrypted history for autosave and five-minute idle locking. Keep an exported copy. There is no password recovery.
         </div>
         <template v-if="page">
           <div class="row items-center">
@@ -25,7 +24,16 @@
             <q-btn flat dense round icon="add" aria-label="Add private document" @click="add()" />
           </div>
           <q-input dense label="Filename" v-model="page.name" maxlength="200" />
-          <q-input
+          <div class="row items-center">
+            <q-toggle dense label="Rich editing" v-model="rich" />
+            <template v-if="rich">
+              <q-btn v-for="tool in tools" :key="tool.id" flat round dense :icon="tool.icon" :aria-label="'Private '+tool.id" @mousedown.prevent @click="editor?.exec(tool.id)" />
+            </template>
+          </div>
+          <div v-if="rich" style="height:38vh">
+            <WysiwygEditor isolated :key="index" ref="editor" :font-size="15" :external-rev="0" v-model="page.content" />
+          </div>
+          <q-input v-else
             type="textarea"
             rows="12"
             label="Private Markdown"
@@ -40,9 +48,13 @@
           autocomplete="new-password"
           v-model="password"
           label="Workspace password"
-          :disable="busy"
+          :disable="busy || !!group"
         />
         <template v-if="!page">
+          <div v-if="history.length">
+            <q-select dense label="Local encrypted revision" :options="history" v-model="revision" option-value="id" map-options emit-value />
+            <q-btn flat dense no-caps label="Unlock revision" :disable="!password || !revision || busy" @click="recover" />
+          </div>
           <input hidden type="file" ref="picker" accept=".melani" @change="load" />
           <q-btn
             dense
@@ -57,8 +69,10 @@
           <q-btn v-if="docs.active" dense flat no-caps label="Copy active document" @click="add(docs.active)" />
         </template>
         <template v-else>
-          <q-input dense type="password" autocomplete="new-password" v-model="confirm" label="Confirm password" />
-          <q-btn dense flat no-caps class="mm-accent-text" label="Save encrypted copy" @click="save" :loading="busy" />
+          <q-input v-if="!group" dense type="password" autocomplete="new-password" v-model="confirm"  label="Confirm password" />
+          <q-btn v-if="!group" dense flat no-caps label="Enable encrypted history" :disable="busy" @click="enable" />
+          <q-btn v-else dense flat no-caps label="Delete local history" :disable="busy" @click="erase" />
+          <q-btn dense flat no-caps class="mm-accent-text" label="Save encrypted copy"  @click="save" :loading="busy" />
         </template>
         <div role="status">{{ status }}</div>
         <div v-if="closing">
@@ -72,6 +86,9 @@
 </template>
 <script setup lang="ts">
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
+import {Dialog} from 'quasar';
+import {saveRevision,openRevision,removePrivateHistory,revisionLabels} from '@/services/privateHistory';
+import WysiwygEditor from './WysiwygEditor.vue';
 import EditorPopup from './EditorPopup.vue';
 import { useDocumentsStore } from '@/stores/documents';
 import { download } from '@/services/browser';
@@ -87,7 +104,64 @@ const password = ref(''),
   busy = ref(false),
   closing = ref(false),
   picker = ref<HTMLInputElement>();
+const editor=ref<InstanceType<typeof WysiwygEditor>>();
+const tools=[{id:'bold',icon:'format_bold'},{id:'italic',icon:'format_italic'},{id:'h1',icon:'title'},{id:'bulletList',icon:'format_list_bulleted'},{id:'table',icon:'table_chart'},{id:'undo',icon:'undo'},{id:'redo',icon:'redo'}] as const;
+const rich=ref(false),group=ref(''),revision=ref<number>(),history=ref<Awaited<ReturnType<typeof revisionLabels>>>([]);
+let idle:number|undefined, debounce:number|undefined, version=0, saved=-1;
+let writing=Promise.resolve();
+function activity(){
+  clearTimeout(idle);
+  if(group.value)idle=window.setTimeout(()=>void flush(true),300000);
+}
+watch(pages,()=>{
+  version++;
+  clearTimeout(debounce);
+  if(group.value)debounce=window.setTimeout(()=>void flush(false),1200);
+},{deep:true,flush:'sync'});
+async function flush(andLock:boolean){
+  const id=group.value;
+  if(!id)return;
+  clearTimeout(debounce);
+  if(andLock)busy.value=true;
+  writing=writing.then(async()=>{
+    if(group.value!==id)return;
+    while(saved!==version && id===group.value){
+      const target=version;
+      await saveRevision(id,pages.value,password.value);
+      if(id!==group.value)return;
+      saved=target;
+    }
+    status.value='Encrypted revision saved on this device.';
+    if(andLock)lock();
+  }).catch(e=>{status.value='Autosave failed. Export before locking. '+String(e);activity();});
+  await writing;
+  busy.value=false;
+}
+async function enable(){
+  if(password.value.length<12 || confirm.value!==password.value){status.value='Confirm a matching password of at least 12 characters.';return;}
+  group.value=crypto.randomUUID();activity();await flush(false);
+}
+async function recover(){
+  if(!revision.value)return;
+  busy.value=true;
+  try {
+    const data=await openRevision(revision.value,password.value);
+    pages.value=data.pages;group.value=data.group;confirm.value=password.value;saved=version;
+    status.value='Local history enabled.';activity();
+  } catch(e){status.value=String(e);}
+  finally{busy.value=false;}
+}
+function erase(){
+  const id=group.value;
+  Dialog.create({message:'Delete all local encrypted revisions of this workspace and turn off autosave?',cancel:true}).onOk(async()=>{
+    if(group.value!==id)return;
+    clearTimeout(debounce);clearTimeout(idle);group.value='';saved=-1;
+    await writing;
+    try{await removePrivateHistory(id);status.value='Local history removed.';}catch(e){status.value=String(e);}
+  });
+}
 function clear() {
+  clearTimeout(idle);clearTimeout(debounce);saved=-1;group.value='';revision.value=undefined;rich.value=false;
   password.value = confirm.value = status.value = '';
   pages.value = [];
   index.value = 0;
@@ -98,6 +172,7 @@ function lock() {
   open.value = false;
 }
 function close() {
+  if(group.value){void flush(true);return;}
   if (page.value) closing.value = true;
   else lock();
 }
@@ -105,10 +180,11 @@ function guard(event: BeforeUnloadEvent) {
   if (page.value) event.preventDefault();
 }
 watch(open, (active) => {
+  if(active)void revisionLabels().then(rows=>history.value=rows).catch(e=>status.value=String(e));
   if (active) window.addEventListener('beforeunload', guard);
   else window.removeEventListener('beforeunload', guard);
 });
-onBeforeUnmount(() => window.removeEventListener('beforeunload', guard));
+onBeforeUnmount(()=>{clear();window.removeEventListener('beforeunload',guard);});
 function add(source?: PrivatePage) {
   if (busy.value) return;
   pages.value.push({ name: source?.name ?? 'Untitled.md', content: source?.content ?? '' });
