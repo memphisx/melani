@@ -1,4 +1,4 @@
-import { designMarker, graphic, graphicImage, readDesign, themes, type Graphic, type Layout, type Theme } from './slideDesign';
+import { designMarker, graphic, graphicImage, readDesign, paletteFor, type Graphic, type Layout, type Theme } from './slideDesign';
 import type { Nodes } from 'mdast';
 import { frontMatter, parseMarkdown } from './markdown';
 
@@ -77,7 +77,7 @@ export function parseDeck(markdown: string) {
       if (style) {
         ({ theme, layout } = style);
         design = [n.position!.start.offset!, n.position!.end.offset!];
-      } else if (illustration) graphics.push(illustration);
+      } else if (illustration) graphics.push({...illustration,range:[n.position!.start.offset!,n.position!.end.offset!]});
       else if (n.type === 'html' && raw === notesMarker) {
         notesStart = n.position!.start.offset;
         notesAt = n.position!.end.offset;
@@ -168,7 +168,7 @@ section+section{break-before:page}h1{font-size:34pt;margin:0 0 .3in;border-top:5
 main{display:flex;gap:.25in;flex:1;min-height:0}article{white-space:pre-wrap;overflow-wrap:anywhere;flex:1.5;line-height:1.22}
 aside{display:flex;flex:1;min-width:0;flex-direction:column}img{object-fit:contain;width:100%;min-height:0;flex:1}
 </style></head><body>${slides.map(s => {
-    const palette = themes[s.theme];
+    const palette = paletteFor(s.theme);
     return `<section style="--accent:#${palette.accent};background:#${palette.background};color:#${palette.ink};text-align:${s.layout === 'Centred' ? 'center' : 'left'}"><h1>${escape(s.title)}</h1><main style="flex-direction:${s.layout === 'Image left' ? 'row-reverse' : 'row'}">
 ${s.text ? `<article style="font-size:${slideFont(s)}pt">${escape(s.text)}</article>` : ''}
 ${s.images.length ? '<aside>' + s.images.map(url => '<img src="' + escape(url) + '">').join('') + '</aside>' : ''}

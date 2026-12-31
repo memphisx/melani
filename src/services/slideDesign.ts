@@ -5,13 +5,20 @@ export const themes = {
 };
 export const layouts = ['Standard', 'Centred', 'Image left'] as const;
 export type Layout = typeof layouts[number];
-export type Theme = keyof typeof themes;
+export type Theme = keyof typeof themes | `Custom-${string}`;
+export function paletteFor(theme:Theme) {
+  if (theme === 'Paper' || theme === 'Midnight' || theme === 'Sage') return themes[theme];
+  const parts = /^Custom-([A-F0-9]{6})-([A-F0-9]{6})-([A-F0-9]{6})$/.exec(theme);
+  return parts ? {background:parts[1]!,ink:parts[2]!,accent:parts[3]!} : themes.Paper;
+}
 export const themeNames = Object.keys(themes) as Theme[];
 export function designMarker(theme: Theme, layout: Layout) {
   return `<!-- design: ${theme} / ${layout} -->`;
 }
 export function readDesign(raw: string) {
-  for (const theme of themeNames) for (const layout of layouts) {
+  const custom = /^<!-- design: (Custom-[A-F0-9]{6}-[A-F0-9]{6}-[A-F0-9]{6}) \/ /.exec(raw);
+  const options = custom ? [custom[1] as Theme] : themeNames;
+  for (const theme of options) for (const layout of layouts) {
     if (raw === designMarker(theme, layout)) return { theme, layout };
   }
 }
@@ -24,11 +31,11 @@ export const templates = {
   Closing: designMarker('Sage', 'Centred') + '\n\n# Questions?\n\nThank you',
 };
 
-export type Graphic = { kind: 'bars' | 'flow'; rows: string[] };
+export type Graphic = { kind: 'bars' | 'flow'; rows: string[]; range?: [number,number] };
 export function graphic(kind: string, value: string): Graphic | undefined {
   if (kind !== 'bars' && kind !== 'flow') return;
   const rows = value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-  if (!rows.length || rows.length > 8 || rows.some(s => s.length > 60)) return;
+  if (!rows.length || rows.length > 8 || rows.some(s => s.length > 60 || /^~~~/.test(s))) return;
   if (kind === 'bars' && rows.some(row => !/^.+:\s*\d+(?:\.\d+)?$/.test(row))) return;
   return { kind, rows };
 }
@@ -39,7 +46,7 @@ export function graphicSource(g: Graphic) {
 
 // Generate a self-contained vector illustration. Labels are text, never markup.
 export function graphicImage(g: Graphic, theme: Theme) {
-  const { accent, ink, background } = themes[theme];
+  const { accent, ink, background } = paletteFor(theme);
   const interval = 540 / g.rows.length;
   const labels = g.rows.map(s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
   const values = g.rows.map(row => Number(row.slice(row.lastIndexOf(':') + 1)));

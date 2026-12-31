@@ -176,3 +176,22 @@ test('Word embeds typeset formulas and diagrams without changing Markdown',async
   expect(Object.keys(doc).filter(f => f.startsWith('word/media/') && f.endsWith('.png'))).toHaveLength(2);
   await expect(page.locator('.ProseMirror')).toContainText('$x^2$');
 });
+
+test('encrypted copy reopens outside the regular document list',async({page})=>{
+  await start(page,'Private test content');
+  await command(page,'Encrypted workspace');
+  await button(page,'Copy active document').click();
+  await page.getByLabel('Workspace password').fill('temporary test password');
+  await page.getByLabel('Confirm password').fill('temporary test password');
+  const download=page.waitForEvent('download');
+  await button(page,'Save encrypted copy').click();
+  const bytes=await readFile(await (await download).path());
+  expect(bytes.includes('Private test content')).toBe(false);
+  await button(page,'Lock workspace').click();
+  await button(page,'Discard and lock').click();
+  await expect(page.getByLabel('Private Markdown')).toHaveCount(0);
+  await command(page,'Encrypted workspace');
+  await page.getByLabel('Workspace password').fill('temporary test password');
+  await page.locator('input[accept=".melani"]').setInputFiles({name:'test.melani',mimeType:'application/octet-stream',buffer:bytes});
+  await expect(page.getByLabel('Private Markdown')).toHaveValue('Private test content');
+});

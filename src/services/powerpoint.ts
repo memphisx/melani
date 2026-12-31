@@ -1,4 +1,4 @@
-import { themes, graphicSource } from './slideDesign';
+import { paletteFor, graphicSource } from './slideDesign';
 import PptxGenJS from 'pptxgenjs';
 import { slideFont, type Slide } from './slides';
 import { xmlText } from './exportTree';
@@ -10,7 +10,7 @@ export async function toPowerPoint(slides: Slide[], title: string, includeNotes 
   deck.title = xmlText(title);
   for (const slide of slides) {
     const page = deck.addSlide();
-    const palette = themes[slide.theme];
+    const palette = paletteFor(slide.theme);
     page.background = { color: palette.background };
     const left = slide.layout === 'Image left';
     page.addShape(deck.ShapeType.rect, { x: 0.8, y: 0.55, w: 11.73, h: 0.05,

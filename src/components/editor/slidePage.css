@@ -10,3 +10,9 @@
 .deck-body { flex: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.22; }
 .deck-art { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .deck-art img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+@media (prefers-reduced-motion: no-preference) {
+  .deck-fade { animation: deck-appear .35s ease-out; }
+  .deck-rise { animation: deck-appear .35s ease-out, deck-lift .35s ease-out; }
+  @keyframes deck-appear { from {opacity:0} }
+  @keyframes deck-lift { from {transform:translateY(4%)} }
+}

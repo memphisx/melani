@@ -17,9 +17,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { slideFont, type Slide } from '@/services/slides';
-import { themes } from '@/services/slideDesign';
+import { paletteFor } from '@/services/slideDesign';
 const props = defineProps<{ slide: Slide }>();
-const palette = computed(() => themes[props.slide.theme]);
+const palette = computed(() => paletteFor(props.slide.theme));
 </script>
 
 <style src="./slidePage.css"></style>

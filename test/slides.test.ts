@@ -82,3 +82,13 @@ it('renders labelled diagrams, keeps malformed charts readable and omits private
   expect(slide.text).toContain('invalid');
   expect(slidePages([slide])).not.toContain('Private');
 });
+
+it('preserves custom master colours and exposes editable graphic positions before private notes',async()=>{
+  const md='<!-- design: Custom-123456-ABCDEF-FFAA00 / Centred -->\n\n# Sales\n\n~~~bars\nQ1: 9\n~~~\n\n<!-- notes -->\nPrivate';
+  const slide=slidesFromMarkdown(md)[0]!;
+  expect(slide.theme).toBe('Custom-123456-ABCDEF-FFAA00');
+  expect(md.slice(...slide.graphics[0]!.range!)).toBe('~~~bars\nQ1: 9\n~~~');
+  expect(slidePages([slide])).toContain('123456');
+  const parts=unzipSync(await toPowerPoint(slidesFromMarkdown(md.split('~~~')[0]!),'Sales'));
+  expect(strFromU8(parts['ppt/slides/slide1.xml']!)).toContain('Custom-123456-ABCDEF-FFAA00');
+});

@@ -90,9 +90,9 @@
         <q-separator v-if="!presenting && !small" vertical />
         <section v-if="presenting || !small || !editing" class="col column no-wrap q-pa-sm" style="min-width: 0">
           <div class="col flex flex-center deck-stage">
-            <SlidePage class="shadow-2" :slide="slide" aria-label="Slide preview" />
+            <SlidePage :key="index" :class="effect" class="shadow-2" :slide="slide" aria-label="Slide preview" />
             <Teleport v-if="audience" :to="audience">
-              <SlidePage :slide="slide" />
+              <SlidePage :key="index" :class="effect" :slide="slide" />
             </Teleport>
           </div>
           <div v-if="slide.notes && (!presenting || showNotes)" class="q-pa-sm scroll" style="max-height: 25%">
@@ -124,6 +124,8 @@
                 <q-select dense class="q-mt-sm" label="Layout" :model-value="slide.layout" :options="layouts"
                   @update:model-value="write(styleSlide(markdown, slide, slide.theme, $event))" />
               </q-item-section></q-item>
+              <q-item><q-item-section><q-select dense label="Transition" v-model="motion" :options="['None','Fade','Rise']" /></q-item-section></q-item>
+              <SlideDesigner :markdown="markdown" :slide="slide" :slides="slides" @change="write" />
               <q-item clickable v-close-popup @click="applyTheme">
                 <q-item-section>Apply theme to all slides</q-item-section>
               </q-item>
@@ -155,7 +157,8 @@
         <q-btn flat round dense icon="chevron_left" aria-label="Previous slide" :disable="!index" @click="move(-1)" />
         <span aria-live="polite">{{ index + 1 }} / {{ slides.length }}</span>
         <q-btn flat round dense icon="chevron_right" aria-label="Next slide" :disable="index + 1 >= slides.length" @click="move(1)" />
-        <q-btn v-if="presenting && slide.notes" flat dense no-caps :label="showNotes ? 'Hide notes' : 'Show notes'" @click="showNotes = !showNotes" />
+        <SlideRecording v-if="presenting" :slide="slide" :motion="motion" />
+        <q-btn v-if="presenting && slide.notes"  flat dense no-caps :label="showNotes ? 'Hide notes' : 'Show notes'" @click="showNotes = !showNotes" />
       </q-toolbar>
     </q-card>
   </q-dialog>
@@ -168,6 +171,8 @@ import { browserMode } from '@/boot/host';
 import { hdIcon } from '@etesian-design/quasar';
 import { layouts, templates, themeNames } from '@/services/slideDesign';
 import { usePresenter } from './usePresenter';
+import SlideDesigner from './SlideDesigner.vue';
+import SlideRecording from './SlideRecording.vue';
 import SlidePage from './SlidePage.vue';
 import EditorPopup from './EditorPopup.vue';
 import { notesMarker, parseDeck, moveSlide, styleSlide, slideSeparator, slidesFromMarkdown, splitDeck } from '@/services/slides';
@@ -181,6 +186,8 @@ const small = computed(() => $q.screen.width < 700);
 const source = ref<QInput>();
 const includeNotes = ref(false);
 const presenting = ref(false);
+const motion = ref('None');
+const effect = computed(()=>presenting.value ? 'deck-'+motion.value.toLowerCase() : '');
 const editing = ref(false);
 const showNotes = ref(false);
 const index = ref(0);

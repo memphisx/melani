@@ -201,3 +201,25 @@ test('compact design menu adds a process slide and reorders without dragging', a
   await button(page, 'Preview').click();
   await expect(page.getByLabel('Slide preview').locator('img')).toBeVisible();
 });
+
+test('chart editor writes Markdown and video captures only the slide stage',async({page,browserName})=>{
+  test.skip(browserName!=='chromium');
+  await action(page,'New presentation');
+  await page.getByLabel('Presentation Markdown').fill('# Public\n\n<!-- notes -->\n\nPrivate cue');
+  await button(page,'Slide design').click();
+  await page.getByText('Chart editor',{exact:true}).click();
+  await page.getByLabel('One row per line').fill('Q1: 20\nQ2: 40');
+  await button(page,'Apply chart').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('Presentation Markdown')).toHaveValue(/~~~bars[\s\S]+<!-- notes -->/);
+  await button(page,'Present').click();
+  await button(page,'Record slides').click();
+  await expect(page.locator('.record-stage')).not.toContainText('Private cue');
+  await page.waitForFunction(()=>document.querySelector('.record-stage img') instanceof HTMLImageElement);
+  await expect(page.locator('.record-stage')).toHaveAttribute('data-ready','true',{timeout:12000});
+  const download=page.waitForEvent('download');
+  await button(page,'Save recording').click();
+  const bytes=await readFile(await (await download).path());
+  expect(bytes.subarray(0,4).toString('hex')).toBe('1a45dfa3');
+  expect(bytes.length).toBeGreaterThan(1000);
+});
