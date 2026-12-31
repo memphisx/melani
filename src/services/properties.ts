@@ -9,6 +9,7 @@ export interface Property {
   start: number;
   end: number;
   editable: boolean;
+  removeStart?: number;
 }
 const date = /^\d{4}-\d{2}-\d{2}$/;
 const closing = /(?:---|\.\.\.)[ \t]*(?:\r?\n)?$/;
@@ -23,12 +24,14 @@ export function properties(source: string, nested=false) {
   try {
     const doc = parseDocument(yaml, { logLevel: 'silent', prettyErrors: false });
     if (doc.errors.length || doc.warnings.length || !isMap(doc.contents) || doc.contents.flow) return { fields, error: message };
-    function collect(map:import('yaml').YAMLMap,prefix=''){
+    function collect(map:import('yaml').YAMLMap,prefix='',parentStart?:number){
     if(prefix.split('.').length>16)throw Error(message);
     for (const { key, value } of map.items) {
       if (!isScalar(key) || typeof key.value !== 'string') throw Error(message);
+      const removeStart=map.items.length===1?parentStart:undefined;
       if(nested&&isMap(value)&&!value.anchor&&!value.tag&&!value.flow){
-        collect(value,prefix+key.value+'.');continue;
+        const line=key.range?source.lastIndexOf('\n',offset+key.range[0]-1)+1:undefined;
+        collect(value,prefix+key.value+'.',removeStart??line);continue;
       }
       const scalar = isScalar(value) ? value.value : undefined;
       const tags = isSeq(value) && value.items.every(v => isScalar(v) && typeof v.value === 'string')
@@ -40,7 +43,7 @@ export function properties(source: string, nested=false) {
       const editable = !!node?.range && key.value === key.value.trim() && !!key.value && !!key.range
         && !/[\r\n]/.test(source.slice(offset + key.range[0], start)) && !key.anchor && !key.tag && !node.anchor && !node.tag && !/[\r\n]/.test(source.slice(start, end))
         && (tags ? isSeq(value) && !!value.flow && value.items.every(v => isScalar(v) && !v.anchor && !v.tag) && tags.every(t => !t.includes(',')) : scalar != null && (type !== 'Number' || Number.isFinite(scalar)));
-      fields.push({ key: prefix+key.value, type, value: type==='Relation'?String(scalar).slice(2,-2):tags ? tags.join(', ') : String(scalar ?? ''), start, end, editable });
+      fields.push({ ...(removeStart===undefined?{}:{removeStart}), key: prefix+key.value, type, value: type==='Relation'?String(scalar).slice(2,-2):tags ? tags.join(', ') : String(scalar ?? ''), start, end, editable });
     }
     }
     collect(doc.contents);
@@ -108,7 +111,9 @@ export function setProperty(source: string, name: string, type: PropertyType, va
 export function removeProperty(source: string, key: string) {
   const item = properties(source,true).fields.find(f => f.key === key);
   if (!item?.editable) throw new Error(message);
-  const start = source.lastIndexOf('\n', item.start - 1) + 1;
+  const line = source.lastIndexOf('\n', item.start - 1) + 1;
+  const start=item.removeStart??line;
+  if(source.slice(start,line).includes('#'))throw new Error('Remove this property in Source view to preserve YAML comments.');
   const end = source.indexOf('\n', item.end) + 1;
   const header = frontMatter(source);
   if (!end || end > header.length) throw new Error(message);

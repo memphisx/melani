@@ -47,3 +47,10 @@ test('creates and edits nested properties while keeping comments and relations',
  expect(properties(linked,true).fields.map(f=>f.value)).toEqual(['Helen','Athens']);
  expect(setProperty(linked,'person.name','Text','Eleni',true)).toContain('"Eleni"');
 });
+test('deleting the final nested leaf prunes only empty ancestors',()=>{
+ const source='---\nauthor:\n  home:\n    city: Paris\n  name: Pat\n---\nBody';
+ const after=removeProperty(source,'author.home.city');
+ expect(after).toBe('---\nauthor:\n  name: Pat\n---\nBody');
+ expect(removeProperty(after,'author.name')).toBe('Body');
+ expect(()=>removeProperty(after.replace('author:', 'author: # protected'),'author.name')).toThrow(/comments/);
+});

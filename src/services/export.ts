@@ -163,6 +163,29 @@ export async function toOdt(md: string, paper: PaperSize, custom?: DocumentStyle
     if ('children' in node) for (const child of node.children) await prepare(child);
   }
   await prepare(root);
+  const layouts: string[] = [], masters: string[] = [], starts: string[] = [];
+  const body = layoutSections(root).map(({layout, root: part}, i) => {
+    const master = i ? 'Section' + i : 'Standard';
+    const header = layout?.header || style?.header, footer = layout?.footer || style?.footer;
+    const wide = layout?.landscape;
+    const columns = layout && layout.columns > 1
+      ? `<style:columns fo:column-count="${layout.columns}" fo:column-gap="0.85cm"/>` : '';
+    layouts.push(`<style:page-layout style:name="PL${i}"><style:page-layout-properties
+      fo:page-width="${wide ? p.h : p.w}" fo:page-height="${wide ? p.w : p.h}"
+      style:print-orientation="${wide ? 'landscape' : 'portrait'}"
+      fo:margin-top="${margin}cm" fo:margin-bottom="${margin}cm" fo:margin-left="${margin}cm" fo:margin-right="${margin}cm">${columns}</style:page-layout-properties></style:page-layout>`);
+    masters.push(`<style:master-page style:name="${master}" style:page-layout-name="PL${i}">
+      ${header ? '<style:header><text:p>'+esc(header)+'</text:p></style:header>' : ''}
+      ${footer || style?.pageNumbers ? '<style:footer><text:p>'+esc(footer ?? '')+(style?.pageNumbers ? ' <text:page-number text:select-page="current">1</text:page-number>' : '')+'</text:p></style:footer>' : ''}
+      </style:master-page>`);
+    const xml = odtBlock(part, { frames });
+    if (!i) return xml;
+    // Attach the page master to the heading itself to avoid an empty leading paragraph.
+    const first = /^<text:[hp] text:style-name="([^"]+)"/.exec(xml);
+    starts.push(`<style:style style:name="Start${i}" style:family="paragraph" style:parent-style-name="${first?.[1] ?? 'Text_20_body'}" style:master-page-name="${master}"><style:paragraph-properties fo:break-before="page"/></style:style>`);
+    return first ? xml.replace(first[1]!, 'Start'+i) : `<text:p text:style-name="Start${i}"/>` + xml;
+  }).join('');
+
   const head = (lvl: number, size: string) => `<style:style style:name="Heading_20_${lvl}" style:display-name="Heading ${lvl}" style:family="paragraph" style:default-outline-level="${lvl}"><style:paragraph-properties fo:margin-top="0.4cm" fo:margin-bottom="0.2cm" fo:keep-with-next="always"/><style:text-properties fo:font-size="${size}" fo:font-weight="bold"/></style:style>`;
   const styles = `<?xml version="1.0" encoding="UTF-8"?><office:document-styles ${NS}><office:styles>
 <style:default-style style:family="paragraph"><style:text-properties style:font-name="${style?.font ?? 'Liberation Sans'}" fo:font-family="${style?.font ?? "'Liberation Sans', Arial, sans-serif"}" fo:font-size="${style?.size ?? 11}pt"/></style:default-style>
@@ -174,15 +197,13 @@ ${head(1, '20pt')}${head(2, '16pt')}${head(3, '13pt')}${head(4, '11pt')}${head(5
 <style:style style:name="HR" style:family="paragraph"><style:paragraph-properties fo:border-bottom="0.03cm solid #bbbbbb" fo:margin-bottom="0.3cm"/></style:style>
 <style:style style:name="Table_20_Contents" style:display-name="Table Contents" style:family="paragraph"/>
 <style:style style:name="Table_20_Heading" style:display-name="Table Heading" style:family="paragraph"><style:text-properties fo:font-weight="bold"/></style:style>
-</office:styles><office:automatic-styles><style:page-layout style:name="PL"><style:page-layout-properties fo:page-width="${p.w}" fo:page-height="${p.h}" fo:margin-top="${margin}cm" fo:margin-bottom="${margin}cm" fo:margin-left="${margin}cm" fo:margin-right="${margin}cm"/></style:page-layout></office:automatic-styles>
-<office:master-styles><style:master-page style:name="Standard" style:page-layout-name="PL">
-${style?.header ? '<style:header><text:p>'+esc(style.header)+'</text:p></style:header>' : ''}
-${style?.footer || style?.pageNumbers ? '<style:footer><text:p>'+esc(style.footer ?? '')+(style.pageNumbers ? ' <text:page-number text:select-page="current">1</text:page-number>' : '')+'</text:p></style:footer>' : ''}
-</style:master-page></office:master-styles></office:document-styles>`;
+</office:styles><office:automatic-styles>${layouts.join('')}</office:automatic-styles>
+<office:master-styles>${masters.join('')}</office:master-styles></office:document-styles>`;
   const listLevels = (ordered: boolean) => Array.from({ length: 6 }, (_, i) => ordered
     ? `<text:list-level-style-number text:level="${i + 1}" style:num-format="1" style:num-suffix="."><style:list-level-properties text:space-before="${i * 0.6}cm" text:min-label-width="0.6cm"/></text:list-level-style-number>`
     : `<text:list-level-style-bullet text:level="${i + 1}" text:bullet-char="${'•◦▪'[i % 3]}"><style:list-level-properties text:space-before="${i * 0.6}cm" text:min-label-width="0.6cm"/></text:list-level-style-bullet>`).join('');
   const content = `<?xml version="1.0" encoding="UTF-8"?><office:document-content ${NS}><office:automatic-styles>
+${starts.join('')}
 <style:style style:name="B" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>
 <style:style style:name="I" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
 <style:style style:name="S" style:family="text"><style:text-properties style:text-line-through-style="solid"/></style:style>
@@ -192,7 +213,7 @@ ${['Table_20_Contents', 'Table_20_Heading', 'Text_20_body'].flatMap(base => ['le
 <style:style style:name="T" style:family="table"><style:table-properties table:align="left"/></style:style>
 <style:style style:name="TC" style:family="table-cell"><style:table-cell-properties fo:border="0.03cm solid #bbbbbb" fo:padding="0.1cm"/></style:style>
 <text:list-style style:name="LU">${listLevels(false)}</text:list-style><text:list-style style:name="LO">${listLevels(true)}</text:list-style>
-</office:automatic-styles><office:body><office:text>${odtBlock(root, { frames })}</office:text></office:body></office:document-content>`;
+</office:automatic-styles><office:body><office:text>${body}</office:text></office:body></office:document-content>`;
   const manifest = `<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">
 <manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/>
 <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
