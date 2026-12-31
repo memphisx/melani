@@ -79,6 +79,7 @@ export interface GitRevision { commit: string; ts: number; subject: string }
 export interface HostChannels {
   'git:history': [{ path: string }, GitRevision[]];
   'git:revision': [{ path: string; commit: string }, string];
+  'backup:project': [{root:string;folder:string;restore:boolean;drafts?:Uint8Array}, {path:string;skipped:number}];
   'fs:readFile': [{ path: string }, string];
   /** expected is the last read revision, null for exclusive creation, omitted for confirmed Save As. */
   'fs:writeFile': [{ path: string; content: string; expected?: string | null }, void];

@@ -2,7 +2,8 @@ import { ref, watch, onBeforeUnmount } from 'vue';
 import { Notify } from 'quasar';
 import { useSettingsStore } from '@/stores/settings';
 import { useDocumentsStore } from '@/stores/documents';
-import { browserMode } from '@/boot/host';
+import {useWorkspaceStore} from '@/stores/workspace';
+import { browserMode,host } from '@/boot/host';
 import { archive, copies, retain } from '@/services/localCopies';
 
 const busy = ref(false),
@@ -14,13 +15,17 @@ async function refresh() {
 export function useCopies() {
   const settings = useSettingsStore(),
     docs = useDocumentsStore();
+  const ws=useWorkspaceStore();
   async function make(manual = false) {
     const interval = manual ? 0 : settings.s.backupEvery * 3600000;
     if (busy.value || (!manual && !interval)) return;
     busy.value = true;
     try {
       const time = Date.now();
-      if (interval && time - ((await copies.orderBy('time').last())?.time ?? 0) < interval) return;
+      const root=browserMode?null:ws.root;
+      const folder=root && settings.s.backupFolders[root];
+      const key='melani.last-copy.'+JSON.stringify([root,folder]);
+      if(interval && time-Number(localStorage.getItem(key) ?? 0)<interval)return;
       let library: string | undefined;
       if (browserMode) {
         const { backupLibrary } = await import('@/services/libraryBackup');
@@ -30,15 +35,22 @@ export function useCopies() {
           if (!(e instanceof Error && e.message === 'There are no saved files to back up.')) throw e;
         }
       }
-      if (!docs.docs.length && !library) {
+      if (!docs.docs.length && !library && !folder) {
         status.value = 'No documents to back up.';
         return;
       }
       if (!manual && !settings.s.backupEvery) return;
-      const bytes = archive(docs.docs, library);
-      await retain({ time, bytes, name: 'melani-' + time + '.zip' }, interval);
-      await refresh();
-      status.value = 'Local backup saved.';
+      if(docs.docs.length || library){
+        const bytes=archive(docs.docs,library);
+        await retain({time,bytes,name:'melani-'+time+'.zip'},0);
+        await refresh();
+      }
+      if(root && folder){
+        const drafts=docs.docs.filter(d=>d.path && (d.path.startsWith(root+'/') || d.path.startsWith(root+'\\')));
+        const result=await host.call('backup:project',{root,folder,restore:false,...(drafts.length?{drafts:archive(drafts)}:{})});
+        status.value='Saved '+result.path+' · '+result.skipped+' links or special files skipped.';
+      } else status.value='Local backup saved.';
+      localStorage.setItem(key,String(time));
     } catch (e) {
       status.value = 'Backup failed. ' + String(e);
       if (!manual) Notify.create({ type: 'warning', message: status.value });
@@ -51,10 +63,11 @@ export function useCopies() {
 export function scheduleCopies() {
   const { make } = useCopies(),
     settings = useSettingsStore();
+  const workspace=useWorkspaceStore();
   let timer: ReturnType<typeof setInterval> | undefined;
   watch(
-    () => settings.s.backupEvery,
-    (hours) => {
+    [()=>settings.s.backupEvery,()=>workspace.root],
+    ([hours]) => {
       clearInterval(timer);
       if (hours) {
         void make();

@@ -4,8 +4,16 @@
       <p class="text-caption">
         While Melani is running, keep up to seven unencrypted ZIP copies on this device. Includes open drafts{{
           browserMode ? ' and a detailed library backup' : ''
-        }}. Excludes private workspaces and unopened desktop files. Download copies before clearing app data.
+        }}. Local ZIPs exclude private workspaces and unopened desktop files. Download copies before clearing app data.
       </p>
+      <template v-if="!browserMode">
+        <div v-if="ws.root" class="text-caption">External project copies include all regular files under {{ws.root}}, including hidden files, unpublished material and assets. Stored unencrypted until you remove them.</div>
+        <div v-if="ws.root" class="text-caption" style="overflow-wrap:anywhere">{{s.backupFolders[ws.root] || 'No external destination'}}</div>
+        <q-btn flat dense no-caps label="Choose project backup folder" :disable="!ws.root||busy" @click="chooseFolder" />
+        <q-btn flat dense no-caps v-if="ws.root && s.backupFolders[ws.root]" label="Disconnect folder" @click="delete s.backupFolders[ws.root!]" />
+        <q-btn flat dense no-caps label="Restore project copy" :disable="busy" @click="restore" />
+        <p class="text-caption">To restore, choose a Melani backup folder, then its destination. A new directory is created.</p>
+      </template>
       <q-select
         dense
         v-model="s.backupEvery"
@@ -48,13 +56,32 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useSettingsStore } from '@/stores/settings';
-import { browserMode } from '@/boot/host';
+import { useWorkspaceStore } from '@/stores/workspace';
+import { browserMode,host } from '@/boot/host';
 import { download } from '@/services/browser';
 import { copies, preferences, parsePreferences } from '@/services/localCopies';
 import { useCopies } from '@/composables/localCopies';
 import { Dialog } from 'quasar';
 const s = useSettingsStore().s;
 const { busy, status, make, refresh, rows } = useCopies();
+const ws=useWorkspaceStore();
+async function chooseFolder(){
+  const root=ws.root;
+  const folder=await host.call('dialog:openFolder');
+  if(folder && root && root===ws.root)s.backupFolders[root]=folder;
+}
+async function restore(){
+  busy.value=true;
+  try{
+    const root=await host.call('dialog:openFolder');
+    if(!root)return;
+    const folder=await host.call('dialog:openFolder');
+    if(!folder)return;
+    const result=await host.call('backup:project',{root,folder,restore:true});
+    status.value='Restored '+result.path+' · '+result.skipped+' links or special files skipped.';
+  }catch(e){status.value=String(e);}
+  finally{busy.value=false;}
+}
 const intervals = [
   { value: 0, label: 'Off' },
   { value: 1, label: 'Hourly' },
