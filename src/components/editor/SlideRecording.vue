@@ -131,6 +131,11 @@ async function start() {
       await mixer.resume();
       if(disposed){stream.getTracks().forEach(t=>t.stop());stop();return;}
       bus=mixer.createMediaStreamDestination();
+      // Keep audio timestamps moving between clips, including slides with no audio.
+      const silence=mixer.createConstantSource();
+      silence.offset.value=0;
+      silence.connect(bus);
+      silence.start();
       if(props.narrate){mic=stream;mixer.createMediaStreamSource(mic).connect(bus);}
       stream=bus.stream;
       emit('mixing',true);
