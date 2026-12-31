@@ -14,7 +14,7 @@ for (const file of [
   'LICENSE', 'README.md', 'CONTRIBUTING.md', 'docs/guide.md', 'docs/assistants.md', 'docs/recovery.md', 'docs/shortcuts.md', 'ROADMAP.md', 'REVIEW.md', 'docs/compatibility.md', 'docs/extensions.md',
   '.nvmrc', 'package.json', 'package-lock.json', 'index.html', '.github/workflows/desktop.yml',
   'vitest.config.ts', 'playwright.config.ts', 'playwright.compat.config.ts',
-  'scripts/screenshots.mjs', 'scripts/smoke-package.mjs', 'scripts/format-samples.mjs', 'scripts/check-formats.sh',
+  'scripts/safari.mjs', 'scripts/screenshots.mjs', 'scripts/smoke-package.mjs', 'scripts/format-samples.mjs', 'scripts/check-formats.sh',
   'scripts/assemble-release.sh', 'scripts/assemble-release.test.sh', 'scripts/package-mac.sh',
   'scripts/package-mac.test.sh', 'scripts/release.mjs', 'scripts/release.test.mjs',
   'scripts/verify-mac.sh', 'scripts/verify-package.sh',

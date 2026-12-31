@@ -166,7 +166,7 @@ async function createWindow() {
     const choice = dialog.showMessageBoxSync(win, {
       type: 'warning',
       message: 'Close without saving?',
-      detail: 'Recent edits may remain in Recover drafts on this device.',
+      detail: 'Recent edits may remain in Recover drafts. Unsaved private workspace edits cannot be recovered.',
       buttons: ['Keep editing', 'Close without saving'],
       defaultId: 0,
       cancelId: 0,

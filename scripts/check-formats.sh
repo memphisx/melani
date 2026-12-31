@@ -15,7 +15,7 @@ for file in report.docx report.odt public.pptx presenter.pptx; do
   pdftotext "$pdf" "$out/text"
   grep -Fq 'Harbour · Λιμάνι' "$out/text"
   case "$file" in
-    report.*) grep -Fq 'Harbour emblem' "$out/text" ;;
+    report.*) grep -Fq 'Station report' "$out/text"; grep -Fq 'Field notes' "$out/text"; grep -Fq 'Harbour emblem' "$out/text" ;;
   esac
   grep -Fq 'Check the weather' "$out/text"
   if grep -Fq 'Private cue' "$out/text"; then

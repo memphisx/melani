@@ -1,28 +1,81 @@
 <template>
   <div class="row items-center q-gutter-sm">
-    <q-select class="col" dense use-input hide-selected fill-input input-debounce="100" label="Add a document" :model-value="null"
-      :options="options" option-label="name" @filter="search" @update:model-value="add" />
+    <q-select
+      class="col"
+      dense
+      use-input
+      hide-selected
+      fill-input
+      input-debounce="100"
+      label="Add a document"
+      :model-value="null"
+      :options="options"
+      option-label="name"
+      @filter="search"
+      @update:model-value="add"
+    />
     <q-btn dense flat no-caps icon="image" label="Image" @click="picker?.click()" />
     <input hidden type="file" accept="image/png,image/jpeg,image/webp" ref="picker" @change="image" />
-    <q-btn dense flat no-caps label="Connect" icon="link" :disable="!selected" @click="from=selected" />
+    <q-btn dense flat no-caps label="Connect" icon="link" :disable="!selected" @click="from = selected" />
     <q-btn dense flat round aria-label="Remove from canvas" icon="delete" :disable="!selected" @click="remove" />
   </div>
-  <div class="text-caption mm-text-2">Drag cards or use arrow keys. Lines show document links. {{from ? 'Choose a second card to toggle a connection.' : 'Local layout saved under this collection name.'}}</div>
-  <div role="alert" class="text-negative">{{error}}</div>
-  <div class="scroll" style="height:42vh">
-    <div class="relative-position" style="width:2400px;height:1600px">
+  <div class="text-caption mm-text-2">
+    Drag cards or use arrow keys. Lines show document links.
+    {{ from ? 'Choose a second card to toggle a connection.' : 'Local layout saved under this collection name.' }}
+  </div>
+  <div role="alert" class="text-negative">{{ error }}</div>
+  <div class="scroll" style="height: 42vh">
+    <div class="relative-position" style="width: 2400px; height: 1600px">
       <svg width="2400" height="1600" class="absolute-top-left" aria-hidden="true">
-        <line v-for="[a,b] in lines" :key="a.id+b.id" :x1="a.x+90" :y1="a.y+55" :x2="b.x+90" :y2="b.y+55" stroke="currentColor" opacity=".45" />
+        <line
+          v-for="[a, b] in lines"
+          :key="a.id + b.id"
+          :x1="a.x + 90"
+          :y1="a.y + 55"
+          :x2="b.x + 90"
+          :y2="b.y + 55"
+          stroke="currentColor"
+          opacity=".45"
+        />
       </svg>
-      <q-card v-for="c in cards" :key="c.id" flat bordered class="absolute q-pa-sm" :class="{'mm-active':selected===c.id}"
-        :style="{left:c.x+'px',top:c.y+'px',width:'180px',height:'110px'}">
-        <q-btn flat dense no-caps class="full-width" align="left" icon="drag_indicator" style="touch-action:none;cursor:move"
-          :aria-label="'Move '+c.name" @pointerdown="start($event,c)" @pointermove="move($event,c)" @pointerup="finish" @pointercancel="finish"
-          @focus="select(c)" @click="select(c)" @keydown="key($event,c)">
-          <span class="ellipsis" style="max-width:120px">{{c.name}}</span>
+      <q-card
+        v-for="c in cards"
+        :key="c.id"
+        flat
+        bordered
+        class="absolute q-pa-sm"
+        :class="{ 'mm-active': selected === c.id }"
+        :style="{ left: c.x + 'px', top: c.y + 'px', width: '180px', height: '110px' }"
+      >
+        <q-btn
+          flat
+          dense
+          no-caps
+          class="full-width"
+          align="left"
+          icon="drag_indicator"
+          style="touch-action: none; cursor: move"
+          :aria-label="'Move ' + c.name"
+          @pointerdown="start($event, c)"
+          @pointermove="move($event, c)"
+          @pointerup="finish"
+          @pointercancel="finish"
+          @focus="select(c)"
+          @click="select(c)"
+          @keydown="key($event, c)"
+        >
+          <span class="ellipsis" style="max-width: 120px">{{ c.name }}</span>
         </q-btn>
-        <img v-if="c.image" :src="c.image" alt="" style="height:52px;max-width:100%" />
-        <q-btn v-else-if="docs.has(c.id)" dense flat no-caps class="mm-accent-text" label="Open" @click="emit('open',docs.get(c.id)!)" />
+        <img v-if="c.image" :src="c.image" alt="" style="height: 52px; max-width: 100%" />
+        <q-btn
+          v-else-if="docs.has(c.id)"
+          dense
+          flat
+          no-caps
+          class="mm-accent-text"
+          label="Open"
+          @click="emit('open', docs.get(c.id)!)"
+        />
         <span v-else class="text-caption">Outside current results</span>
       </q-card>
     </div>
@@ -32,81 +85,134 @@
 import { computed, ref, watch } from 'vue';
 import { LocalStorage } from 'quasar';
 import type { Page } from '@/services/knowledge';
-type Card = {id:string;name:string;x:number;y:number;image?:string};
-type Board = {cards:Card[];edges:[string,string][]};
-const props = defineProps<{pages:Page[];storage:string}>();
-const emit = defineEmits<{open:[page:Page]}>();
+type Card = { id: string; name: string; x: number; y: number; image?: string };
+type Board = { cards: Card[]; edges: [string, string][] };
+const props = defineProps<{ pages: Page[]; storage: string }>();
+const emit = defineEmits<{ open: [page: Page] }>();
 const picker = ref<HTMLInputElement>();
-const cards = ref<Card[]>([]), edges = ref<Board['edges']>([]);
-const selected = ref(''), from = ref(''), error = ref(''), query = ref('');
-const docs = computed(()=>new Map(props.pages.map(p=>[p.id,p])));
-const options = computed(()=>props.pages.filter(p=>p.name.toLowerCase().includes(query.value.toLowerCase())).slice(0,60));
-function search(s:string,update:(fn:()=>void)=>void){update(()=>query.value=s);}
-watch(()=>props.storage,key=>{
-  const data = LocalStorage.getItem<Board>(key);
-  cards.value=data?.cards ?? [];
-  edges.value=data?.edges ?? [];
-  selected.value=from.value=error.value='';
-},{immediate:true});
-const lines = computed(()=>{
-  const rows:[Card,Card][]=[];
-  for (const a of cards.value) for(const b of cards.value) {
-    if(a.id>=b.id) continue;
-    const p=docs.value.get(a.id), q=docs.value.get(b.id);
-    if(edges.value.some(e=>e.includes(a.id)&&e.includes(b.id)) ||
-      (p&&q&&(p.names.some(n=>q.links.includes(n))||q.names.some(n=>p.links.includes(n))))) rows.push([a,b]);
-  }
+const cards = ref<Card[]>([]),
+  edges = ref<Board['edges']>([]);
+const selected = ref(''),
+  from = ref(''),
+  error = ref(''),
+  query = ref('');
+const docs = computed(() => new Map(props.pages.map((p) => [p.id, p])));
+const options = computed(() =>
+  props.pages.filter((p) => p.name.toLowerCase().includes(query.value.toLowerCase())).slice(0, 60),
+);
+function search(s: string, update: (fn: () => void) => void) {
+  update(() => (query.value = s));
+}
+watch(
+  () => props.storage,
+  (key) => {
+    const data = LocalStorage.getItem<Board>(key);
+    cards.value = data?.cards ?? [];
+    edges.value = data?.edges ?? [];
+    selected.value = from.value = error.value = '';
+  },
+  { immediate: true },
+);
+const lines = computed(() => {
+  const rows: [Card, Card][] = [];
+  for (const a of cards.value)
+    for (const b of cards.value) {
+      if (a.id >= b.id) continue;
+      const p = docs.value.get(a.id),
+        q = docs.value.get(b.id);
+      if (
+        edges.value.some((e) => e.includes(a.id) && e.includes(b.id)) ||
+        (p && q && (p.names.some((n) => q.links.includes(n)) || q.names.some((n) => p.links.includes(n))))
+      )
+        rows.push([a, b]);
+    }
   return rows;
 });
 function save() {
-  try { LocalStorage.set(props.storage,{cards:cards.value,edges:edges.value}); error.value=''; }
-  catch { error.value='Layout not saved. Local storage is full.'; }
-}
-function select(c:Card){
-  if(from.value && from.value!==c.id) {
-    const i=edges.value.findIndex(e=>e.includes(from.value)&&e.includes(c.id));
-    if(i<0) edges.value.push([from.value,c.id]); else edges.value.splice(i,1);
-    from.value='';save();
+  try {
+    LocalStorage.set(props.storage, { cards: cards.value, edges: edges.value });
+    error.value = '';
+  } catch {
+    error.value = 'Layout not saved. Local storage is full.';
   }
-  selected.value=c.id;
 }
-function add(p:Pick<Card,'id'|'name'|'image'>){
-  const n=cards.value.length;
-  if(cards.value.some(c=>c.id===p.id)) return;
-  if(n>=120){error.value='Use another collection for more than 120 cards.';return;}
-  cards.value.push({id:p.id,name:p.name,...(p.image ? {image:p.image} : {}),x:10+n%4*195,y:10+Math.floor(n/4)%12*125});
+function select(c: Card) {
+  if (from.value && from.value !== c.id) {
+    const i = edges.value.findIndex((e) => e.includes(from.value) && e.includes(c.id));
+    if (i < 0) edges.value.push([from.value, c.id]);
+    else edges.value.splice(i, 1);
+    from.value = '';
+    save();
+  }
+  selected.value = c.id;
+}
+function add(p: Pick<Card, 'id' | 'name' | 'image'>) {
+  const n = cards.value.length;
+  if (cards.value.some((c) => c.id === p.id)) return;
+  if (n >= 120) {
+    error.value = 'Use another collection for more than 120 cards.';
+    return;
+  }
+  cards.value.push({
+    id: p.id,
+    name: p.name,
+    ...(p.image ? { image: p.image } : {}),
+    x: 10 + (n % 4) * 195,
+    y: 10 + (Math.floor(n / 4) % 12) * 125,
+  });
   save();
 }
-function remove(){
-  cards.value=cards.value.filter(c=>c.id!==selected.value);
-  edges.value=edges.value.filter(e=>!e.includes(selected.value));
-  selected.value=from.value='';save();
+function remove() {
+  cards.value = cards.value.filter((c) => c.id !== selected.value);
+  edges.value = edges.value.filter((e) => !e.includes(selected.value));
+  selected.value = from.value = '';
+  save();
 }
-async function image(){
-  const f=picker.value?.files?.[0], scope=props.storage;
-  if(!f || !picker.value)return;
-  picker.value.value='';
+async function image() {
+  const f = picker.value?.files?.[0],
+    scope = props.storage;
+  if (!f || !picker.value) return;
+  picker.value.value = '';
   try {
-    if(f.size>10000000 || !/^image\/(png|jpeg|webp)$/.test(f.type)) throw Error();
-    const img=await createImageBitmap(f);
-    const canvas=document.createElement('canvas');
-    const ratio=Math.min(1,256/Math.max(img.width,img.height));
-    canvas.width=Math.max(1,img.width*ratio);canvas.height=Math.max(1,img.height*ratio);
-    canvas.getContext('2d')!.drawImage(img,0,0,canvas.width,canvas.height);img.close();
-    if(scope===props.storage)add({name:f.name,id:crypto.randomUUID(),image:canvas.toDataURL('image/webp',.8)});
-  } catch {error.value='Choose a PNG, JPEG or WebP under 10 MB.';}
+    if (f.size > 10000000 || !/^image\/(png|jpeg|webp)$/.test(f.type)) throw Error();
+    const img = await createImageBitmap(f);
+    const canvas = document.createElement('canvas');
+    const ratio = Math.min(1, 256 / Math.max(img.width, img.height));
+    canvas.width = Math.max(1, img.width * ratio);
+    canvas.height = Math.max(1, img.height * ratio);
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.close();
+    if (scope === props.storage)
+      add({ name: f.name, id: crypto.randomUUID(), image: canvas.toDataURL('image/webp', 0.8) });
+  } catch {
+    error.value = 'Choose a PNG, JPEG or WebP under 10 MB.';
+  }
 }
-let drag:{id:string;dx:number;dy:number}|undefined;
-function start(e:PointerEvent,c:Card){
+let drag: { id: string; dx: number; dy: number } | undefined;
+function start(e: PointerEvent, c: Card) {
   (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  drag={id:c.id,dx:e.clientX-c.x,dy:e.clientY-c.y};select(c);
+  drag = { id: c.id, dx: e.clientX - c.x, dy: e.clientY - c.y };
+  select(c);
 }
-function place(c:Card,x:number,y:number){c.x=Math.min(2220,Math.max(0,x));c.y=Math.min(1490,Math.max(0,y));}
-function move(e:PointerEvent,c:Card){if(drag?.id===c.id)place(c,e.clientX-drag.dx,e.clientY-drag.dy);}
-function finish(){if(drag)save();drag=undefined;}
-function key(e:KeyboardEvent,c:Card){
-  if(!e.key.startsWith('Arrow'))return;
+function place(c: Card, x: number, y: number) {
+  c.x = Math.min(2220, Math.max(0, x));
+  c.y = Math.min(1490, Math.max(0, y));
+}
+function move(e: PointerEvent, c: Card) {
+  if (drag?.id === c.id) place(c, e.clientX - drag.dx, e.clientY - drag.dy);
+}
+function finish() {
+  if (drag) save();
+  drag = undefined;
+}
+function key(e: KeyboardEvent, c: Card) {
+  if (!e.key.startsWith('Arrow')) return;
   e.preventDefault();
-  place(c,c.x+(e.key==='ArrowRight'?10:e.key==='ArrowLeft'?-10:0),c.y+(e.key==='ArrowDown'?10:e.key==='ArrowUp'?-10:0));save();
+  place(
+    c,
+    c.x + (e.key === 'ArrowRight' ? 10 : e.key === 'ArrowLeft' ? -10 : 0),
+    c.y + (e.key === 'ArrowDown' ? 10 : e.key === 'ArrowUp' ? -10 : 0),
+  );
+  save();
 }
 </script>

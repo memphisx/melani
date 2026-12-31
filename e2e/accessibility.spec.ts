@@ -54,3 +54,23 @@ test('document buttons and close controls are independent keyboard targets',asyn
   await labels.last().press('Tab');
   await expect(page.locator('.is-header .mm-doctab__x').last()).toBeFocused();
 });
+
+for(const width of [390,1440]){
+  test('private writing controls fit and have accessible names at '+width+'px',async({page})=>{
+    await page.setViewportSize({width,height:840});
+    await page.goto('/');
+    const button=(name:string)=>page.getByRole('button',{name,exact:true}).last();
+    await button('Continue').click();
+    await button('Start writing').click();
+    await page.keyboard.press('F1');
+    const input=page.getByLabel('Find a command');
+    await input.fill('Encrypted workspace');
+    await input.press('Enter');
+    await button('New workspace').click();
+    await expect(page.getByLabel('Private Markdown')).toBeInViewport();
+    const scan=await new AxeBuilder({page}).include('.mm-private-editor').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    expect(scan.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+    await button('Lock workspace').click();
+    await button('Discard and lock').click();
+  });
+}

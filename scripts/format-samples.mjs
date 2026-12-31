@@ -23,7 +23,7 @@ try {
     const figure = imageMarkdown('data:image/png;base64,' + png, 'Melani', {
       width: 25, align: 'center', title: '', caption: 'Harbour emblem',
     });
-    const style = { font: 'Arial', size: 12, line: 1.4, gap: 6, margin: 22 };
+    const style = { font: 'Arial', size: 12, line: 1.4, gap: 6, margin: 22, header: 'Station report', footer: 'Field notes', pageNumbers: true };
     const body = ['# Harbour · Λιμάνι', 'The **wind** changed. [Source](https://example.org/)',
       '- First reading\n- Second reading', '| Site | Speed |\n| --- | --- |\n| West | 15 |', figure,
       '<!-- pagebreak -->', '## Next visit', 'Check the weather.'].join('\n\n');

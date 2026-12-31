@@ -195,3 +195,49 @@ test('encrypted copy reopens outside the regular document list',async({page})=>{
   await page.locator('input[accept=".melani"]').setInputFiles({name:'test.melani',mimeType:'application/octet-stream',buffer:bytes});
   await expect(page.getByLabel('Private Markdown')).toHaveValue('Private test content');
 });
+
+test('transform extensions run locally and leave the original unchanged',async({page})=>{
+  await start(page,'pears\napples\npears');
+  await command(page,'Manage extensions');
+  const pack={format:'melani-commands-1',id:'test',name:'Fruit',commands:[
+    {id:'order',label:'Order fruit',template:'{{document}}',steps:['unique-lines','sort-lines','uppercase']}]};
+  await page.locator('input[type=file][accept=".json"]').setInputFiles({name:'fruit.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
+  await button(page,'Install commands').click();
+  await expect(page.getByLabel('Enable Fruit')).toBeVisible();
+  await button(page,'Close extensions').click();
+  await expect(button(page,'Close extensions')).toBeHidden();
+  await command(page,'Order fruit');
+  await expect(page.locator('.ProseMirror:visible')).toContainText('APPLES');
+  await page.getByText('Chapter.md',{exact:true}).first().click();
+  await expect(page.locator('.ProseMirror:visible')).toContainText('pears');
+});
+
+test('local backup includes open drafts and is downloadable',async({page})=>{
+  await start(page,'Backup example');
+  await command(page,'Settings');
+  await page.getByText('Setup & reset',{exact:true}).first().click();
+  await page.getByText('Local backups and preferences',{exact:true}).click();
+  await button(page,'Back up now').click();
+  await expect(page.getByText('Local backup saved.')).toBeVisible();
+  const download=page.waitForEvent('download');
+  await page.getByRole('button',{name:/^Download backup /}).first().click();
+  const files=unzipSync(await readFile(await (await download).path()));
+  expect(Object.entries(files).some(([name,data])=>name.startsWith('drafts/')&&strFromU8(data)==='Backup example')).toBe(true);
+});
+
+test('grammar suggestions are explicit and replace only the selected issue',async({page})=>{
+  await start(page,'One eror here');
+  let checks=0;
+  await page.route('http://127.0.0.1:8081/v2/check',route=>{
+    checks++;
+    return route.fulfill({json:{matches:[{offset:4,length:4,message:'Spelling',replacements:[{value:'error'}]}]},
+      headers:{'Access-Control-Allow-Origin':'*'}});
+  });
+  await command(page,'Writing tools');
+  await page.getByText('Grammar',{exact:true}).click();
+  expect(checks).toBe(0);
+  await button(page,'Check grammar').click();
+  await button(page,'error').click();
+  await expect(page.locator('.ProseMirror')).toContainText('One error here');
+  expect(checks).toBe(1);
+});
