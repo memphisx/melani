@@ -1,6 +1,6 @@
 <template>
   <EditorPopup v-model="open" label="Export EPUB" maximized
-    target=".mm-winbar__actions [data-action=export], .mm-winbar__actions [aria-label=More]">
+    target=".mm-winbar__actions [data-action=export], .mm-winbar__actions [data-overflow]">
     <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : { width: '410px', maxWidth: '100%', maxHeight: '85vh' }">
       <q-toolbar>
         <q-toolbar-title>Export EPUB</q-toolbar-title>

@@ -250,7 +250,8 @@ test('narrated slides request audio explicitly and stop the microphone after rec
   await page.getByText('Include microphone when recording').click();
   await page.keyboard.press('Escape');
   await button(page,'Present').click();
-  await expect(page.getByLabel('Slide preview')).toHaveClass(/parts-fade/);
+  await expect(page.getByLabel('Slide preview').locator('h1')).toHaveAttribute('data-motion','Fade');
+  await expect(page.getByLabel('Slide preview').locator('h1')).toHaveCSS('animation-name','deck-appear');
   await expect(page.locator('body')).not.toHaveAttribute('data-mic','on');
   await button(page,'Record with microphone').click();
   await expect(page.locator('.record-stage')).toHaveAttribute('data-ready','true',{timeout:12000});

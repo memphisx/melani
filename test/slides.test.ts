@@ -92,3 +92,17 @@ it('preserves custom master colours and exposes editable graphic positions befor
   const parts=unzipSync(await toPowerPoint(slidesFromMarkdown(md.split('~~~')[0]!),'Sales'));
   expect(strFromU8(parts['ppt/slides/slide1.xml']!)).toContain('Custom-123456-ABCDEF-FFAA00');
 });
+
+import { playbackMarker, readPlayback } from '@/services/playback';
+it('keeps animation and embedded audio with the slide when reordered',()=>{
+  const input='# First'+slideSeparator+'# Last\n\nBody';
+  const md=playbackMarker(input,slidesFromMarkdown(input)[1]!,{motion:'Rise',overrides:{body:'Fade'},audio:'data:audio/ogg;base64,QQ=='});
+  const deck=slidesFromMarkdown(md);
+  expect(deck[0]!.playback).toBeUndefined();
+  expect(deck[1]!.text).toBe('Body');
+  const moved=moveSlide(md,deck,1,0);
+  const final=playbackMarker(moved,slidesFromMarkdown(moved)[0]!,{motion:'None'});
+  expect(final.match(/<!-- playback:/g)).toHaveLength(1);
+  expect(slidesFromMarkdown(final)[0]!.playback).toMatchObject({motion:'None',overrides:{body:'Fade'},audio:'data:audio/ogg;base64,QQ=='});
+  expect(readPlayback('<!-- playback: {"audio":"https://example.org","motion":"Fade","objects":"Fade","overrides":{}} -->')).toBeUndefined();
+});

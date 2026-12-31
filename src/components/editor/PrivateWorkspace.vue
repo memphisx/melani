@@ -30,8 +30,18 @@
               <q-btn v-for="tool in tools" :key="tool.id" flat round dense :icon="tool.icon" :aria-label="'Private '+tool.id" @mousedown.prevent @click="editor?.exec(tool.id)" />
             </template>
           </div>
+          <q-expansion-item dense label="Find in private workspace" icon="search">
+            <q-input dense label="Find text" v-model="needle" autocomplete="off" />
+            <q-input dense label="Replace with" v-model="substitute" autocomplete="off" />
+            <q-list dense v-if="needle">
+              <q-item v-for="hit in hits" :key="hit.i" clickable @click="index=hit.i">
+                <q-item-section>{{hit.name}}</q-item-section><q-item-section side>{{hit.count}}</q-item-section>
+              </q-item>
+            </q-list>
+            <q-btn flat dense no-caps label="Replace in this document" :disable="!needle||!page.content.includes(needle)" @click="replaceCurrent" />
+          </q-expansion-item>
           <div v-if="rich" style="height:38vh">
-            <WysiwygEditor isolated :key="index" ref="editor" :font-size="15" :external-rev="0" v-model="page.content" />
+            <WysiwygEditor isolated :key="index" ref="editor" :font-size="15" :external-rev="changes" v-model="page.content" />
           </div>
           <q-input v-else
             type="textarea"
@@ -105,7 +115,20 @@ const password = ref(''),
   closing = ref(false),
   picker = ref<HTMLInputElement>();
 const editor=ref<InstanceType<typeof WysiwygEditor>>();
-const tools=[{id:'bold',icon:'format_bold'},{id:'italic',icon:'format_italic'},{id:'h1',icon:'title'},{id:'bulletList',icon:'format_list_bulleted'},{id:'table',icon:'table_chart'},{id:'undo',icon:'undo'},{id:'redo',icon:'redo'}] as const;
+const tools=[{id:'bold',icon:'format_bold'},{id:'italic',icon:'format_italic'},{id:'h1',icon:'title'},{id:'bulletList',icon:'format_list_bulleted'},{id:'h2',icon:'looks_two'},{id:'h3',icon:'looks_3'},{id:'paragraph',icon:'notes'},
+{id:'quote',icon:'format_quote'},{id:'strike',icon:'strikethrough_s'},{id:'code',icon:'code'},
+{id:'codeBlock',icon:'terminal'},{id:'taskList',icon:'checklist'},{id:'orderedList',icon:'format_list_numbered'},
+{id:'hr',icon:'horizontal_rule'},{id:'table',icon:'table_chart'},{id:'undo',icon:'undo'},{id:'redo',icon:'redo'}] as const;
+const needle=ref(''),substitute=ref(''),changes=ref(0);
+const hits=computed(()=>needle.value?pages.value.map((entry,i)=>({name:entry.name,i,count:entry.content.split(needle.value).length-1})).filter(row=>row.count):[]);
+function replaceCurrent(){
+  if(!page.value||!needle.value)return;
+  const content=page.value.content;
+  const count=content.split(needle.value).length-1;
+  if(content.length+count*(substitute.value.length-needle.value.length)>16000000){status.value='Replacement too large.';return;}
+  page.value.content=content.replaceAll(needle.value,()=>substitute.value);
+  changes.value++;
+}
 const rich=ref(false),group=ref(''),revision=ref<number>(),history=ref<Awaited<ReturnType<typeof revisionLabels>>>([]);
 let idle:number|undefined, debounce:number|undefined, version=0, saved=-1;
 let writing=Promise.resolve();
@@ -162,6 +185,7 @@ function erase(){
 }
 function clear() {
   clearTimeout(idle);clearTimeout(debounce);saved=-1;group.value='';revision.value=undefined;rich.value=false;
+  needle.value=substitute.value='';
   password.value = confirm.value = status.value = '';
   pages.value = [];
   index.value = 0;

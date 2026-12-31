@@ -29,7 +29,7 @@ const supported =
   !!HTMLCanvasElement.prototype.captureStream;
 const asking=ref(false);
 let disposed=false;
-let layers:{x:number;y:number;w:number;h:number;delay:number}[]=[];
+let layers:{x:number;y:number;w:number;h:number;delay:number;motion:string}[]=[];
 const ready = ref(false);
 const stage = ref<HTMLElement>(),
   active = ref(false);
@@ -54,9 +54,9 @@ function draw() {
     ctx.fillStyle=background;
     ctx.fillRect(0,0,1280,720);
     for(const l of layers){
-      const opacity=Math.min(1,Math.max(0,(elapsed-l.delay)/320));
+      const opacity=l.motion==='None'?1:Math.min(1,Math.max(0,(elapsed-l.delay)/320));
       ctx.globalAlpha=t*opacity;
-      ctx.drawImage(frame,l.x,l.y,l.w,l.h,l.x,l.y+(props.objects.startsWith('Rise')?(1-opacity)*22:0),l.w,l.h);
+      ctx.drawImage(frame,l.x,l.y,l.w,l.h,l.x,l.y+(l.motion==='Rise'?(1-opacity)*22:0),l.w,l.h);
     }
   }else ctx.drawImage(frame, 0, props.motion === 'Rise' ? 28 * (1 - t) : 0);
   ctx.globalAlpha = 1;
@@ -78,10 +78,11 @@ async function capture() {
     if (id !== revision || !active.value) return;
     const bounds=node.getBoundingClientRect();
     background=getComputedStyle(node).backgroundColor;
-    layers=props.objects==='None'?[]:Array.from(node.querySelectorAll('h1,.deck-body,.deck-art img'),(part,i)=>{
+    layers=Array.from(node.querySelectorAll('h1,.deck-body,.deck-art img'),(part,i)=>{
       const rect=part.getBoundingClientRect();
-      return {x:rect.x-bounds.x,y:rect.y-bounds.y,w:rect.width,h:rect.height,delay:i*220};
+      return {motion:part.getAttribute('data-motion')??'None',x:rect.x-bounds.x,y:rect.y-bounds.y,w:rect.width,h:rect.height,delay:i*220};
     }).filter(r=>r.w>0 && r.h>0);
+    if(layers.every(layer=>layer.motion==='None'))layers=[];
     previous = frame;
     frame = image;
     since = performance.now();

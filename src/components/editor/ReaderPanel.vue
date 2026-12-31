@@ -26,10 +26,21 @@
         aria-label="Page preview" aria-keyshortcuts="PageDown PageUp Home End"
         @keydown.page-down.prevent="show(page+1)" @keydown.page-up.prevent="show(page-1)"
         @keydown.home.prevent="show(1)" @keydown.end.prevent="show(total)">
-        <canvas ref="canvas" role="img" :aria-label="'Page '+page" :style="{width:100*zoom+'%',display:'block'}" />
+        <div class="relative-position" :style="{width:100*zoom+'%'}">
+          <canvas ref="canvas" role="img" :aria-label="'Page '+page" style="display:block;width:100%" :class="{'cursor-pointer':placing}" @click="place" />
+          <template v-for="(entry,i) in highlights" :key="i">
+            <q-btn v-if="entry.pin" round dense color="primary" size="sm" icon="comment" class="absolute" :aria-label="'Comment '+(i+1)"
+              :style="{left:entry.pin[0]*100+'%',top:entry.pin[1]*100+'%',transform:'translate(-50%,-50%)'}"
+              @click="focusComment(i)"><q-tooltip>{{entry.comment}}</q-tooltip></q-btn>
+          </template>
+        </div>
       </div>
       <div class="text-caption mm-text-2" role="status">{{ ready ? 'Page '+page+' of '+total+', zoom '+zoom*100+'%' : '' }}</div>
       <template v-if="ready">
+        <div v-if="task" class="row">
+          <q-btn dense flat icon="add_comment" no-caps :aria-pressed="placing" :disable="busy" :label="placing?'Click the page to comment':'Pin comment'" @click="placing=!placing" />
+          <q-btn dense flat no-caps icon="download" label="Annotated PDF" :disable="busy" @click="exportPdf" />
+        </div>
         <q-input v-model="note" dense autogrow label="Page note" :disable="busy" @update:model-value="queueSave" />
         <div class="text-caption mm-text-2" aria-live="polite">{{ noteState }}</div>
         <q-btn flat dense no-caps label="All notes as Markdown" :disable="busy" @click="notesDraft" />
@@ -42,7 +53,7 @@
         <q-btn dense flat no-caps icon="highlight" label="Highlight selection" :disable="busy" @click="highlight" />
         <div v-for="(item,i) in highlights" :key="i" class="q-my-sm">
           <mark style="white-space:pre-wrap;overflow-wrap:anywhere">{{ item.quote }}</mark>
-          <q-input dense autogrow label="Highlight comment" :disable="busy" v-model="item.comment" @update:model-value="queueSave">
+          <q-input dense autogrow :data-comment="i" label="Highlight comment" :disable="busy" v-model="item.comment" @update:model-value="queueSave">
             <template #append><q-btn flat round dense icon="delete_outline" aria-label="Remove highlight" @click="highlights.splice(i,1); queueSave()" /></template>
           </q-input>
         </div>
@@ -58,7 +69,8 @@
   </section>
 </template>
 <script setup lang="ts">
-import { onBeforeUnmount, ref, shallowRef, reactive } from 'vue';
+import { download } from '@/services/browser';
+import { nextTick, onBeforeUnmount, ref, shallowRef, reactive } from 'vue';
 import { useQuasar, type QInput } from 'quasar';
 import { db } from '@/services/db';
 import { useDocumentsStore } from '@/stores/documents';
@@ -79,6 +91,26 @@ const bookmark = ref(false), bookmarks = ref<number[]>([]);
 const highlights = ref<NonNullable<PageNote['highlights']>>([]);
 const pageText = ref<QInput>();
 let key = '', previous:PageNote, alive = true;
+const placing=ref(false);
+function focusComment(i:number){
+  void nextTick(()=>viewport.value?.parentElement?.querySelector<HTMLTextAreaElement>('[data-comment="'+i+'"] textarea, textarea[data-comment="'+i+'"]')?.focus());
+}
+function place(event:MouseEvent){
+  if(!placing.value||busy.value||!ready.value||!canvas.value)return;
+  const rect=canvas.value.getBoundingClientRect();
+  highlights.value.push({quote:'',comment:'',pin:[(event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height]});
+  placing.value=false;
+  queueSave();focusComment(highlights.value.length-1);
+}
+function exportPdf(){
+  void run('Exporting comments',async()=>{
+    const {annotatedPdf}=await import('@/services/annotatedPdf');
+    const notes=await db.pageNotes.where('file').equals(key).toArray();
+    const fileCopy=file.value!;
+    const data=await annotatedPdf(await fileCopy.arrayBuffer(),notes);
+    if(alive)download(fileCopy.name.slice(0,-4)+'-annotated.pdf',data);
+  });
+}
 function highlight() {
   const field = pageText.value?.getNativeElement() as HTMLTextAreaElement;
   const quote = field.value.slice(field.selectionStart,field.selectionEnd);
@@ -149,7 +181,7 @@ async function draw(number:number) {
   if (ready.value && included.has(page.value)) edited.set(page.value,text.value);
   ready.value = false;
   pageInput.value = String(number);
-  page.value = number; zoom.value = 1;
+  placing.value=false;page.value = number; zoom.value = 1;
   text.value = task ? await (await import('@/services/pdf')).pageText(await task.promise,number,canvas.value!) : '';
   text.value = edited.get(number) ?? text.value;
   viewport.value?.scrollTo(0,0);

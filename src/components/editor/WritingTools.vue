@@ -1,6 +1,6 @@
 <template>
   <EditorPopup v-model="ui.writingOpen" :label="$t('Writing tools')" maximized @hide="finishJump"
-    target=".mm-winbar__actions [data-action=writing], .mm-winbar__actions [aria-label=More]">
+    target=".mm-winbar__actions [data-action=writing], .mm-winbar__actions [data-overflow]">
     <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : { width: '430px', maxWidth: '100%', maxHeight: '80vh' }">
       <q-toolbar>
         <q-toolbar-title>{{ $t('Writing tools') }}</q-toolbar-title>

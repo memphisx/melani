@@ -55,7 +55,7 @@
       >
         <q-tooltip>{{ a.label }}<template v-if="a.shortcut"> · {{ a.shortcut }}</template></q-tooltip>
       </q-btn>
-      <q-btn v-if="folded.length" flat round dense icon="more_vert" :aria-label="$t('More')">
+      <q-btn v-if="folded.length" flat round dense icon="more_vert" data-overflow :aria-label="$t('More')">
         <WindowMoreMenu :actions="folded" />
       </q-btn>
     </span>

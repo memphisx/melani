@@ -124,9 +124,15 @@
                 <q-select dense class="q-mt-sm" label="Layout" :model-value="slide.layout" :options="layouts"
                   @update:model-value="write(styleSlide(markdown, slide, slide.theme, $event))" />
               </q-item-section></q-item>
-              <q-item><q-item-section><q-select dense label="Transition" v-model="motion" :options="['None','Fade','Rise']" /></q-item-section></q-item>
+              <q-item><q-item-section><q-select dense label="Transition" :model-value="motion" @update:model-value="playback({motion:$event})" :options="['None','Fade','Rise']" /></q-item-section></q-item>
               <q-item><q-item-section>
-                <q-select dense label="Object animation" v-model="objects" :options="['None','Fade in sequence','Rise in sequence']" />
+                <q-select dense label="Object animation" :model-value="objects" @update:model-value="playback({objects:$event.split(' ')[0]})"  :options="['None','Fade in sequence','Rise in sequence']" />
+                <q-select v-for="element in elements" :key="element" dense :label="'Animation · '+element"
+                  :model-value="options.overrides[element]??'Default'" :options="['Default',...animations]"
+                  @update:model-value="override(element,$event)" />
+                <q-file dense label="Embed slide audio" accept="audio/mpeg,audio/ogg,audio/wav,audio/mp4,audio/webm" :model-value="null" @update:model-value="attach" />
+                <audio v-if="options.audio" :src="options.audio" controls style="max-width:100%" />
+                <q-btn v-if="options.audio" flat dense label="Remove audio" @click="playback({audio:''})" />
                 <q-toggle dense v-model="narrate" label="Include microphone when recording" />
               </q-item-section></q-item>
               <SlideDesigner :markdown="markdown" :slide="slide" :slides="slides" @change="write" />
@@ -177,6 +183,7 @@ import { layouts, templates, themeNames } from '@/services/slideDesign';
 import { usePresenter } from './usePresenter';
 import SlideDesigner from './SlideDesigner.vue';
 import SlideRecording from './SlideRecording.vue';
+import { animations, initialPlayback, playbackMarker, type Playback, type Animation } from '@/services/playback';
 import SlidePage from './SlidePage.vue';
 import EditorPopup from './EditorPopup.vue';
 import { notesMarker, parseDeck, moveSlide, styleSlide, slideSeparator, slidesFromMarkdown, splitDeck } from '@/services/slides';
@@ -190,9 +197,30 @@ const small = computed(() => $q.screen.width < 700);
 const source = ref<QInput>();
 const includeNotes = ref(false);
 const presenting = ref(false);
-const motion = ref('None');
-const objects=ref('None'),narrate=ref(false);
-const effect = computed(()=>presenting.value ? ['deck-'+motion.value.toLowerCase(), 'parts-'+objects.value.split(' ')[0]!.toLowerCase()] : []);
+const narrate=ref(false);
+const options=computed(()=>slide.value.playback??initialPlayback());
+const motion=computed(()=>options.value.motion);
+const objects=computed(()=>options.value.objects==='None'?'None':options.value.objects+' in sequence');
+const elements=computed(()=>['title',...(slide.value.text?['body']:[]),...slide.value.images.map((_,i)=>'image'+(i+1))]);
+function playback(change:Partial<Playback>){write(playbackMarker(markdown.value,slide.value,change));}
+function override(key:string,animation:Animation|'Default'){
+  const overrides={...options.value.overrides};
+  if(animation==='Default')delete overrides[key];else overrides[key]=animation;
+  playback({overrides});
+}
+function attach(file:File|null){
+  if(!file)return;
+  const original=slide.value;
+  if(file.size>8388608||!/^audio\/(mpeg|ogg|wav|mp4|webm)$/.test(file.type))return $q.notify('Choose a supported audio clip up to 8 MiB.');
+  const reader=new FileReader();
+  reader.onload=()=>{if(slide.value===original)playback({audio:String(reader.result)});};
+  reader.onerror=()=> $q.notify('Could not read audio.');
+  reader.readAsDataURL(file);
+}
+let clip:HTMLAudioElement|undefined;
+function stopClip(){clip?.pause();clip=undefined;}
+onBeforeUnmount(stopClip);
+const effect = computed(()=>presenting.value ? ['deck-'+motion.value.toLowerCase(), 'deck-playing'] : []);
 const editing = ref(false);
 const showNotes = ref(false);
 const index = ref(0);
@@ -269,6 +297,13 @@ function createCopy() {
   reset();
 }
 const slide = computed(() => slides.value[Math.min(index.value, slides.value.length - 1)]!);
+watch([presenting,slide,opened],()=>{
+  stopClip();
+  if(opened.value && presenting.value && options.value.audio){
+    clip=new Audio(options.value.audio);
+    void clip.play().catch(()=>{if(clip)$q.notify('Audio playback unavailable.');});
+  }
+});
 watch(slides, list => { index.value = Math.min(index.value, list.length - 1); });
 function reset() {
   narrate.value=false;

@@ -48,9 +48,10 @@ function extras(data:Extras):Extras {
   const pages = data.pages.map(n => {
     if (!n || typeof n.file !== 'string' || !n.file || !Number.isSafeInteger(n.page) || n.page < 1 ||
       typeof n.text !== 'string' || (n.bookmark !== undefined && typeof n.bookmark !== 'boolean') ||
-      (n.highlights !== undefined && (!Array.isArray(n.highlights) || !n.highlights.every(h => h && typeof h.quote === 'string' && typeof h.comment === 'string'))))
+      (n.highlights !== undefined && (!Array.isArray(n.highlights) || !n.highlights.every(h => h && typeof h.quote === 'string' && typeof h.comment === 'string' &&
+        (h.pin===undefined || (Array.isArray(h.pin)&&h.pin.length===2&&h.pin.every((v:number)=>Number.isFinite(v)&&v>=0&&v<=1)))))))
       throw new Error('Invalid page note.');
-    return {file:n.file,page:n.page,text:n.text,bookmark:!!n.bookmark,highlights:n.highlights?.map(({quote,comment})=>({quote,comment})) ?? []};
+    return {file:n.file,page:n.page,text:n.text,bookmark:!!n.bookmark,highlights:n.highlights?.map(({quote,comment,pin})=>({quote,comment,...(pin?{pin}:{})})) ?? []};
   });
   return { words:data.words, pages };
 }
@@ -202,7 +203,7 @@ export async function restoreLibrary(entries: ReturnType<typeof parseBackup>) {
         const current = await db.pageNotes.get([note.file,note.page]);
         if (!current) { await db.pageNotes.add(note); continue; }
         const highlights = [...(current.highlights ?? [])];
-        for (const h of note.highlights ?? []) if (!highlights.some(v => v.quote === h.quote && v.comment === h.comment)) highlights.push(h);
+        for (const h of note.highlights ?? []) if (!highlights.some(v => v.quote === h.quote && v.comment === h.comment && JSON.stringify(v.pin)===JSON.stringify(h.pin))) highlights.push(h);
         const text = [current.text,note.text].filter(Boolean).filter((v,i,a) => a.indexOf(v) === i).join('\n\n');
         await db.pageNotes.put({...current, text, highlights, bookmark:!!(current.bookmark || note.bookmark)});
       }

@@ -1,3 +1,4 @@
+import { readPlayback,type Playback } from './playback';
 import { designMarker, graphic, graphicImage, readDesign, paletteFor, type Graphic, type Layout, type Theme } from './slideDesign';
 import type { Nodes } from 'mdast';
 import { frontMatter, parseMarkdown } from './markdown';
@@ -14,6 +15,8 @@ export interface Slide {
   graphics: Graphic[];
   design?: [number, number];
   notesStart?: number;
+  playback?:Playback;
+  playbackRange?:[number,number];
 }
 export const slideSeparator = '\n\n<!-- slide -->\n\n';
 export const notesMarker = '<!-- notes -->';
@@ -31,12 +34,14 @@ export function parseDeck(markdown: string) {
   let images: string[] = [];
   let lines: string[] = [];
   let title = '';
+  let playback:Pick<Slide,'playback'|'playbackRange'>={};
   let notesAt: number | undefined;
   let notesStart: number | undefined;
   function finish(end: number) {
     const notes = notesAt === undefined ? '' : markdown.slice(notesAt, end).trim();
     images.push(...graphics.map(g => graphicImage(g, theme)));
-    slides.push({ start, theme, layout, graphics, ...(design ? { design } : {}), title, text: lines.filter(Boolean).join('\n'), images, notes, end, ...(notesStart !== undefined ? { notesStart } : {}) });
+    slides.push({ ...playback,start, theme, layout, graphics, ...(design ? { design } : {}), title, text: lines.filter(Boolean).join('\n'), images, notes, end, ...(notesStart !== undefined ? { notesStart } : {}) });
+    playback={};
     theme = 'Paper';
     layout = 'Standard';
     design = undefined;
@@ -74,7 +79,9 @@ export function parseDeck(markdown: string) {
     } else if (notesAt === undefined) {
       const style = n.type === 'html' && readDesign(raw);
       const illustration = n.type === 'code' && graphic(n.lang ?? '', n.value);
-      if (style) {
+      const options=n.type==='html' && readPlayback(raw);
+      if(options) playback={playback:options,playbackRange:[n.position!.start.offset!,n.position!.end.offset!]};
+      else if (style) {
         ({ theme, layout } = style);
         design = [n.position!.start.offset!, n.position!.end.offset!];
       } else if (illustration) graphics.push({...illustration,range:[n.position!.start.offset!,n.position!.end.offset!]});

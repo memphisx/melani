@@ -1,5 +1,5 @@
 import { db } from './db';
-export interface PageNote { file:string; page:number; text:string; bookmark?:boolean; highlights?:{quote:string;comment:string}[] }
+export interface PageNote { file:string; page:number; text:string; bookmark?:boolean; highlights?:{quote:string;comment:string;pin?:[number,number]}[] }
 export function savePageNote(note:PageNote, expected:string | PageNote) {
   return db.transaction('rw',db.pageNotes,async () => {
     const key:[string,number] = [note.file,note.page];
