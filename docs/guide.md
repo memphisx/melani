@@ -69,13 +69,13 @@ Paste the application ID, select **Sign in to Microsoft**, review consent and br
 
 ## Worksheets and letters
 
-Open **F1 → Worksheet** and import a CSV or start with the first Markdown table in a draft. Try a header row of `Name`, `Quantity`, `Price` and `Total`, then enter `=B2*C2` in D2. Save the sheet as JSON to preserve formulas, widths and merged cells. Merge only into empty cells to the right. HTML keeps the layout. CSV and Markdown contain calculated values in a rectangular grid.
+Open **F1 → Worksheet** and import a CSV or start with the first Markdown table in a draft. Try a header row of `Name`, `Quantity`, `Price` and `Total`, then enter `=B2*C2` in D2. For a column of totals, try `=SUM(D2:D10)` in D11. Range functions also include `AVERAGE`, `MIN`, `MAX` and `COUNT`. Worksheets support 1,000 rows, 26 columns and 16,000 characters per cell. Save the sheet as JSON to preserve formulas, widths and merged cells. Merge only into empty cells to the right. HTML keeps the layout. CSV and Markdown contain calculated values in a rectangular grid.
 
 Write a draft such as `Hello {{Name}}, your total is {{Total}}.` and choose **Mail merge** in the worksheet. Review the results before creating a combined draft with page breaks or downloading the letters. Keep the template and sheet separately for future runs.
 
 ## Publication sections
 
-Under **Writing tools → Publication sections**, select a heading, choose orientation and columns, enter running text and apply the section. Keep the generated Markdown comment immediately before the heading. Page view honours explicit page breaks and running text. Check the exported layout for column flow, landscape width and long blocks.
+Under **Writing tools → Publication sections**, select a heading, choose orientation and columns, enter running text and apply the section. Keep the generated Markdown comment immediately before the heading. Page view honours explicit page breaks and running text. HTML, DOCX and ODT exports carry section settings. Check the exported layout for column flow, landscape width and long blocks. Print and PDF pagination depend on the print engine.
 
 Include `{{figure:map}}` or `{{table:sales}}` in a caption and use `{{ref:map}}` or `{{ref:sales}}` in the body. Give each caption a unique identifier. Mark `{{index:Island}}` to list the headings containing that entry in the exported index. Import BibTeX or RIS in the citation tools to reuse a bibliography offline.
 

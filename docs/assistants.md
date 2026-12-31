@@ -42,4 +42,4 @@ In **Project consistency**, enter comma-separated variants such as `email, e-mai
 
 Background refresh is optional. When enabled, it updates changed project embeddings after edits while the assistant panel is active. Check selected sources and the destination assistant before asking a question with citations. Save a role as a persona to reuse it. Turn on **Preview assistant edits** to review proposed edits individually across documents.
 
-With a local Ollama profile, inspect installed models and confirm downloads or removals. Downloads can require network access and substantial disk space. Stopping the wait may leave work running on the Ollama server. Save any conversation you need before switching models.
+With a local Ollama profile, inspect installed models and confirm downloads or removals. Downloads can require network access and substantial disk space. Stopping the wait may leave work running on the Ollama server. Confirming a model switch clears the current conversation. Copy any messages you need first.

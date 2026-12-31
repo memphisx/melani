@@ -101,7 +101,7 @@ to the document view and exports. Writing insights show sentence length,
 estimated English reading grade, repeated words and recent revision activity.
 
 Table tools insert, remove, reorder and align Markdown table rows and columns.
-Explore fixed widths and merging only with a format that can preserve them.
+Worksheet JSON and HTML preserve fixed column widths and horizontal merges. Markdown exports use a rectangular table.
 
 Document images can be linked or embedded, resized, captioned, aligned,
 replaced and removed from Markdown without deleting the underlying asset.
@@ -111,7 +111,7 @@ case sensitivity, per-match selection and group undo. Document edits are
 staged in tabs. Quick notes use a separate transactional update.
 
 Writing tools support inserting, editing and reusing Markdown footnotes and
-citations. Document exports group citations in a bibliography.
+citations. Import BibTeX or RIS and format entries offline. Document exports group citations in a bibliography.
 
 EPUB export supports book metadata, cover art, an optional title page,
 heading depth and a separate reader navigation document.
@@ -148,7 +148,7 @@ Review tracks net changes against an accepted baseline. It supports
 threaded selection comments, reviewer names, recorded decisions and portable review packages. Workspace →
 Compare offers named checkpoints, alternative text branches, document
 comparisons and three-way merges into a new draft. Desktop users can
-include local Git revisions.
+include local Git revisions, manage local branches and commit a single tracked document.
 
 ### Presentation authoring
 
@@ -164,7 +164,7 @@ against the [format matrix](docs/compatibility.md).
 The command palette supports custom shortcuts. The rich editor previews
 Mermaid and LaTeX. Document exports embed rendered previews as images. Spelling supports US English and Greek with automatic selection and a local personal dictionary.
 
-The PDF and scan reader provides page notes, bookmarks, excerpt comments, text extraction and
+The PDF and scan reader provides page notes, bookmarks, excerpt comments, annotated PDF downloads, text extraction and
 multi-page offline OCR in Greek and English. Local [command packs](docs/extensions.md) extend the palette
 with templates and permissioned WebAssembly transformations in dedicated workers. Private Markdown workspaces support rich editing, encrypted downloads, optional encrypted history and idle locking.
 
@@ -176,7 +176,7 @@ The composer supports custom suggestions and editable annotation requests.
 Read-only editor tools enforce the same operation list for HTTP and MCP calls.
 Independent CLI permissions remain outside Melani.
 
-Profiles support assistant roles and project instructions. Optional edit previews let writers review each proposal. Ollama can report model details and rank passages from the active draft using a separate embedding model.
+Profiles support assistant roles and project instructions. Optional edit previews let writers review each proposal. Ollama can report model details and rank passages from the active draft or project using a separate embedding model. Users can select sources, refresh changed documents and compare terminology and writing statistics across a project.
 
 ## Local workflows
 
