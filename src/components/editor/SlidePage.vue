@@ -7,7 +7,7 @@
     <div class="deck-content" :style="{ flexDirection: slide.layout === 'Image left' ? 'row-reverse' : 'row' }">
       <div v-if="slide.text" class="deck-body" :style="{ fontSize: slideFont(slide) / 9.6 + 'cqw' }">{{ slide.text }}</div>
       <div v-if="slide.images.length" class="deck-art">
-        <img v-for="(image, i) in slide.images" :key="i" :src="image"
+        <img v-for="(image, i) in slide.images" :key="i" :src="image" :style="{'--part-delay':(0.5+i*0.18)+'s'}"
           :alt="slide.graphics[i - slide.images.length + slide.graphics.length]?.rows.join(', ') ?? ''" />
       </div>
     </div>

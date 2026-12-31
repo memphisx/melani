@@ -53,7 +53,7 @@ export default defineConfig(() => ({
       electronVersion: createRequire(import.meta.url)('electron/package.json').version,
       artifactName: '${name}-${version}-${os}-${arch}.${ext}',
       forceCodeSigning: process.env.MELANI_SIGN === 'true',
-      mac: { target: ['dmg', 'zip'], notarize: process.env.MELANI_SIGN === 'true' },
+      mac: { extendInfo:{ NSMicrophoneUsageDescription:'Melani uses your microphone when you choose to narrate a slide recording.' }, target: ['dmg', 'zip'], notarize: process.env.MELANI_SIGN === 'true' },
       win: { target: ['nsis', 'zip'] },
       linux: { target: ['AppImage', 'tar.gz'], category: 'Office' },
     },

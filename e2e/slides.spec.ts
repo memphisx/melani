@@ -226,3 +226,34 @@ test('chart editor writes Markdown and video captures only the slide stage',asyn
   expect(bytes.subarray(0,4).toString('hex')).toBe('1a45dfa3');
   expect(bytes.length).toBeGreaterThan(1000);
 });
+
+test('narrated slides request audio explicitly and stop the microphone after recording',async({page})=>{
+  await page.evaluate(()=>{
+    const context=new AudioContext();
+    const dest=context.createMediaStreamDestination();
+    const silence=context.createConstantSource();silence.offset.value=0;silence.connect(dest);silence.start();
+    const stream=dest.stream;
+    Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async(options:MediaStreamConstraints)=>{
+      if(options.audio!==true || options.video!==false)throw Error('Unexpected capture');
+      document.body.dataset.mic='on';
+      await context.resume();
+      const track=stream.getAudioTracks()[0]!;
+      const stop=track.stop.bind(track);
+      track.stop=()=>{stop();document.body.dataset.mic=track.readyState;};
+      return stream;
+    }});
+  });
+  await action(page,'New presentation');
+  await button(page,'Slide design').click();
+  await page.getByLabel('Object animation').click();
+  await page.getByRole('option',{name:'Fade in sequence'}).click();
+  await page.getByText('Include microphone when recording').click();
+  await page.keyboard.press('Escape');
+  await button(page,'Present').click();
+  await expect(page.getByLabel('Slide preview')).toHaveClass(/parts-fade/);
+  await expect(page.locator('body')).not.toHaveAttribute('data-mic','on');
+  await button(page,'Record with microphone').click();
+  await expect(page.locator('.record-stage')).toHaveAttribute('data-ready','true',{timeout:12000});
+  await button(page,'Save recording').click();
+  await expect(page.locator('body')).toHaveAttribute('data-mic','ended');
+});

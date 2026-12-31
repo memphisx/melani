@@ -125,6 +125,10 @@
                   @update:model-value="write(styleSlide(markdown, slide, slide.theme, $event))" />
               </q-item-section></q-item>
               <q-item><q-item-section><q-select dense label="Transition" v-model="motion" :options="['None','Fade','Rise']" /></q-item-section></q-item>
+              <q-item><q-item-section>
+                <q-select dense label="Object animation" v-model="objects" :options="['None','Fade in sequence','Rise in sequence']" />
+                <q-toggle dense v-model="narrate" label="Include microphone when recording" />
+              </q-item-section></q-item>
               <SlideDesigner :markdown="markdown" :slide="slide" :slides="slides" @change="write" />
               <q-item clickable v-close-popup @click="applyTheme">
                 <q-item-section>Apply theme to all slides</q-item-section>
@@ -157,7 +161,7 @@
         <q-btn flat round dense icon="chevron_left" aria-label="Previous slide" :disable="!index" @click="move(-1)" />
         <span aria-live="polite">{{ index + 1 }} / {{ slides.length }}</span>
         <q-btn flat round dense icon="chevron_right" aria-label="Next slide" :disable="index + 1 >= slides.length" @click="move(1)" />
-        <SlideRecording v-if="presenting" :slide="slide" :motion="motion" />
+        <SlideRecording v-if="presenting" :slide="slide" :motion="motion" :narrate="narrate" :objects="objects" />
         <q-btn v-if="presenting && slide.notes"  flat dense no-caps :label="showNotes ? 'Hide notes' : 'Show notes'" @click="showNotes = !showNotes" />
       </q-toolbar>
     </q-card>
@@ -187,7 +191,8 @@ const source = ref<QInput>();
 const includeNotes = ref(false);
 const presenting = ref(false);
 const motion = ref('None');
-const effect = computed(()=>presenting.value ? 'deck-'+motion.value.toLowerCase() : '');
+const objects=ref('None'),narrate=ref(false);
+const effect = computed(()=>presenting.value ? ['deck-'+motion.value.toLowerCase(), 'parts-'+objects.value.split(' ')[0]!.toLowerCase()] : []);
 const editing = ref(false);
 const showNotes = ref(false);
 const index = ref(0);
@@ -266,6 +271,7 @@ function createCopy() {
 const slide = computed(() => slides.value[Math.min(index.value, slides.value.length - 1)]!);
 watch(slides, list => { index.value = Math.min(index.value, list.length - 1); });
 function reset() {
+  narrate.value=false;
   index.value = 0;
   presenting.value = editing.value = showNotes.value = false;
 }

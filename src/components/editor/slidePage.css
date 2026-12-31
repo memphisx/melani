@@ -16,3 +16,14 @@
   @keyframes deck-appear { from {opacity:0} }
   @keyframes deck-lift { from {transform:translateY(4%)} }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .deck-page:is(.parts-fade, .parts-rise) :is(h1, .deck-body, .deck-art img) {
+    animation: deck-appear .32s ease-out both;
+    animation-delay: var(--part-delay, 0s);
+  }
+  .deck-page.parts-rise :is(h1, .deck-body, .deck-art img) {
+    animation-name: deck-appear, deck-step;
+  }
+  .deck-page .deck-body { --part-delay: .22s; }
+  @keyframes deck-step { from { transform: translateY(1.7cqw); } }
+}

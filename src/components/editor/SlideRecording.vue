@@ -1,15 +1,16 @@
 <template>
   <q-btn
+    :loading="asking"
     v-if="supported"
     dense
     flat
     round
     :icon="active ? 'stop' : 'videocam'"
     :class="{ 'text-negative': active }"
-    :aria-label="active ? 'Save recording' : 'Record slides'"
+    :aria-label="active ? 'Save recording' : narrate ? 'Record with microphone' : 'Record slides'"
     @click="active ? stop() : start()"
   >
-    <q-tooltip>{{ active ? 'Stop and save' : 'Record slides without audio or notes' }}</q-tooltip>
+    <q-tooltip>{{ active ? 'Stop and save' : narrate ? 'Record slides with microphone audio' : 'Record slides without audio or notes' }}</q-tooltip>
   </q-btn>
   <div v-if="active" :data-ready="ready" ref="stage" aria-hidden="true" class="record-stage">
     <SlidePage :slide="slide" />
@@ -21,11 +22,14 @@ import { Notify } from 'quasar';
 import { download } from '@/services/browser';
 import type { Slide } from '@/services/slides';
 import SlidePage from './SlidePage.vue';
-const props = defineProps<{ slide: Slide; motion: string }>();
+const props = defineProps<{ slide: Slide; motion: string; narrate:boolean;objects:string }>();
 const supported =
   typeof MediaRecorder !== 'undefined' &&
   MediaRecorder.isTypeSupported('video/webm') &&
   !!HTMLCanvasElement.prototype.captureStream;
+const asking=ref(false);
+let disposed=false;
+let layers:{x:number;y:number;w:number;h:number;delay:number}[]=[];
 const ready = ref(false);
 const stage = ref<HTMLElement>(),
   active = ref(false);
@@ -38,6 +42,7 @@ canvas.height = 720;
 let frame: HTMLCanvasElement | undefined,
   previous: HTMLCanvasElement | undefined,
   since = 0;
+let background='#fff';
 function draw() {
   const ctx = canvas.getContext('2d');
   if (!ctx || !frame) return;
@@ -45,7 +50,15 @@ function draw() {
   const t = previous && props.motion !== 'None' ? Math.min(1, elapsed / 350) : 1;
   if (t < 1 && previous) ctx.drawImage(previous, 0, 0);
   ctx.globalAlpha = t;
-  ctx.drawImage(frame, 0, props.motion === 'Rise' ? 28 * (1 - t) : 0);
+  if(layers.length && elapsed<layers[layers.length-1]!.delay+320){
+    ctx.fillStyle=background;
+    ctx.fillRect(0,0,1280,720);
+    for(const l of layers){
+      const opacity=Math.min(1,Math.max(0,(elapsed-l.delay)/320));
+      ctx.globalAlpha=t*opacity;
+      ctx.drawImage(frame,l.x,l.y,l.w,l.h,l.x,l.y+(props.objects.startsWith('Rise')?(1-opacity)*22:0),l.w,l.h);
+    }
+  }else ctx.drawImage(frame, 0, props.motion === 'Rise' ? 28 * (1 - t) : 0);
   ctx.globalAlpha = 1;
 }
 async function capture() {
@@ -63,6 +76,12 @@ async function capture() {
       style: { width: '1280px', height: '720px' },
     });
     if (id !== revision || !active.value) return;
+    const bounds=node.getBoundingClientRect();
+    background=getComputedStyle(node).backgroundColor;
+    layers=props.objects==='None'?[]:Array.from(node.querySelectorAll('h1,.deck-body,.deck-art img'),(part,i)=>{
+      const rect=part.getBoundingClientRect();
+      return {x:rect.x-bounds.x,y:rect.y-bounds.y,w:rect.width,h:rect.height,delay:i*220};
+    }).filter(r=>r.w>0 && r.h>0);
     previous = frame;
     frame = image;
     since = performance.now();
@@ -76,10 +95,20 @@ function fail() {
   stop();
   Notify.create({ type: 'warning', message: 'Could not record the slide. Check browser support.' });
 }
-function start() {
+async function start() {
+  if(asking.value || active.value)return;
+  let stream:MediaStream|undefined;
   try {
+    if(props.narrate){
+      asking.value=true;
+      stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+      if(disposed){stream.getTracks().forEach(t=>t.stop());return;}
+    }
+    stream ??=new MediaStream();
+    const video=canvas.captureStream(20);
+    video.getVideoTracks().forEach(track=>stream!.addTrack(track));
     const parts: Blob[] = [];
-    const writer = new MediaRecorder(canvas.captureStream(20), { mimeType: 'video/webm' });
+    const writer = new MediaRecorder(stream, { mimeType: 'video/webm' });
     recording = writer;
     writer.ondataavailable = (e) => {
       if (e.data.size) {
@@ -95,8 +124,9 @@ function start() {
     timer = window.setInterval(draw, 50);
     void capture();
   } catch {
+    stream?.getTracks().forEach(t=>t.stop());
     fail();
-  }
+  }finally{asking.value=false;}
 }
 function stop() {
   active.value = false;
@@ -113,7 +143,7 @@ watch(
     if (active.value) void capture();
   },
 );
-onBeforeUnmount(stop);
+onBeforeUnmount(()=>{disposed=true;stop();});
 </script>
 <style scoped>
 .record-stage {
