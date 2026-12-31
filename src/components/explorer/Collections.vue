@@ -28,7 +28,7 @@
     <p v-if="!busy && !results.length" class="mm-text-2">No matches. Try removing a filter.</p>
     <ProjectCanvas v-if="filter.view==='Canvas'" :pages="results" :storage="storageKey+'.canvas.'+filter.name" @open="emit('open',$event)" />
     <q-markup-table v-else-if="filter.view==='Table'" flat dense separator="horizontal">
-      <thead><tr><th class="text-left">Document</th><th v-for="key in visible" :key="key" class="text-left">{{key}}</th></tr></thead>
+      <thead><tr><th class="text-left">{{ $t('Document') }}</th><th v-for="key in visible" :key="key" class="text-left">{{key}}</th></tr></thead>
       <tbody><tr v-for="page in results.slice(0,limit)" :key="page.id">
         <td><q-btn dense flat no-caps class="mm-accent-text" :label="page.name" @click="emit('open',page)" /></td>
         <td v-for="key in visible" :key="key">{{value(page,key)}}</td>

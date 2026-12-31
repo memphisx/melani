@@ -1,5 +1,5 @@
 <template>
-  <section class="column no-wrap fit" aria-label="PDF and scan reader">
+  <section class="column no-wrap fit" :aria-label="$t('PDF and scan reader')">
     <q-toolbar>
       <q-toolbar-title>PDF and scans</q-toolbar-title>
       <q-btn dense round flat icon="close" aria-label="Close reader" @click="emit('close')" />

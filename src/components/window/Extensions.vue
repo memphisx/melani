@@ -1,8 +1,8 @@
 <template>
-  <EditorPopup v-model="open" label="Extensions" target=".mm-winbar__actions" maximized @hide="reset">
+  <EditorPopup v-model="open" :label="$t('Extensions')" target=".mm-winbar__actions" maximized @hide="reset">
     <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : {width:'460px',maxWidth:'95vw',maxHeight:'80vh'}">
       <q-toolbar>
-        <q-toolbar-title>Extensions</q-toolbar-title>
+        <q-toolbar-title>{{ $t('Extensions') }}</q-toolbar-title>
         <q-btn flat round dense icon="close" aria-label="Close extensions" v-close-popup />
       </q-toolbar>
       <q-separator />

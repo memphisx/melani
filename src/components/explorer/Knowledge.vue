@@ -2,7 +2,7 @@
   <q-dialog v-model="opened" :persistent="working" :maximized="$q.screen.lt.sm" @before-show="load" @hide="finishJump">
     <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : { width: '880px', maxWidth: '100vw', height: '82vh' }">
       <q-toolbar>
-        <q-toolbar-title>Workspace</q-toolbar-title>
+        <q-toolbar-title>{{ $t('Workspace') }}</q-toolbar-title>
         <q-btn flat dense round icon="close" aria-label="Close workspace" :disable="working" v-close-popup />
       </q-toolbar>
       <q-tabs v-model="tab" dense no-caps align="left" active-class="mm-active">
@@ -30,8 +30,8 @@
             </q-item-section>
             <q-item-section side class="row">
               <div>
-                <q-btn v-if="docs.active && ui.activeEditor" flat dense no-caps label="Insert" :aria-label="'Insert block from '+t.name" @click="insertBlock(t.text)" />
-                <q-btn flat dense no-caps label="Document"  :aria-label="'New document from ' + t.name" @click="create(t.text, false)" />
+                <q-btn v-if="docs.active && ui.activeEditor" flat dense no-caps :label="$t('Insert')" :aria-label="'Insert block from '+t.name" @click="insertBlock(t.text)" />
+                <q-btn flat dense no-caps :label="$t('Document')"  :aria-label="'New document from ' + t.name" @click="create(t.text, false)" />
                 <q-btn flat dense no-caps label="Note" :aria-label="'New note from ' + t.name" @click="create(t.text, true)" />
               </div>
             </q-item-section>

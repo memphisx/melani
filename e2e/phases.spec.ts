@@ -284,3 +284,21 @@ test('WebAssembly commands require execution and document grants', async ({page}
   await command(page,'Exclaim');
   await expect(page.locator('.ProseMirror:visible')).toContainText('item!');
 });
+
+test('Greek interface persists without translating document content', async ({page})=>{
+  await page.goto('/');
+  await page.getByLabel('Language',{exact:true}).click();
+  await page.getByRole('option',{name:'Ελληνικά'}).click();
+  await button(page,'Συνέχεια').click();
+  await button(page,'Έναρξη συγγραφής').click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang','el');
+  await page.keyboard.press('F1');
+  const search=page.getByLabel('Αναζήτηση εντολής');
+  await search.fill('Νέο αρχείο');
+  await search.press('Enter');
+  const editor=page.locator('.ProseMirror:visible');
+  await editor.click();
+  await page.keyboard.type('Appearance');
+  await expect(editor).toContainText('Appearance');
+});

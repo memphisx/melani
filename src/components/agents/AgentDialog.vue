@@ -9,8 +9,8 @@
         <AgentForm v-model="draft" />
       </q-card-section>
       <q-card-actions align="right">
-        <q-btn label="Cancel" @click="close" />
-        <q-btn color="primary" label="Save" :disable="!draft.name.trim()" @click="save" />
+        <q-btn :label="$t('Cancel')" @click="close" />
+        <q-btn color="primary" :label="$t('Save')" :disable="!draft.name.trim()" @click="save" />
       </q-card-actions>
     </q-card>
   </q-dialog>

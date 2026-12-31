@@ -2,8 +2,8 @@
   <div class="column no-wrap fit">
     <RenameFile ref="renameFile" />
     <AppHeader :title="rootName" :subtitle="root">
-      <q-btn flat dense round size="sm" icon="note_add" aria-label="New file" @click="newFile()">
-        <q-tooltip>New file</q-tooltip>
+      <q-btn flat dense round size="sm" icon="note_add" :aria-label="$t('New file')" @click="newFile()">
+        <q-tooltip>{{ $t('New file') }}</q-tooltip>
       </q-btn>
       <q-btn flat dense round size="sm" icon="refresh" aria-label="Refresh" @click="reload">
         <q-tooltip>Refresh</q-tooltip>
@@ -15,7 +15,7 @@
     <!-- Tabs in the sidebar (setting): switch between the project's files and the open documents. -->
     <div v-if="sideTabs" class="row justify-center q-pt-sm">
       <q-tabs v-model="ui.sidePane" dense class="mm-neutral-seg">
-        <q-tab name="files" label="Files" />
+        <q-tab name="files" :label="$t('Files')" />
         <q-tab name="open" :label="`Open (${docs.docs.length})`" />
       </q-tabs>
     </div>

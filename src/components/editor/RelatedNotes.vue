@@ -1,7 +1,7 @@
 <template>
-  <section class="column no-wrap fit" aria-label="Related notes">
+  <section class="column no-wrap fit" :aria-label="$t('Related notes')">
     <q-toolbar class="q-px-sm">
-      <q-toolbar-title class="text-subtitle1">Related notes</q-toolbar-title>
+      <q-toolbar-title class="text-subtitle1">{{ $t('Related notes') }}</q-toolbar-title>
       <q-btn flat dense round icon="refresh" aria-label="Refresh notes" @click="refresh()" />
       <q-btn flat dense round icon="close" aria-label="Close related notes" @click="emit('close')" />
     </q-toolbar>
@@ -42,8 +42,8 @@
           </q-list>
         </template>
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" :disable="busy" v-close-popup />
-          <q-btn v-if="chosen" flat label="Back" :disable="busy" @click="chosen = null" />
+          <q-btn flat :label="$t('Cancel')" :disable="busy" v-close-popup />
+          <q-btn v-if="chosen" flat :label="$t('Back')" :disable="busy" @click="chosen = null" />
           <q-btn v-if="chosen" color="primary" label="Attach copy" :loading="busy" :disable="!destination" @click="create(relation, chosen.content)" />
         </q-card-actions>
       </q-card>

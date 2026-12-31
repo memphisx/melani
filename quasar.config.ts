@@ -6,7 +6,7 @@ import { defineConfig } from '@quasar/app-vite';
 import { etesianBrand } from '@etesian-design/quasar';
 
 export default defineConfig(() => ({
-  boot: ['host', 'etesian'],
+  boot: ['host', 'etesian', 'locale'],
   css: ['etesian.scss', 'app.scss'],
   extras: ['material-icons', 'material-symbols-outlined'],
   build: {

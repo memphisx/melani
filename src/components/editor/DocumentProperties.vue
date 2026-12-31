@@ -25,7 +25,7 @@
         <div class="row items-center justify-end q-mt-sm">
           <q-btn v-if="editing" flat dense round icon="delete" aria-label="Remove property" @click="apply(true)" />
           <q-space />
-          <q-btn v-if="editing" flat no-caps label="Cancel" @click="reset" />
+          <q-btn v-if="editing" flat no-caps :label="$t('Cancel')" @click="reset" />
           <q-btn flat no-caps class="mm-accent-text" :label="editing ? 'Update property' : 'Add property'"
             :disable="!key.trim()" @click="apply(false)" />
         </div>

@@ -14,7 +14,7 @@
       @filter="search"
       @update:model-value="add"
     />
-    <q-btn dense flat no-caps icon="image" label="Image" @click="picker?.click()" />
+    <q-btn dense flat no-caps icon="image" :label="$t('Image')" @click="picker?.click()" />
     <input hidden type="file" accept="image/png,image/jpeg,image/webp" ref="picker" @change="image" />
     <q-btn dense flat no-caps label="Connect" icon="link" :disable="!selected" @click="from = selected" />
     <q-btn dense flat round aria-label="Remove from canvas" icon="delete" :disable="!selected" @click="remove" />
@@ -83,7 +83,7 @@
           flat
           no-caps
           class="mm-accent-text"
-          label="Open"
+          :label="$t('Open')"
           @click="emit('open', docs.get(c.id)!)"
         />
         <span v-else class="text-caption">Outside current results</span>

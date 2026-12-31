@@ -5,7 +5,7 @@
       <div class="row items-center q-mb-xs">
         <q-avatar size="22px" :color="t.color" text-color="white" :icon="t.icon" font-size="13px" class="q-mr-sm" />
         <div class="text-subtitle2 col">{{ t.label }}</div>
-        <q-btn dense icon="add" label="Add" @click="editing = newProfile(t.type, suggestName(t.type))" />
+        <q-btn dense icon="add" :label="$t('Add')" @click="editing = newProfile(t.type, suggestName(t.type))" />
       </div>
       <q-list bordered separator class="rounded-borders">
         <q-item v-for="a in byType(t.type)" :key="a.id">

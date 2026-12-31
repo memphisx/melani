@@ -3,7 +3,7 @@
     <q-card style="width: 640px; max-width: 95vw">
       <q-card-section class="row items-center q-py-sm">
         <q-icon name="restore_from_trash" size="sm" class="q-mr-sm" />
-        <div class="text-h6">Recover deleted files</div>
+        <div class="text-h6">{{ $t('Recover deleted files') }}</div>
         <q-space />
         <q-btn flat round dense icon="close" v-close-popup />
       </q-card-section>
@@ -18,7 +18,7 @@
           </q-item-section>
           <q-item-section side>
             <div class="row q-gutter-xs">
-              <q-btn dense label="Restore" icon="restore" @click="restore(f.path)" />
+              <q-btn dense :label="$t('Restore')" icon="restore" @click="restore(f.path)" />
               <q-btn flat dense round icon="delete_forever" class="mm-text-2" @click="forget(f.path)">
                 <q-tooltip>Remove history permanently</q-tooltip>
               </q-btn>

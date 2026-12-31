@@ -23,7 +23,7 @@
               </div>
             </q-card-section>
             <q-card-actions align="right">
-              <q-btn flat label="Cancel" @click="splitting = false" />
+              <q-btn flat :label="$t('Cancel')" @click="splitting = false" />
               <q-btn color="primary" label="Create deck copy" @click="createCopy" />
             </q-card-actions>
           </q-card>
@@ -69,7 +69,7 @@
             :aria-label="audience ? 'Close audience window' : 'Open audience window'" @click="toggleAudience">
             <q-tooltip>{{ audience ? 'Close audience window' : 'Open audience window' }}</q-tooltip>
           </q-btn>
-          <q-btn flat dense no-caps icon="edit" label="Edit" @click="presenting = false; showNotes = false" />
+          <q-btn flat dense no-caps icon="edit" :label="$t('Edit')" @click="presenting = false; showNotes = false" />
         </template>
         <q-btn flat dense round icon="close" aria-label="Close presentation" v-close-popup />
       </q-toolbar>
@@ -119,7 +119,7 @@
           <q-menu class="mm-overlay-menu" anchor="top middle" self="bottom middle">
             <q-list style="width: min(280px, 90vw)">
               <q-item><q-item-section>
-                <q-select dense label="Theme" :model-value="slide.theme" :options="themeNames"
+                <q-select dense :label="$t('Theme')" :model-value="slide.theme" :options="themeNames"
                   @update:model-value="write(styleSlide(markdown, slide, $event, slide.layout))" />
                 <q-select dense class="q-mt-sm" label="Layout" :model-value="slide.layout" :options="layouts"
                   @update:model-value="write(styleSlide(markdown, slide, slide.theme, $event))" />

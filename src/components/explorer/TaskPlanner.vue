@@ -15,7 +15,7 @@
       <div class="row items-center justify-end q-mt-sm">
         <q-btn flat no-caps label="Open source" :disable="working" @click="emit('open', current.page)" />
         <q-space />
-        <q-btn flat no-caps label="Cancel" :disable="working" @click="current = null" />
+        <q-btn flat no-caps :label="$t('Cancel')" :disable="working" @click="current = null" />
         <q-btn flat no-caps class="mm-accent-text" label="Apply task" :disable="working" @click="apply(current, draft)" />
       </div>
       <q-separator class="q-mt-sm" />

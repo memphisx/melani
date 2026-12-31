@@ -63,7 +63,7 @@
                   <q-input v-model="promptList" autogrow dense label="One suggestion per line" maxlength="6000" />
                   <div class="row justify-end">
                     <q-btn flat no-caps dense label="Defaults" @click="promptList = defaultSuggestions.join('\n')" />
-                    <q-btn flat no-caps dense label="Cancel" @click="editing = false" />
+                    <q-btn flat no-caps dense :label="$t('Cancel')" @click="editing = false" />
                     <q-btn flat no-caps dense class="mm-accent-text" label="Save suggestions" @click="saveSuggestions" />
                   </div>
                 </template>

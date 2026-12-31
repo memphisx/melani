@@ -70,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+import { tr } from '@/services/locale';
 import { writingStats } from '@/services/writing';
 import { pickOffice } from '@/composables/office';
 import { db } from '@/services/db';
@@ -137,11 +138,11 @@ const narrow = computed(() => $q.screen.width < NARROW_AT);
 const tabsInTitle = computed(() => settings.s.tabsAt === 'top' && !narrow.value && docs.docs.length > 0);
 
 // The app's views: the title opens their menu; an icon beside the name shows the current one.
-const views: WinView[] = [
+const views = computed<WinView[]>(() => [
   { value: 'wysiwyg', label: 'Document', icon: 'article' },
   { value: 'split', label: 'Side by side', icon: 'vertical_split' },
   { value: 'source', label: 'Source', icon: 'code' },
-];
+].map(v => ({ ...v, label: tr(v.label) })));
 
 const parent = computed(() => docs.active?.path && /\.md$/i.test(docs.active.path) ? docs.active.path : null);
 const readerOpen = ref(false);
@@ -223,7 +224,8 @@ const palette = ref(false);
 const custom = ref(LocalStorage.getItem<Record<string,string>>('melani.shortcuts') ?? {});
 const defaults: Record<string,string> = { save: '⌘S', open: '⌘O', export: '⇧⌘E', settings: '⌘,', bold: '⌘B', italic: '⌘I', annotation: '⇧⌘M' };
 if (!browserMode) Object.assign(defaults, { folder: '⇧⌘O', new: '⌘N', close: '⌘W', quick: '⌘P' });
-const actions = computed(() => rawActions.value.map(a => custom.value[a.id] ? { ...a, shortcut: custom.value[a.id]! } : a));
+const actions = computed(() => configuredActions.value.map(a => ({ ...a, label: tr(a.label) })));
+const configuredActions = computed(() => rawActions.value.map(a => custom.value[a.id] ? { ...a, shortcut: custom.value[a.id]! } : a));
 import PrivateWorkspace from "@/components/editor/PrivateWorkspace.vue";
 const privateOpen = ref(false);
 const extensionsOpen = ref(false);
@@ -246,7 +248,8 @@ async function runExtension(command:DraftCommand) {
     docs.update(docs.activeId!,content);
   } catch(e) { $q.notify({type:'warning',message:String(e)}); }
 }
-const commandsList = computed<WinAction[]>(() => [
+const commandsList = computed(() => commandItems.value.map(a => ({ ...a, label: tr(a.label) })));
+const commandItems = computed<WinAction[]>(() => [
   ...actions.value,
   { id:"private-workspace", label:"Encrypted workspace", icon:"lock", run:() => privateOpen.value = true },
   { id:'extensions', label:'Manage extensions', icon:'extension', run:() => extensionsOpen.value = true },

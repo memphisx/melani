@@ -20,7 +20,7 @@
       <q-separator />
       <q-card-section v-if="error" class="text-negative" role="alert">{{ error }}</q-card-section>
       <q-card-actions align="right">
-        <q-btn flat label="Cancel" :disable="busy" @click="onDialogCancel" />
+        <q-btn flat :label="$t('Cancel')" :disable="busy" @click="onDialogCancel" />
         <q-btn color="primary" label="Create Markdown copy" :loading="busy" @click="create" />
       </q-card-actions>
     </q-card>

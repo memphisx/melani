@@ -7,17 +7,17 @@
         <span class="mm-winbar__lead">
           <q-avatar size="26px" square class="mm-appicon hd-lit" style="background: #555" icon="settings" font-size="15px" text-color="white" />
         </span>
-        <h1 class="mm-winbar__title ellipsis">Settings</h1>
+        <h1 class="mm-winbar__title ellipsis">{{ $t('Settings') }}</h1>
         <span class="mm-winbar__drag" />
         <span class="mm-winbar__ctl">
-          <q-btn v-close-popup flat round dense icon="close" aria-label="Close" class="mm-winbar__close" />
+          <q-btn v-close-popup flat round dense icon="close" :aria-label="$t('Close')" class="mm-winbar__close" />
         </span>
       </div>
 
       <div class="mm-sset col" :class="{ 'is-page': showPage }">
-        <nav class="mm-sset__side" aria-label="Settings">
+        <nav class="mm-sset__side" :aria-label="$t('Settings')">
           <div class="q-px-sm q-pt-sm">
-            <q-input v-model="q" dense clearable placeholder="Search settings">
+            <q-input v-model="q" dense clearable :placeholder="$t('Search settings')">
               <template #prepend><q-icon name="search" /></template>
             </q-input>
           </div>
@@ -39,19 +39,21 @@
         </nav>
 
         <section v-if="cur" class="mm-sset__page" :aria-label="cur.title">
-          <q-btn flat dense no-caps icon="chevron_left" label="Settings" class="mm-sset__back" @click="showPage = false" />
+          <q-btn flat dense no-caps icon="chevron_left" :label="$t('Settings')" class="mm-sset__back" @click="showPage = false" />
           <h2 class="mm-sset__title">{{ cur.title }}</h2>
 
           <!-- Appearance -->
           <template v-if="page === 'appearance'">
+            <q-select v-model="s.language" dense emit-value map-options class="q-mb-md" :label="$t('Language')"
+                :options="[{label:'English',value:'en'}, {label:'Ελληνικά',value:'el'}]" />
             <q-list>
               <q-item>
                 <q-item-section>
-                  <q-item-label>Theme</q-item-label>
+                  <q-item-label>{{ $t('Theme') }}</q-item-label>
                   <q-item-label caption>Dark is true black, for OLED screens</q-item-label>
                   <div class="q-mt-sm">
                     <q-btn-toggle v-model="s.dark" dense
-                      :options="[{ label: 'System', value: 'auto' }, { label: 'Light', value: false }, { label: 'Dark', value: true }]" />
+                      :options="[{ label: 'System', value: 'auto' }, { label: $t('Light'), value: false }, { label: $t('Dark'), value: true }]" />
                   </div>
                 </q-item-section>
               </q-item>
@@ -100,7 +102,7 @@
                   <q-item-label caption>How documents open</q-item-label>
                   <div class="q-mt-sm">
                     <q-btn-toggle v-model="s.viewMode" dense
-                      :options="[{ label: 'Document', value: 'wysiwyg' }, { label: 'Side by side', value: 'split' }, { label: 'Source', value: 'source' }]" />
+                      :options="[{ label: $t('Document'), value: 'wysiwyg' }, { label: $t('Side by side'), value: 'split' }, { label: $t('Source'), value: 'source' }]" />
                   </div>
                 </q-item-section>
               </q-item>
@@ -122,7 +124,7 @@
             <q-list>
               <q-item tag="label">
                 <q-item-section>
-                  <q-item-label>AI assistants</q-item-label>
+                  <q-item-label>{{ $t('AI assistants') }}</q-item-label>
                   <q-item-label caption>Off by default. When off, nothing is ever sent to an assistant and AI features are hidden.</q-item-label>
                 </q-item-section>
                 <q-item-section side><q-toggle v-model="s.aiEnabled" /></q-item-section>
@@ -131,7 +133,7 @@
             <template v-if="s.aiEnabled">
               <div class="mm-section"><span>Assistant types</span></div>
               <AgentTypesPicker />
-              <div class="mm-section"><span>Assistants</span></div>
+              <div class="mm-section"><span>{{ $t('Assistants') }}</span></div>
               <AgentList />
             </template>
           </template>
@@ -207,7 +209,7 @@
                   <q-item-label>Old versions</q-item-label>
                   <q-item-label caption>Remove versions older than {{ s.historyRetentionDays }} days</q-item-label>
                 </q-item-section>
-                <q-item-section side><q-btn dense label="Remove" @click="prune" /></q-item-section>
+                <q-item-section side><q-btn dense :label="$t('Remove')" @click="prune" /></q-item-section>
               </q-item>
               <q-item v-if="!browserMode">
                 <q-item-section>
@@ -215,7 +217,7 @@
                   <q-item-label caption class="ellipsis">{{ ws.root ?? 'No folder open' }}</q-item-label>
                 </q-item-section>
                 <q-item-section side>
-                  <q-btn dense label="Clear" :disable="!ws.root"
+                  <q-btn dense :label="$t('Clear')" :disable="!ws.root"
                     @click="confirm('Clear this project\'s history?', 'Its versions and deleted files can no longer be recovered.', () => clearProject(ws.root!))" />
                 </q-item-section>
               </q-item>
@@ -260,6 +262,7 @@
 </template>
 
 <script setup lang="ts">
+import { tr } from '@/services/locale';
 import LocalCopies from "./LocalCopies.vue";
 import ReleaseCheck from './ReleaseCheck.vue';
 import { browserMode } from '@/boot/host';
@@ -314,7 +317,7 @@ const groups = computed<{ title: string; pages: Page[] }[]>(() => [
     { id: 'storage', title: 'History & storage', icon: 'history', color: '#0093D0', subtitle: fmtBytes(usage.value.usage) },
     { id: 'reset', title: 'Setup & reset', icon: 'restart_alt', color: '#555555', subtitle: 'Wizard, factory settings' },
   ] },
-]);
+].map(g => ({ ...g, title: tr(g.title), pages: g.pages.map(p => ({ ...p, title: tr(p.title), subtitle: tr(p.subtitle) })) })));
 
 const q = ref<string | null>('');
 const filteredGroups = computed(() => {

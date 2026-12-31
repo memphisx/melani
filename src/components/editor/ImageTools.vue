@@ -7,7 +7,7 @@
       </q-toolbar>
       <q-separator />
       <div class="scroll q-pa-md q-gutter-y-sm">
-        <q-select v-if="images.length" dense outlined emit-value map-options label="Image" :options="options"
+        <q-select v-if="images.length" dense outlined emit-value map-options :label="$t('Image')" :options="options"
           :model-value="selected" @update:model-value="select" />
         <div v-if="images[selected]?.reference" class="text-caption mm-text-2">
           Editing this occurrence creates an inline image link. Other uses of the reference stay unchanged.
@@ -36,7 +36,7 @@
         <q-btn v-if="selected >= 0" flat dense round icon="delete_outline" aria-label="Remove image from document"
           @click="remove = !remove"><q-tooltip>Remove from document</q-tooltip></q-btn>
         <q-space />
-        <q-btn flat label="Cancel" v-close-popup />
+        <q-btn flat :label="$t('Cancel')" v-close-popup />
         <q-btn v-if="remove" color="negative" label="Remove image" @click="apply(true)" />
         <q-btn v-else color="primary" :label="selected < 0 ? 'Insert image' : 'Apply changes'"
           :disable="loading || !url.trim()" @click="apply(false)" />

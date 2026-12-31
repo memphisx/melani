@@ -26,7 +26,7 @@
             <q-item-label class="ellipsis">{{ baseName(f.path) }}</q-item-label>
             <q-item-label caption class="ellipsis">{{ stamp(f.updatedAt) }} · {{ f.content.slice(0, 80) }}</q-item-label>
           </q-item-section>
-          <q-item-section side><q-btn dense label="Open" @click="open(f.path)" /></q-item-section>
+          <q-item-section side><q-btn dense :label="$t('Open')" @click="open(f.path)" /></q-item-section>
           <q-item-section side><q-btn dense flat round icon="delete" aria-label="Delete document" :disable="!!docs.get(f.path)" @click="remove(f)" /></q-item-section>
         </q-item>
         <q-item v-if="!files.length && !drafts.length">

@@ -36,7 +36,7 @@
         </q-item>
       </q-list>
       <q-card-actions align="right">
-        <q-btn flat label="Cancel" :disable="busy" v-close-popup />
+        <q-btn flat :label="$t('Cancel')" :disable="busy" v-close-popup />
         <q-btn color="primary" label="Restore copies" :loading="busy" @click="restore" />
       </q-card-actions>
     </q-card>

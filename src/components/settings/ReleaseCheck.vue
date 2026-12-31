@@ -3,11 +3,11 @@
     <q-item-section>
       <q-item-label>Melani {{ version }}</q-item-label>
       <q-item-label caption>Check GitHub for stable versions. Download and install updates manually.</q-item-label>
-      <q-toggle v-model="settings.s.checkUpdates" dense class="q-mt-sm" label="Check on startup" />
+      <q-toggle v-model="settings.s.checkUpdates" dense class="q-mt-sm" :label="$t('Check on startup')" />
       <div role="status" class="q-mt-sm text-caption">{{ status }}</div>
       <q-input v-if="available" dense readonly label="Release page" :model-value="releasePage" @focus="select" />
     </q-item-section>
-    <q-item-section side><q-btn dense label="Check now" :loading="busy" @click="check" /></q-item-section>
+    <q-item-section side><q-btn dense :label="$t('Check now')" :loading="busy" @click="check" /></q-item-section>
   </q-item>
 </template>
 <script setup lang="ts">

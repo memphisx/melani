@@ -26,7 +26,7 @@
         </template>
       </q-card-section>
       <q-card-actions align="right">
-        <q-btn flat label="Cancel" v-close-popup />
+        <q-btn flat :label="$t('Cancel')" v-close-popup />
         <q-btn color="primary" icon="send" label="Send with selected notes"
           :disable="!notes.length || loading || chat.busy" @click="submit" />
       </q-card-actions>

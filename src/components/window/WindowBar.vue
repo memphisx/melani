@@ -64,7 +64,7 @@
     <span v-if="!browserMode" class="mm-winbar__ctl q-electron-drag--exception">
       <q-btn flat round dense icon="remove" aria-label="Minimise" @click="host.call('window:minimize')" />
       <q-btn flat round dense :icon="maximized ? 'fullscreen_exit' : 'crop_square'" :aria-label="maximized ? 'Restore' : 'Maximise'" @click="host.call('window:toggleMaximize')" />
-      <q-btn flat round dense icon="close" aria-label="Close" class="mm-winbar__close" @click="host.call('window:close')" />
+      <q-btn flat round dense icon="close" :aria-label="$t('Close')" class="mm-winbar__close" @click="host.call('window:close')" />
     </span>
   </div>
 </template>

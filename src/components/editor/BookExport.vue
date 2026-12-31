@@ -20,7 +20,7 @@
         <div class="text-caption mm-text-2">Reader navigation stays available. Linked images use alt text. Embed images in the document to include them.</div>
       </div>
       <q-card-actions align="right">
-        <q-btn flat no-caps label="Cancel" v-close-popup />
+        <q-btn flat no-caps :label="$t('Cancel')" v-close-popup />
         <q-btn flat no-caps class="mm-accent-text" label="Export book" icon="ios_share"
           :disable="!valid || !book.title.trim()" @click="submit" />
       </q-card-actions>

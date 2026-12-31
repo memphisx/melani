@@ -12,6 +12,7 @@ export function preferences(s: Settings) {
     tabsAt,
     pageLayout,
     paperSize,
+    language: s.language === 'el' ? 'el' : 'en',
     dark,
     fontSize,
     customStyle,

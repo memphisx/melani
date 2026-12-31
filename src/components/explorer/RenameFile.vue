@@ -21,8 +21,8 @@
           <div v-if="error || problem" role="alert" class="text-negative">{{ error || problem }}</div>
         </q-card-section>
         <q-card-actions align="right">
-          <q-btn flat label="Cancel" :disable="busy" @click="shown = false" />
-          <q-btn color="primary" label="Rename" type="submit" :loading="busy" :disable="!!problem || !!error || name.trim() === baseName(path)" />
+          <q-btn flat :label="$t('Cancel')" :disable="busy" @click="shown = false" />
+          <q-btn color="primary" :label="$t('Rename')" type="submit" :loading="busy" :disable="!!problem || !!error || name.trim() === baseName(path)" />
         </q-card-actions>
       </q-form>
     </q-card>

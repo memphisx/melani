@@ -43,7 +43,7 @@
             <q-banner v-if="confirming" class="q-mx-sm">
               Restore {{ rows.find(r => r.id === selected)?.name }} to the editor? The current draft will be kept in local history.
               <template #action>
-                <q-btn flat label="Cancel" @click="confirming = false" />
+                <q-btn flat :label="$t('Cancel')" @click="confirming = false" />
                 <q-btn color="primary" label="Restore draft" :loading="restoring" @click="restore" />
               </template>
             </q-banner>

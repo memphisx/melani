@@ -1,8 +1,8 @@
 <template>
-  <EditorPopup v-model="open" target=".mm-winbar__actions" label="Encrypted workspace" maximized persistent>
+  <EditorPopup v-model="open" target=".mm-winbar__actions" :label="$t('Encrypted workspace')" maximized persistent>
     <q-card class="mm-private-editor column no-wrap q-pa-sm" @keydown="activity" @pointerdown="activity" @input="activity" style="width: 780px; max-width: 100%; max-height: 90vh">
       <q-toolbar>
-        <q-toolbar-title>Encrypted workspace</q-toolbar-title>
+        <q-toolbar-title>{{ $t('Encrypted workspace') }}</q-toolbar-title>
         <q-btn flat dense round icon="lock" aria-label="Lock workspace" :disable="busy" @click="close" />
       </q-toolbar>
       <div class="scroll q-pa-sm">
@@ -14,7 +14,7 @@
             <q-select
               class="col"
               dense
-              label="Document"
+              :label="$t('Document')"
               :model-value="index"
               emit-value
               map-options

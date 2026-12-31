@@ -1,7 +1,7 @@
 <template>
   <section class="column no-wrap fit" aria-label="Document review">
     <q-toolbar>
-      <q-toolbar-title>Review</q-toolbar-title>
+      <q-toolbar-title>{{ $t('Review') }}</q-toolbar-title>
       <q-btn autofocus round flat dense icon="close" aria-label="Close review" @click="emit('close')" />
     </q-toolbar>
     <q-tabs v-model="tab" dense no-caps align="left" active-class="mm-active">

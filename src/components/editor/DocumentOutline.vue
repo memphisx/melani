@@ -1,7 +1,7 @@
 <template>
   <nav aria-label="Document outline" class="column no-wrap">
     <q-toolbar class="q-px-sm">
-      <q-toolbar-title class="text-subtitle2">Outline</q-toolbar-title>
+      <q-toolbar-title class="text-subtitle2">{{ $t('Outline') }}</q-toolbar-title>
       <q-btn v-if="hasMarks" flat dense round :icon="onlyMarks ? 'format_list_bulleted' : 'bookmark'"
         :aria-label="onlyMarks ? 'Show all headings' : 'Show bookmarked headings'" @click="onlyMarks = !onlyMarks" />
       <q-btn v-if="pinned" flat dense round icon="close" aria-label="Unpin outline" @click="settings.s.outlinePinned = false" />

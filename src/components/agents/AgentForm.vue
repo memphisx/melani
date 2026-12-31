@@ -1,6 +1,6 @@
 <template>
   <div class="q-gutter-sm">
-    <q-input v-model="p.name" dense outlined label="Name" hint="e.g. “Claude — Work” or “Ollama — Home server”"
+    <q-input v-model="p.name" dense outlined :label="$t('Name')" hint="e.g. “Claude — Work” or “Ollama — Home server”"
       :rules="[(v) => !!v?.trim() || 'Give this assistant a name']" />
 
     <template v-if="p.type === 'claude' || p.type === 'hermes-cli'">

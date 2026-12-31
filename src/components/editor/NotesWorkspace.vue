@@ -3,11 +3,11 @@
     <q-card class="column no-wrap">
       <q-toolbar>
         <q-btn v-if="small" flat round icon="list" aria-label="Show notes" @click="listing = !listing" />
-        <q-toolbar-title>Notes</q-toolbar-title>
+        <q-toolbar-title>{{ $t('Notes') }}</q-toolbar-title>
         <q-btn flat dense icon="today" :label="small ? '' : 'Today'" aria-label="Today's note" :disable="blocked" @click="today">
           <q-tooltip>Today's note</q-tooltip>
         </q-btn>
-        <q-btn flat dense icon="add" label="New note" :disable="blocked" @click="select(null)" />
+        <q-btn flat dense icon="add" :label="$t('New note')" :disable="blocked" @click="select(null)" />
         <q-btn flat round icon="close" aria-label="Close notes" :disable="pending > 0" @click="close" />
       </q-toolbar>
       <q-separator />
@@ -73,8 +73,8 @@
                   <div v-if="renameError" role="alert" class="text-negative">{{ renameError }}</div>
                 </q-card-section>
                 <q-card-actions align="right">
-                  <q-btn flat label="Cancel" :disable="savingRename" @click="renaming = false" />
-                  <q-btn color="primary" type="submit" label="Rename" :disable="!!problem || !!renameError" :loading="savingRename" />
+                  <q-btn flat :label="$t('Cancel')" :disable="savingRename" @click="renaming = false" />
+                  <q-btn color="primary" type="submit" :label="$t('Rename')" :disable="!!problem || !!renameError" :loading="savingRename" />
                 </q-card-actions>
               </q-form>
             </q-card>

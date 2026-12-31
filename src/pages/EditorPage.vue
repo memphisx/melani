@@ -13,7 +13,7 @@
       <q-banner v-if="doc?.deletedOnDisk" dense class="bg-warning text-dark">
         This file was deleted on disk. Save to recreate it, or restore it from History.
         <template #action>
-          <q-btn dense label="Save now" @click="docs.save()" />
+          <q-btn dense :label="$t('Save now')" @click="docs.save()" />
         </template>
       </q-banner>
 
@@ -82,19 +82,19 @@
       <div class="column items-center text-center full-width" style="max-width: 600px; gap: 14px">
         <img :src="$q.dark.isActive ? night : day" class="full-width rounded-borders" style="aspect-ratio: 3; max-height: 30vh; object-fit: cover" alt="" />
         <div class="text-h5">Melani</div>
-        <div class="text-subtitle1">Write with clarity.</div>
-        <div class="mm-text-2">{{ browserMode ? 'Import a copy or start writing. Saves stay in ' + storageLabel + '.' : 'Open a file or a folder to get started.' }}</div>
+        <div class="text-subtitle1">{{ $t('Write with clarity.') }}</div>
+        <div class="mm-text-2">{{ $t(browserMode ? 'Import a copy or start writing. Saves stay in ' + storageLabel + '.' : 'Open a file or a folder to get started.') }}</div>
         <div class="row justify-center q-gutter-sm">
-          <q-btn color="primary" icon="description" :label="browserMode ? 'Import file' : 'Open file'"  @click="openFile" />
-          <q-btn v-if="!browserMode" icon="file_open" label="Import Office file" @click="pickOffice" />
-          <q-btn v-if="!browserMode" icon="folder_open" label="Open folder" @click="ws.openFolder()" />
-          <q-btn :icon="browserMode ? 'library_books' : 'restore'" :label="browserMode ? libraryLabel : 'Recover drafts'" @click="ui.libraryOpen = true" />
-          <q-btn icon="add" label="New file" @click="docs.newUntitled()" />
+          <q-btn color="primary" icon="description" :label="$t(browserMode ? 'Import file' : 'Open file')"  @click="openFile" />
+          <q-btn v-if="!browserMode" icon="file_open" :label="$t('Import Office file')" @click="pickOffice" />
+          <q-btn v-if="!browserMode" icon="folder_open" :label="$t('Open folder')" @click="ws.openFolder()" />
+          <q-btn :icon="browserMode ? 'library_books' : 'restore'" :label="$t(browserMode ? libraryLabel : 'Recover drafts')" @click="ui.libraryOpen = true" />
+          <q-btn icon="add" :label="$t('New file')" @click="docs.newUntitled()" />
         </div>
-        <q-btn v-if="androidMode" flat dense icon="code" label="Source code" @click="saveSource" />
-        <q-btn v-else-if="browserMode && production" flat dense icon="code" label="Source code" href="./source.zip" download />
+        <q-btn v-if="androidMode" flat dense icon="code" :label="$t('Source code')" @click="saveSource" />
+        <q-btn v-else-if="browserMode && production" flat dense icon="code" :label="$t('Source code')" href="./source.zip" download />
         <q-list v-if="!browserMode && settings.s.recentProjects.length" dense bordered class="rounded-borders full-width text-left">
-          <q-item-label header>Recent folders</q-item-label>
+          <q-item-label header>{{ $t('Recent folders') }}</q-item-label>
           <q-item v-for="p in settings.s.recentProjects" :key="p" clickable @click="ws.openFolder(p)">
             <q-item-section avatar><q-icon name="folder" class="mm-accent-text" /></q-item-section>
             <q-item-section><q-item-label class="ellipsis">{{ p }}</q-item-label></q-item-section>
