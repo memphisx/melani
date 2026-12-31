@@ -293,6 +293,7 @@ test('Greek interface persists without translating document content', async ({pa
   await button(page,'Έναρξη συγγραφής').click();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang','el');
+  await expect(page.getByRole('toolbar').getByRole('button',{name:'Νέο αρχείο',exact:true})).toBeVisible();
   await page.keyboard.press('F1');
   const search=page.getByLabel('Αναζήτηση εντολής');
   await search.fill('Νέο αρχείο');

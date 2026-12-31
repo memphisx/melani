@@ -1,7 +1,7 @@
 <template>
   <!-- No folder open: the sidebar lists the open documents (Etesian vertical tabs). -->
   <div class="column no-wrap fit">
-    <AppHeader title="Open documents" :subtitle="`${docs.docs.length} open · no folder`" />
+    <AppHeader :title="$t('Open documents')" :subtitle="`${docs.docs.length} open · no folder`" />
     <DocTabs vertical class="col" />
     <div v-if="!browserMode" class="q-pa-md">
       <q-btn icon="folder_open" label="Open folder" class="full-width" @click="ws.openFolder()" />

@@ -7,7 +7,7 @@
     >
       <q-tooltip>{{ a.label }}</q-tooltip>
     </q-btn>
-    <q-btn v-if="folded.length" flat round icon="more_vert" aria-label="More">
+    <q-btn v-if="folded.length" flat round icon="more_vert" :aria-label="$t('More')">
       <WindowMoreMenu :actions="folded" />
     </q-btn>
   </q-toolbar>

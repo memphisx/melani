@@ -16,7 +16,7 @@
               clickable @click="b.defaultId = id" @remove="disconnect(key, id)">
               {{ settings.agent(id)?.name ?? 'Removed assistant' }}
             </q-chip>
-            <q-btn-dropdown v-if="addable(b.allowed).length" dense size="sm" icon="add" label="Connect">
+            <q-btn-dropdown v-if="addable(b.allowed).length" dense size="sm" icon="add" :label="$t('Connect')">
               <q-list dense>
                 <q-item v-for="a in addable(b.allowed)" :key="a.id" v-close-popup clickable @click="connect(key, a.id)">
                   <q-item-section>{{ a.name }}</q-item-section>

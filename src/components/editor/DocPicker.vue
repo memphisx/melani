@@ -3,10 +3,10 @@
     The document picker (Etesian browser-frame tab picker / the N9 "open applications" view): page previews of every
     open document on the home surface. Pick one to switch, × to close it, or start a new document. Escape closes.
   -->
-  <EditorPopup v-model="ui.pickerOpen" target=".mm-doccount" label="Open documents" maximized @show="focusPreview">
+  <EditorPopup v-model="ui.pickerOpen" target=".mm-doccount" :label="$t('Open documents')" maximized @show="focusPreview">
     <div ref="picker" class="mm-picker" :class="{ 'mm-picker--compact': compact }">
       <div class="row items-center q-mb-sm">
-        <span class="text-subtitle1">Open documents</span>
+        <span class="text-subtitle1">{{ $t('Open documents') }}</span>
         <q-space />
         <q-btn flat round icon="close" aria-label="Dismiss document picker" @click="ui.pickerOpen = false" />
       </div>

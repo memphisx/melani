@@ -4,7 +4,7 @@
     (a dot while unsaved), + for a new document. `header`: in the window's title bar, in place of the title.
     `vertical`: a list in the sidebar.
   -->
-  <div class="mm-doctabs" :class="vertical ? 'is-vertical' : 'is-header'" role="group" aria-label="Open documents"
+  <div class="mm-doctabs" :class="vertical ? 'is-vertical' : 'is-header'" role="group" :aria-label="$t('Open documents')"
     @keydown="move"
     :style="vertical ? undefined : { flexBasis: `${docs.docs.length * 204 + 40}px` }">
     <div

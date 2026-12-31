@@ -50,10 +50,10 @@
               <q-item>
                 <q-item-section>
                   <q-item-label>{{ $t('Theme') }}</q-item-label>
-                  <q-item-label caption>Dark is true black, for OLED screens</q-item-label>
+                  <q-item-label caption>{{ $t('Dark is true black, for OLED screens') }}</q-item-label>
                   <div class="q-mt-sm">
                     <q-btn-toggle v-model="s.dark" dense
-                      :options="[{ label: 'System', value: 'auto' }, { label: $t('Light'), value: false }, { label: $t('Dark'), value: true }]" />
+                      :options="[{ label: $t('System'), value: 'auto' }, { label: $t('Light'), value: false }, { label: $t('Dark'), value: true }]" />
                   </div>
                 </q-item-section>
               </q-item>
@@ -65,41 +65,41 @@
             <q-list>
               <q-item>
                 <q-item-section>
-                  <q-item-label>Editor font size</q-item-label>
+                  <q-item-label>{{ $t('Editor font size') }}</q-item-label>
                   <q-slider v-model="s.fontSize" :min="11" :max="24" :step="1" class="q-mt-sm" />
                 </q-item-section>
                 <q-item-section side class="mm-settings__value">{{ s.fontSize }} px</q-item-section>
               </q-item>
               <q-item tag="label">
                 <q-item-section>
-                  <q-item-label>Custom document style</q-item-label>
+                  <q-item-label>{{ $t('Custom document style') }}</q-item-label>
                   <q-item-label caption>Use these settings for all rich text views and document exports. Source view keeps the editor font size.</q-item-label>
                 </q-item-section>
-                <q-item-section side><q-toggle v-model="s.customStyle" aria-label="Custom document style" /></q-item-section>
+                <q-item-section side><q-toggle v-model="s.customStyle" :aria-label="$t('Custom document style')" /></q-item-section>
               </q-item>
               <template v-if="s.customStyle">
                 <q-item>
-                  <q-item-section><q-select v-model="s.documentStyle.font" dense label="Body font" :options="fonts" /></q-item-section>
-                  <q-item-section side><q-btn dense label="Reset style" @click="s.documentStyle = defaultStyle()" /></q-item-section>
+                  <q-item-section><q-select v-model="s.documentStyle.font" dense :label="$t('Body font')" :options="fonts" /></q-item-section>
+                  <q-item-section side><q-btn dense :label="$t('Reset style')" @click="s.documentStyle = defaultStyle()" /></q-item-section>
                 </q-item>
                 <q-item v-for="field in styleFields" :key="field.key">
                   <q-item-section>
-                    <q-item-label>{{ field.label }}</q-item-label>
+                    <q-item-label>{{ $t(field.label) }}</q-item-label>
                     <q-slider v-model="s.documentStyle[field.key]" :min="field.min" :max="field.max" :step="field.step"
-                      :aria-label="field.label" class="q-mt-sm" />
+                      :aria-label="$t(field.label)" class="q-mt-sm" />
                   </q-item-section>
                   <q-item-section side class="mm-settings__value">{{ s.documentStyle[field.key] }} {{ field.unit }}</q-item-section>
                 </q-item>
                 <q-item><q-item-section>
-                  <q-input dense v-model="s.documentStyle.header" maxlength="100" label="Export header" />
-                  <q-input dense v-model="s.documentStyle.footer" maxlength="100" label="Export footer" />
-                  <q-toggle v-model="s.documentStyle.pageNumbers" label="Number exported pages" />
+                  <q-input dense v-model="s.documentStyle.header" maxlength="100" :label="$t('Export header')" />
+                  <q-input dense v-model="s.documentStyle.footer" maxlength="100" :label="$t('Export footer')" />
+                  <q-toggle v-model="s.documentStyle.pageNumbers" :label="$t('Number exported pages')" />
                 </q-item-section></q-item>
               </template>
               <q-item>
                 <q-item-section>
-                  <q-item-label>Default view</q-item-label>
-                  <q-item-label caption>How documents open</q-item-label>
+                  <q-item-label>{{ $t('Default view') }}</q-item-label>
+                  <q-item-label caption>{{ $t('How documents open') }}</q-item-label>
                   <div class="q-mt-sm">
                     <q-btn-toggle v-model="s.viewMode" dense
                       :options="[{ label: $t('Document'), value: 'wysiwyg' }, { label: $t('Side by side'), value: 'split' }, { label: $t('Source'), value: 'source' }]" />
@@ -108,11 +108,11 @@
               </q-item>
               <q-item>
                 <q-item-section>
-                  <q-item-label>Open documents</q-item-label>
+                  <q-item-label>{{ $t('Open documents') }}</q-item-label>
                   <q-item-label caption>As tabs in the title bar, or as a list in the sidebar next to the files. Narrow windows always use the document picker.</q-item-label>
                   <div class="q-mt-sm">
                     <q-btn-toggle v-model="s.tabsAt" dense
-                      :options="[{ label: 'Title bar', value: 'top' }, { label: 'Sidebar', value: 'side' }]" />
+                      :options="[{ label: $t('Title bar'), value: 'top' }, { label: $t('Sidebar'), value: 'side' }]" />
                   </div>
                 </q-item-section>
               </q-item>
@@ -147,16 +147,16 @@
             </p>
             <q-item>
               <q-item-section>
-                <q-item-label>When a file is dropped</q-item-label>
+                <q-item-label>{{ $t('When a file is dropped') }}</q-item-label>
                 <div class="q-mt-sm">
                   <q-btn-toggle v-model="drop.action" dense
-                    :options="[{ label: 'Ask', value: 'ask' }, { label: 'Link where it is', value: 'link' }, { label: 'Copy into project', value: 'copy' }]" />
+                    :options="[{ label: $t('Ask'), value: 'ask' }, { label: $t('Link where it is'), value: 'link' }, { label: $t('Copy into project'), value: 'copy' }]" />
                 </div>
               </q-item-section>
             </q-item>
             <q-item>
               <q-item-section>
-                <q-item-label>Copy into folder</q-item-label>
+                <q-item-label>{{ $t('Copy into folder') }}</q-item-label>
                 <q-item-label caption>Relative to the project root. Created when the first file is copied; names never overwrite.</q-item-label>
                 <q-input v-model="drop.folder" dense class="q-mt-sm" :prefix="`${rootName}/`" style="max-width: 360px"
                   :rules="[(v: string) => !!v.trim() && !/(^|[\\/])\.\.([\\/]|$)/.test(v) || 'A folder inside the project']" />
@@ -182,7 +182,7 @@
               </q-item>
               <q-item>
                 <q-item-section>
-                  <q-item-label>Keep history for</q-item-label>
+                  <q-item-label>{{ $t('Keep history for') }}</q-item-label>
                   <q-item-label caption>Every version is kept locally, so you can undo changes and recover deleted files.</q-item-label>
                 </q-item-section>
                 <q-item-section side>
@@ -206,14 +206,14 @@
             <q-list>
               <q-item>
                 <q-item-section>
-                  <q-item-label>Old versions</q-item-label>
+                  <q-item-label>{{ $t('Old versions') }}</q-item-label>
                   <q-item-label caption>Remove versions older than {{ s.historyRetentionDays }} days</q-item-label>
                 </q-item-section>
                 <q-item-section side><q-btn dense :label="$t('Remove')" @click="prune" /></q-item-section>
               </q-item>
               <q-item v-if="!browserMode">
                 <q-item-section>
-                  <q-item-label>Current project</q-item-label>
+                  <q-item-label>{{ $t('Current project') }}</q-item-label>
                   <q-item-label caption class="ellipsis">{{ ws.root ?? 'No folder open' }}</q-item-label>
                 </q-item-section>
                 <q-item-section side>
@@ -223,8 +223,8 @@
               </q-item>
               <q-item>
                 <q-item-section>
-                  <q-item-label>All history</q-item-label>
-                  <q-item-label caption>Every version of every file</q-item-label>
+                  <q-item-label>{{ $t('All history') }}</q-item-label>
+                  <q-item-label caption>{{ $t('Every version of every file') }}</q-item-label>
                 </q-item-section>
                 <q-item-section side>
                   <q-btn dense color="negative" label="Clear all"
@@ -241,17 +241,17 @@
               <ReleaseCheck v-if="!browserMode" />
               <q-item>
                 <q-item-section>
-                  <q-item-label>Setup wizard</q-item-label>
-                  <q-item-label caption>Walk through appearance and assistants again. Your settings are kept.</q-item-label>
+                  <q-item-label>{{ $t('Setup wizard') }}</q-item-label>
+                  <q-item-label caption>{{ $t('Walk through appearance and assistants again. Your settings are kept.') }}</q-item-label>
                 </q-item-section>
                 <q-item-section side><q-btn dense label="Run" @click="rerunWizard" /></q-item-section>
               </q-item>
               <q-item>
                 <q-item-section>
-                  <q-item-label>Reset to factory settings</q-item-label>
-                  <q-item-label caption>Forget every preference, assistant and project connection, then start the setup wizard.</q-item-label>
+                  <q-item-label>{{ $t('Reset to factory settings') }}</q-item-label>
+                  <q-item-label caption>{{ $t('Forget every preference, assistant and project connection, then start the setup wizard.') }}</q-item-label>
                 </q-item-section>
-                <q-item-section side><q-btn dense color="negative" label="Reset…" @click="factoryReset" /></q-item-section>
+                <q-item-section side><q-btn dense color="negative" :label="$t('Reset…')" @click="factoryReset" /></q-item-section>
               </q-item>
             </q-list>
           </template>

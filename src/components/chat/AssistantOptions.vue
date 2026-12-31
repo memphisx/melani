@@ -65,7 +65,7 @@
       </div>
       <div role="alert">{{ error }}</div>
       <q-expansion-item dense label="Semantic search">
-        <q-toggle v-if="ws.root" v-model="project" dense label="Search entire project" />
+        <q-toggle v-if="ws.root" v-model="project" dense :label="$t('Search entire project')" />
         <div v-if="project && ws.root" class="text-caption">Sends the query and indexed Markdown files, including open edits, to local Ollama on 127.0.0.1:11434. Stores paths and vectors on this device. Index exclusions apply.</div>
         <div v-else class="text-caption">
           Search sends the active draft and query to Ollama on 127.0.0.1:11434. Insert a passage to review before
@@ -74,7 +74,7 @@
         <q-input dense label="Embedding model" v-model="model" />
         <q-input dense :label="project ? 'Search project by meaning' : 'Search draft by meaning'" v-model="query" />
         <q-btn dense flat no-caps :label="request ? 'Stop search' : project ? 'Search project' : 'Search draft'" @click="request ? reset() : search()" />
-        <q-btn v-if="project" dense flat no-caps label="Clear project index" :disable="!!request" @click="forget" />
+        <q-btn v-if="project" dense flat no-caps :label="$t('Clear project index')" :disable="!!request" @click="forget" />
         <div role="status" class="text-caption">{{progress}}</div>
         <div v-for="(hit, i) in hits" :key="i">
           <div v-if="hit.path" class="text-caption ellipsis" :title="hit.path">{{hit.path}}</div>

@@ -55,7 +55,7 @@
     <!-- Document count: opens the document picker (page previews), the only way to the documents in a narrow window. -->
     <button type="button" class="mm-doccount" :aria-label="`${count} documents: show them as pages`" @click="togglePicker">
       <span>{{ count }}</span>
-      <q-tooltip>Open documents</q-tooltip>
+      <q-tooltip>{{ $t('Open documents') }}</q-tooltip>
     </button>
   </div>
   <ImageTools v-model="imagesOpen" />

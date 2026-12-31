@@ -7,7 +7,7 @@
       hide-selected
       fill-input
       input-debounce="100"
-      label="Add a document"
+      :label="$t('Add a document')"
       :model-value="null"
       :options="options"
       option-label="name"
@@ -16,16 +16,16 @@
     />
     <q-btn dense flat no-caps icon="image" :label="$t('Image')" @click="picker?.click()" />
     <input hidden type="file" accept="image/png,image/jpeg,image/webp" ref="picker" @change="image" />
-    <q-btn dense flat no-caps label="Connect" icon="link" :disable="!selected" @click="from = selected" />
-    <q-btn dense flat round aria-label="Remove from canvas" icon="delete" :disable="!selected" @click="remove" />
+    <q-btn dense flat no-caps :label="$t('Connect')" icon="link" :disable="!selected" @click="from = selected" />
+    <q-btn dense flat round :aria-label="$t('Remove from canvas')" icon="delete" :disable="!selected" @click="remove" />
   </div>
   <div class="row items-center q-gutter-xs">
-    <q-btn flat round dense icon="zoom_out" aria-label="Zoom out canvas" :disable="zoom<=.25" @click="zoom-=.25" />
-    <q-btn flat dense no-caps :label="Math.round(zoom*100)+'%'" aria-label="Reset canvas zoom" @click="zoom=1" />
-    <q-btn flat round dense icon="zoom_in" aria-label="Zoom in canvas" :disable="zoom>=2" @click="zoom+=.25" />
-    <q-input v-if="active" dense class="col" maxlength="60" label="Group" :model-value="active.group ?? ''" @update:model-value="setGroup" />
-    <q-btn flat dense round icon="download" aria-label="Export canvas" @click="download('layout.canvas.json',exportCanvas({cards,edges}))" />
-    <q-btn flat dense round icon="upload" aria-label="Import canvas" @click="layoutPicker?.click()" />
+    <q-btn flat round dense icon="zoom_out" :aria-label="$t('Zoom out canvas')" :disable="zoom<=.25" @click="zoom-=.25" />
+    <q-btn flat dense no-caps :label="Math.round(zoom*100)+'%'" :aria-label="$t('Reset canvas zoom')" @click="zoom=1" />
+    <q-btn flat round dense icon="zoom_in" :aria-label="$t('Zoom in canvas')" :disable="zoom>=2" @click="zoom+=.25" />
+    <q-input v-if="active" dense class="col" maxlength="60" :label="$t('Group')" :model-value="active.group ?? ''" @update:model-value="setGroup" />
+    <q-btn flat dense round icon="download" :aria-label="$t('Export canvas')" @click="download('layout.canvas.json',exportCanvas({cards,edges}))" />
+    <q-btn flat dense round icon="upload" :aria-label="$t('Import canvas')" @click="layoutPicker?.click()" />
     <input ref="layoutPicker" hidden type="file" accept=".canvas.json,application/json" @change="loadLayout" />
   </div>
   <div class="text-caption mm-text-2">

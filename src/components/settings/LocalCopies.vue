@@ -1,5 +1,5 @@
 <template>
-  <q-expansion-item label="Local backups and preferences" @before-show="refresh">
+  <q-expansion-item :label="$t('Local backups and preferences')" @before-show="refresh">
     <div class="q-pa-md">
       <p class="text-caption">
         While Melani is running, keep up to seven unencrypted ZIP copies on this device. Includes open drafts{{
@@ -9,20 +9,20 @@
       <template v-if="!browserMode">
         <div v-if="ws.root" class="text-caption">External project copies include all regular files under {{ws.root}}, including hidden files, unpublished material and assets. Stored unencrypted until you remove them.</div>
         <div v-if="ws.root" class="text-caption" style="overflow-wrap:anywhere">{{s.backupFolders[ws.root] || 'No external destination'}}</div>
-        <q-btn flat dense no-caps label="Choose project backup folder" :disable="!ws.root||busy" @click="chooseFolder" />
-        <q-btn flat dense no-caps v-if="ws.root && s.backupFolders[ws.root]" label="Disconnect folder" @click="delete s.backupFolders[ws.root!]" />
-        <q-btn flat dense no-caps label="Restore project copy" :disable="busy" @click="restore" />
+        <q-btn flat dense no-caps :label="$t('Choose project backup folder')" :disable="!ws.root||busy" @click="chooseFolder" />
+        <q-btn flat dense no-caps v-if="ws.root && s.backupFolders[ws.root]" :label="$t('Disconnect folder')" @click="delete s.backupFolders[ws.root!]" />
+        <q-btn flat dense no-caps :label="$t('Restore project copy')" :disable="busy" @click="restore" />
         <p class="text-caption">To restore, choose a Melani backup folder, then its destination. A new directory is created.</p>
       </template>
       <q-select
         dense
         v-model="s.backupEvery"
-        label="Local backup schedule"
+        :label="$t('Local backup schedule')"
         map-options
         emit-value
         :options="intervals"
       />
-      <q-btn dense flat no-caps label="Back up now" :loading="busy" @click="make(true)" />
+      <q-btn dense flat no-caps :label="$t('Back up now')" :loading="busy" @click="make(true)" />
       <div v-for="row in rows" :key="row.time" class="row items-center">
         <q-btn
           dense
@@ -33,7 +33,7 @@
           :label="new Date(row.time).toLocaleString()"
           @click="get(row.time)"
         />
-        <q-btn dense round flat icon="delete" aria-label="Delete backup" @click="remove(row.time)" />
+        <q-btn dense round flat icon="delete" :aria-label="$t('Delete backup')" @click="remove(row.time)" />
       </div>
       <q-separator class="q-my-sm" />
       <p class="text-caption">
@@ -44,10 +44,10 @@
         flat
         dense
         no-caps
-        label="Export preferences"
+        :label="$t('Export preferences')"
         @click="download('preferences.json', JSON.stringify(preferences(s), null, 2))"
       />
-      <q-btn flat dense no-caps label="Import preferences" @click="picker?.click()" />
+      <q-btn flat dense no-caps :label="$t('Import preferences')" @click="picker?.click()" />
       <input hidden type="file" ref="picker" accept=".json" @change="load" />
       <div role="status" class="text-caption">{{ status }}</div>
     </div>

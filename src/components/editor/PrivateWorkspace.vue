@@ -3,7 +3,7 @@
     <q-card class="mm-private-editor column no-wrap q-pa-sm" @keydown="activity" @pointerdown="activity" @input="activity" style="width: 780px; max-width: 100%; max-height: 90vh">
       <q-toolbar>
         <q-toolbar-title>{{ $t('Encrypted workspace') }}</q-toolbar-title>
-        <q-btn flat dense round icon="lock" aria-label="Lock workspace" :disable="busy" @click="close" />
+        <q-btn flat dense round icon="lock" :aria-label="$t('Lock workspace')" :disable="busy" @click="close" />
       </q-toolbar>
       <div class="scroll q-pa-sm">
         <div class="text-caption">
@@ -25,7 +25,7 @@
           </div>
           <q-input dense label="Filename" v-model="page.name" maxlength="200" />
           <div class="row items-center">
-            <q-toggle dense label="Rich editing" v-model="rich" />
+            <q-toggle dense :label="$t('Rich editing')" v-model="rich" />
             <template v-if="rich">
               <q-btn v-for="tool in tools" :key="tool.id" flat round dense :icon="tool.icon" :aria-label="'Private '+tool.id" @mousedown.prevent @click="editor?.exec(tool.id)" />
             </template>
@@ -52,33 +52,33 @@
         />
         <template v-if="!page">
           <div v-if="history.length">
-            <q-select dense label="Local encrypted revision" :options="history" v-model="revision" option-value="id" map-options emit-value />
-            <q-btn flat dense no-caps label="Unlock revision" :disable="!password || !revision || busy" @click="recover" />
+            <q-select dense :label="$t('Local encrypted revision')" :options="history" v-model="revision" option-value="id" map-options emit-value />
+            <q-btn flat dense no-caps :label="$t('Unlock revision')" :disable="!password || !revision || busy" @click="recover" />
           </div>
           <input hidden type="file" ref="picker" accept=".melani" @change="load" />
           <q-btn
             dense
             flat
             no-caps
-            label="Unlock file"
+            :label="$t('Unlock file')"
             icon="folder_open"
             @click="picker?.click()"
             :disable="busy || !password"
           />
-          <q-btn dense flat no-caps label="New workspace" @click="add()" />
-          <q-btn v-if="docs.active" dense flat no-caps label="Copy active document" @click="add(docs.active)" />
+          <q-btn dense flat no-caps :label="$t('New workspace')" @click="add()" />
+          <q-btn v-if="docs.active" dense flat no-caps :label="$t('Copy active document')" @click="add(docs.active)" />
         </template>
         <template v-else>
-          <q-input v-if="!group" dense type="password" autocomplete="new-password" v-model="confirm"  label="Confirm password" />
-          <q-btn v-if="!group" dense flat no-caps label="Enable encrypted history" :disable="busy" @click="enable" />
-          <q-btn v-else dense flat no-caps label="Delete local history" :disable="busy" @click="erase" />
-          <q-btn dense flat no-caps class="mm-accent-text" label="Save encrypted copy"  @click="save" :loading="busy" />
+          <q-input v-if="!group" dense type="password" autocomplete="new-password" v-model="confirm"  :label="$t('Confirm password')" />
+          <q-btn v-if="!group" dense flat no-caps :label="$t('Enable encrypted history')" :disable="busy" @click="enable" />
+          <q-btn v-else dense flat no-caps :label="$t('Delete local history')" :disable="busy" @click="erase" />
+          <q-btn dense flat no-caps class="mm-accent-text" :label="$t('Save encrypted copy')"  @click="save" :loading="busy" />
         </template>
         <div role="status">{{ status }}</div>
         <div v-if="closing">
           Lock and discard all in-memory changes? Check your downloaded file first.
-          <q-btn dense flat no-caps label="Keep editing" @click="closing = false" />
-          <q-btn dense flat no-caps label="Discard and lock" @click="lock" />
+          <q-btn dense flat no-caps :label="$t('Keep editing')" @click="closing = false" />
+          <q-btn dense flat no-caps :label="$t('Discard and lock')" @click="lock" />
         </div>
       </div>
     </q-card>

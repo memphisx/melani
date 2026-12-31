@@ -3,10 +3,10 @@
     <q-card class="column no-wrap" :style="$q.screen.lt.sm ? {} : { width: '880px', maxWidth: '100vw', height: '82vh' }">
       <q-toolbar>
         <q-toolbar-title>{{ $t('Workspace') }}</q-toolbar-title>
-        <q-btn flat dense round icon="close" aria-label="Close workspace" :disable="working" v-close-popup />
+        <q-btn flat dense round icon="close" :aria-label="$t('Close workspace')" :disable="working" v-close-popup />
       </q-toolbar>
       <q-tabs v-model="tab" dense no-caps align="left" active-class="mm-active">
-        <q-tab v-for="name in ['Search', 'Replace', 'Collections', 'Links', 'Graph', 'Tasks', 'Templates', 'Book', 'Compare']" :key="name" :disable="working" :name="name" :label="name" />
+        <q-tab v-for="name in ['Search', 'Replace', 'Collections', 'Links', 'Graph', 'Tasks', 'Templates', 'Book', 'Compare']" :key="name" :disable="working" :name="name" :label="$t(name)" />
       </q-tabs>
       <q-separator />
       <q-linear-progress v-if="busy" indeterminate />
