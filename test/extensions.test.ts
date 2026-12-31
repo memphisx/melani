@@ -20,3 +20,8 @@ test('rejects scripts, duplicate commands, unknown substitutions and oversized o
   }
   expect(() => createDraft({...cmd,template:'{{document}}{{document}}'},{name:'x',content:'x'.repeat(1000000)},'')).toThrow(/large/);
 });
+test('supports only bounded transformation steps',async()=>{
+  const {transform}=await import('@/services/transforms');
+  expect(transform('b\na\nb',['unique-lines','sort-lines','quote'])).toBe('> a\n> b');
+  expect(()=>parsePack(JSON.stringify({...example,commands:[{...example.commands[0],steps:['unknown']}]}))).toThrow();
+});

@@ -53,7 +53,7 @@ export async function toDocx(markdown: string, title: string, paper: PaperSize, 
       case 'strong': return children({ bold: true });
       case 'emphasis': return children({ italics: true });
       case 'delete': return children({ strike: true });
-      case 'inlineCode': return textRuns(n.value, { ...style, ...code });
+      case 'inlineCode': return textRuns(n.value, { ...style, ...code, style:'MelaniInlineCode' });
       case 'break': return [new TextRun({ break: 1 })];
       case 'image': {
         const caption = imageStyle(n.title ?? '').caption;
@@ -117,10 +117,10 @@ export async function toDocx(markdown: string, title: string, paper: PaperSize, 
   const children = blocks(root);
   const doc = new Document({
     title: xmlText(title), creator: 'Melani', numbering: { config: numbering },
-    ...(style ? { styles: { default: { document: {
+    styles: { characterStyles:[{id:'MelaniInlineCode',name:'Melani Inline Code',run:code}], ...(style ? { default: { document: {
       run: { font: style.font, size: style.size * 2 },
       paragraph: { spacing: { after: style.gap * 20, line: Math.round(style.line * 240) } },
-    } } } } : {}),
+    } } } : {}) },
     sections: [{
       ...(style?.header ? {headers:{default:new Header({children:[new Paragraph(xmlText(style.header))]})}} : {}),
       ...(style?.footer || style?.pageNumbers ? {footers:{default:new Footer({children:[new Paragraph({

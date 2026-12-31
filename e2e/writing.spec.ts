@@ -573,3 +573,26 @@ test('outline copies a portable section link without changing the document', asy
   await expect.poll(() => copied).toEqual(['[[Chapter#Long journey]]']);
   await expect(page.locator('.mm-doctab__x.is-dirty')).toHaveCount(0);
 });
+
+test('collection table, dashboard and canvas reuse the same project data',async({page})=>{
+  await start(page,'---\nstatus: drafting\n---\n# Shore\n\n- [ ] @due(2020-01-01) Send copy');
+  await action(page,'Workspace');
+  await page.getByRole('tab',{name:'Collections'}).click();
+  async function view(name:string){
+    await page.getByLabel('Collection view',{exact:true}).click();
+    await page.getByRole('option',{name,exact:true}).click();
+  }
+  await view('Table');
+  await expect(page.getByRole('cell',{name:'drafting'})).toBeVisible();
+  await view('Dashboard');
+  await expect(page.getByText(/1 due or overdue/)).toBeVisible();
+  await view('Canvas');
+  await page.getByLabel('Add a document',{exact:true}).click();
+  await page.getByRole('option').first().click();
+  const card=page.getByRole('button',{name:/^Move .*md$/});
+  await expect(card).toBeVisible();
+  await card.press('ArrowRight');
+  await view('List');
+  await view('Canvas');
+  await expect(card).toBeVisible();
+});

@@ -30,7 +30,8 @@
             </q-item-section>
             <q-item-section side class="row">
               <div>
-                <q-btn flat dense no-caps label="Document" :aria-label="'New document from ' + t.name" @click="create(t.text, false)" />
+                <q-btn v-if="docs.active && ui.activeEditor" flat dense no-caps label="Insert" :aria-label="'Insert block from '+t.name" @click="insertBlock(t.text)" />
+                <q-btn flat dense no-caps label="Document"  :aria-label="'New document from ' + t.name" @click="create(t.text, false)" />
                 <q-btn flat dense no-caps label="Note" :aria-label="'New note from ' + t.name" @click="create(t.text, true)" />
               </div>
             </q-item-section>
@@ -178,6 +179,7 @@
 </template>
 
 <script setup lang="ts">
+import { useUiStore } from '@/stores/ui';
 import { useBookmarks } from '@/composables/bookmarks';
 import TaskPlanner from './TaskPlanner.vue';
 import ComparePanel from './ComparePanel.vue';
@@ -198,6 +200,12 @@ import { connections, indexEntry, linkIssues, matches, templates, type Page } fr
 const opened = defineModel<boolean>({ required: true });
 const emit = defineEmits<{ note: [id: string]; publish: [value: Publication] }>();
 const docs = useDocumentsStore();
+const ui = useUiStore();
+function insertBlock(text:string){
+  if(!docs.active || !ui.activeEditor)return;
+  ui.activeEditor.insertAt('\n\n'+text.trim()+'\n\n');
+  opened.value=false;
+}
 const ws = useWorkspaceStore();
 const tab = ref('Search');
 const pages = shallowRef<Page[]>([]);

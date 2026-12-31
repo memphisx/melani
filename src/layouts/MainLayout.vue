@@ -234,9 +234,11 @@ function clearBindings(pack:CommandPack) {
   LocalStorage.set('melani.shortcuts',next);
   custom.value = next;
 }
-function runExtension(command:DraftCommand) {
+import {runTransforms} from '@/services/extensions';
+async function runExtension(command:DraftCommand) {
   try {
-    const content = createDraft(command,docs.active ?? undefined,ui.activeEditor?.getSelection()?.text ?? '');
+    let content = createDraft(command,docs.active ?? undefined,ui.activeEditor?.getSelection()?.text ?? '');
+    if(command.steps?.length) content=await runTransforms(content,command.steps);
     docs.newUntitled();
     docs.update(docs.activeId!,content);
   } catch(e) { $q.notify({type:'warning',message:String(e)}); }

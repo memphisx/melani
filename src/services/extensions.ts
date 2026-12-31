@@ -1,7 +1,8 @@
+import { operations,type Operation } from './transforms';
 import { checklist } from './markdown';
 import { writingStats } from './writing';
 
-export interface DraftCommand { id:string; label:string; template:string }
+export interface DraftCommand { id:string; label:string; template:string; steps?:Operation[] }
 export interface CommandPack { format:'melani-commands-1'; id:string; name:string; commands:DraftCommand[] }
 export interface InstalledPack { pack:CommandPack; enabled:boolean }
 export const packKey = 'melani.commands.v1';
@@ -24,7 +25,9 @@ export function parsePack(source:string): CommandPack {
     !Array.isArray(pack.commands) || !pack.commands.length || pack.commands.length > 20) throw new Error('Invalid command pack.');
   const seen = new Set<string>();
   for (const cmd of pack.commands) {
-    fields(cmd,['id','label','template']);
+    fields(cmd,['id','label','template','steps']);
+    if (cmd.steps!==undefined && (!Array.isArray(cmd.steps) || cmd.steps.length>8 ||
+        cmd.steps.some(op=>!operations.includes(op)))) throw Error('Invalid transformations.');
     if (!id(cmd.id) || seen.has(cmd.id) || !title(cmd.label) || typeof cmd.template !== 'string' || !cmd.template.trim()) {
       throw new Error('Invalid or duplicate command.');
     }
@@ -62,5 +65,16 @@ export function createDraft(cmd:DraftCommand,doc:{name:string;content:string}|un
     size += value.length;
     if (size > 2000000) throw new Error('Generated draft is too large.');
     return value;
+  });
+}
+
+export function runTransforms(input:string,steps:Operation[]) {
+  return new Promise<string>((resolve,reject)=>{
+    const worker=new Worker(new URL('./transforms.worker.ts',import.meta.url),{type:'module'});
+    const finish=()=>{clearTimeout(timer);worker.terminate();};
+    const timer=setTimeout(()=>{finish();reject(Error('Extension timed out.'));},5000);
+    worker.onmessage=({data})=>{finish();if(data.error)reject(Error(data.error));else resolve(data.value);};
+    worker.onerror=()=>{finish();reject(Error('Could not run extension.'));};
+    worker.postMessage({input,steps:[...steps]});
   });
 }

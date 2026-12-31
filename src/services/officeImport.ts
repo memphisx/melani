@@ -125,6 +125,14 @@ export function convertOffice(name: string, bytes: Uint8Array) {
         const bold = word ? on('b') : attr(style, 'font-weight') === 'bold';
         const italic = word ? on('i') : attr(style, 'font-style') === 'italic';
         const strike = word ? on('strike') : attr(style, 'text-line-through-style') === 'solid';
+        if ((word && val(style,'rStyle')==='MelaniInlineCode') || (!word && attr(node,'style-name')==='C')) {
+          const text=all(node,'t').map(t=>t.textContent).join('') || node.textContent || '';
+          if (text && !/[\r\n]/.test(text)) {
+            const fence='`'.repeat(1+(text.match(/`+/g)??[]).reduce((max,run)=>Math.max(max,run.length),0));
+            const pad=/^`|`$/.test(text)?' ':'';
+            return fence+pad+text+pad+fence;
+          }
+        }
         const mark = (bold ? '**' : '') + (italic ? '*' : '');
         const outer = strike ? '~~' : '';
         const value = inside();

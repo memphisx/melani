@@ -14,6 +14,7 @@
           <div class="text-subtitle1">{{ pending.name }}</div>
           <div v-for="cmd in pending.commands" :key="cmd.id">
             <strong>{{ cmd.label }}</strong>
+            <div v-if="cmd.steps?.length" class="text-caption">{{cmd.steps.join(' → ')}}</div>
             <pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{ cmd.template }}</pre>
           </div>
           <q-btn dense flat no-caps class="mm-accent-text" label="Install commands" @click="install" />
