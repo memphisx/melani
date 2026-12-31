@@ -11,7 +11,9 @@ vi.mock('node:fs/promises', () => ({
   readFile: async (file: string) =>
     file.endsWith('package.json') ? JSON.stringify({ melaniSigned: context.signed }) : context.config,
 }));
-vi.mock('../src-electron/node_modules/electron-updater/out/main.js', () => ({ default: { autoUpdater: context.updater } }));
+vi.mock('../src-electron/node_modules/electron-updater/out/main.js', () => ({
+  default: { autoUpdater: context.updater },
+}));
 
 test('desktop updates require signed builds and a Windows publisher before checking once', async () => {
   const { desktopUpdates } = await import('../src-electron/services/updates');
@@ -33,7 +35,11 @@ test('desktop updates require signed builds and a Windows publisher before check
     await desktopUpdates(true);
     expect(context.updater.checkForUpdates).toHaveBeenCalledTimes(1);
     expect(context.updater.setFeedURL).toHaveBeenCalledWith(expect.objectContaining({ channel: 'melani-arm64' }));
-    expect(context.updater).toMatchObject({ allowPrerelease: false, allowDowngrade: false, autoInstallOnAppQuit: true });
+    expect(context.updater).toMatchObject({
+      allowPrerelease: false,
+      allowDowngrade: false,
+      autoInstallOnAppQuit: true,
+    });
   } finally {
     vi.unstubAllGlobals();
   }

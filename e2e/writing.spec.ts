@@ -157,6 +157,15 @@ test('custom document typography keeps the page and leaves Markdown unchanged', 
   await expect(page.locator('.mm-page-foot')).toHaveText('Private print');
   await expect(page.locator('.mm-page-number')).toHaveText('1');
   await expect(page.locator('.ProseMirror')).not.toContainText('Private print');
+  await page.locator('.ProseMirror p').click();
+  await page.keyboard.press('End');
+  for (let i = 0; i < 32; i++) {
+    await page.keyboard.press('Enter');
+    await page.keyboard.insertText('Paragraph ' + i);
+  }
+  await expect(page.locator('.mm-page-number').nth(1)).toHaveText('2');
+  await expect(page.locator('.mm-page-head').nth(1)).toHaveText('Working title');
+  await expect(page.locator('.ProseMirror')).not.toContainText('Working title');
 });
 
 test('table tools edit rows, columns and Markdown alignment without moving the header', async ({ page }) => {

@@ -7,15 +7,21 @@ import { useSettingsStore } from '@/stores/settings';
 import { tr } from '@/services/locale';
 
 declare module 'vue' {
-  interface ComponentCustomProperties { $t: typeof tr }
+  interface ComponentCustomProperties {
+    $t: typeof tr;
+  }
 }
 
 export default defineBoot(({ app }) => {
   app.config.globalProperties.$t = tr;
   const settings = useSettingsStore();
-  watch(() => settings.s.language, language => {
-    const greek = language === 'el';
-    Lang.set((greek ? el : en) as Parameters<typeof Lang.set>[0]);
-    document.documentElement.lang = greek ? 'el' : 'en';
-  }, { immediate: true });
+  watch(
+    () => settings.s.language,
+    (language) => {
+      const greek = language === 'el';
+      Lang.set((greek ? el : en) as Parameters<typeof Lang.set>[0]);
+      document.documentElement.lang = greek ? 'el' : 'en';
+    },
+    { immediate: true },
+  );
 });
