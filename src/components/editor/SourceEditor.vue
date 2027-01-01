@@ -283,7 +283,7 @@ defineExpose({ ...handle, scrollToRatio, revealRange, getView: () => view });
 }
 .mm-source {
   overflow: hidden;
-  &.mm-typewriter .cm-editor .cm-content { padding-block: 50vh; }
+  &.mm-typewriter .cm-editor .cm-content { padding-bottom: 50vh; }
   .cm-editor { height: 100%; }
   .cm-editor.cm-focused { outline: none; }
 }

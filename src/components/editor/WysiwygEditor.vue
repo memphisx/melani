@@ -1,7 +1,7 @@
 <template>
   <div class="mm-wysiwyg fit scroll" :class="{ 'mm-typewriter': settings.s.typewriter && !readonly }" ref="scroller" @scroll="onScroll">
     <TableTools v-if="!readonly" ref="tableTools" />
-    <div ref="host" class="mm-wysiwyg__page" :lang="settings.s.language" :class="{ 'mm-drop':settings.s.customStyle&&settings.s.documentStyle.dropCap,'mm-caps':settings.s.customStyle&&settings.s.documentStyle.smallCaps,'is-full': settings.s.pageLayout === 'full' }" :style="pageStyle" />
+    <div ref="host" @click="focusPaper" class="mm-wysiwyg__page" :lang="settings.s.language" :class="{ 'mm-drop':settings.s.customStyle&&settings.s.documentStyle.dropCap,'mm-caps':settings.s.customStyle&&settings.s.documentStyle.smallCaps,'is-full': settings.s.pageLayout === 'full' }" :style="pageStyle" />
   </div>
 </template>
 
@@ -31,7 +31,7 @@ import { $prose, callCommand, insertPos, replaceAll } from '@milkdown/kit/utils'
 import { imageSchema } from '@milkdown/kit/preset/commonmark';
 import { documentImages, imageCss, imageStyle, imageTitle } from '@/services/images';
 import { resolveImageSrc } from '@/services/drop';
-import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state';
+import { Plugin, PluginKey, Selection, TextSelection } from '@milkdown/kit/prose/state';
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 import { renderedBlocks } from '@/composables/renderedBlocks';
 import type { Node as PMNode } from '@milkdown/kit/prose/model';
@@ -335,6 +335,29 @@ function followJump() {
 }
 watch(() => ui.destination, followJump, { flush: 'post' });
 
+// The sheet is taller and wider than the contenteditable. Let ProseMirror
+// own native text selection and controls, including clicks in tables.
+function focusPaper(event: MouseEvent) {
+  const sheet = host.value;
+  if (!sheet || props.readonly || event.defaultPrevented || event.button !== 0 ||
+      (event.target !== sheet && event.target !== sheet.querySelector('.milkdown'))) return;
+  editor?.action(ctx => {
+    const view = ctx.get(editorViewCtx);
+    if (!view.editable) return;
+    const { doc, tr } = view.state;
+    const box = view.dom.getBoundingClientRect();
+    const point = view.posAtCoords({
+      left: Math.max(box.left + 1, Math.min(box.right - 1, event.clientX)),
+      top: event.clientY,
+    });
+    const selection = event.clientY < box.top ? Selection.atStart(doc)
+      : event.clientY >= box.bottom ? Selection.atEnd(doc)
+      : Selection.near(doc.resolve(point?.pos ?? 0));
+    view.dispatch(tr.setSelection(selection).scrollIntoView());
+    view.focus();
+  });
+}
+
 function revealHeading(index: number) {
   editor?.action(ctx => {
     const view = ctx.get(editorViewCtx);
@@ -379,7 +402,7 @@ defineExpose({ ...handle, scrollToRatio, revealHeading });
 <style lang="scss">
 .mm-wysiwyg {
   background: var(--hd-c-bg);
-  &.mm-typewriter .mm-wysiwyg__page { padding-block: 50vh; }
+  &.mm-typewriter .mm-wysiwyg__page { padding-bottom: 50vh; }
 
   .mm-page-decoration { pointer-events:none; user-select:none;  }
   .mm-page-decoration > div {position:absolute;left:8%;right:8%;height:18px;line-height:18px;font-size:12px;color:var(--hd-c-fg-2,currentColor);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;}
@@ -388,6 +411,7 @@ defineExpose({ ...handle, scrollToRatio, revealHeading });
   .mm-page-decoration .mm-page-foot {right:17%;}
   &__page {
     position: relative;
+    cursor: text;
     &[style*="--mm-sheets"] {min-height:var(--mm-sheets)!important;padding-block:max(var(--mm-page-margin,56px),22px);}
     max-width: calc(100% - 48px);
     box-sizing: border-box;
@@ -406,6 +430,7 @@ defineExpose({ ...handle, scrollToRatio, revealHeading });
 
   .ProseMirror {
     outline: none;
+    caret-color: currentColor;
     white-space: pre-wrap;
     word-wrap: break-word;
     h1 { font-size: 2em; font-weight: 600; line-height: 1.25; margin: 0.67em 0; letter-spacing: normal; }

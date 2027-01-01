@@ -426,3 +426,90 @@ test('EPUB exports a cover, embedded art and navigable chapters without editing 
   }
   expect(await download(page)).toBe(source);
 });
+
+test('paper clicks keep the caret and text through repeated editor swaps', async ({ page }) => {
+  test.setTimeout(240_000);
+  await button(page, 'New file').last().click();
+  const rich = page.locator('.ProseMirror');
+  const sheet = page.locator('.mm-wysiwyg__page');
+  let expected = '';
+  for (let i = 0; i < (process.env.MELANI_STRESS ? 60 : 3); i++) {
+    await expect(rich).toBeVisible();
+    const rect = (await sheet.boundingBox())!;
+    const line = (await rich.boundingBox())!;
+    expect(line.y - rect.y).toBeLessThan(120);
+    const top = i % 3 === 1;
+    await page.mouse.click(rect.x + rect.width / 2, top ? rect.y + 8 : rect.y + 360);
+    await expect(rich).toBeFocused();
+    await page.keyboard.type('x' + i);
+    expected = top ? 'x' + i + expected : expected + 'x' + i;
+    await expect(rich).toHaveText(expected);
+    await view(page, i % 2 ? 'Side by side' : 'Source');
+    await expect(page.locator(".mm-overlay-menu")).toHaveCount(0);
+    await expect(page.locator('.cm-content')).toContainText(expected);
+    await view(page, 'Document');
+    await expect(page.locator(".mm-overlay-menu")).toHaveCount(0);
+    await expect(rich).toHaveAttribute("contenteditable", "true");
+    await expect(rich).toHaveText(expected);
+  }
+  expect((await download(page)).trim()).toBe(expected);
+});
+
+test('paper clicks after scrolling a long manuscript and changing tabs', async ({ page }) => {
+  test.setTimeout(240_000);
+  const paragraphs = process.env.MELANI_STRESS ? 1200 : 60;
+  const picker = page.waitForEvent('filechooser');
+  await button(page, 'Import file').click();
+  await (await picker).setFiles({name:'Long.md', mimeType:'text/markdown',
+    buffer:Buffer.from('Start\n\n' + 'A paragraph in the manuscript.\n\n'.repeat(paragraphs) + 'End')});
+  const rich = page.locator('.ProseMirror');
+  const tabs = page.getByRole('banner').locator('.mm-doctab__label');
+  await expect(rich.locator('p').last()).toHaveText('End');
+  await rich.locator('p').last().scrollIntoViewIfNeeded();
+  await button(page,'New file').last().click();
+  let typed = '';
+  for (let i = 0; i < (process.env.MELANI_STRESS ? 20 : 2); i++) {
+    await expect(rich).toHaveText(typed);
+    await expect(rich.locator('p').first()).toBeInViewport();
+    const box = (await page.locator('.mm-wysiwyg__page').boundingBox())!;
+    await page.mouse.click(box.x + 12, box.y + 280);
+    await page.keyboard.type('z');
+    typed += 'z';
+    await expect(rich).toHaveText(typed);
+    await tabs.filter({ hasText: 'Long.md' }).click();
+    await expect(rich.locator('p').first()).toHaveText('Start');
+    await rich.locator('p').last().scrollIntoViewIfNeeded();
+    await tabs.filter({ hasText: /^Untitled-/ }).click();
+  }
+  expect((await download(page)).trim()).toBe(typed);
+});
+
+test.describe('touch input', () => {
+  test.use({hasTouch:true});
+  test('paper clicks in typewriter mode start near the top at phone widths', async ({ page }) => {
+    await button(page,'New file').last().click();
+    await page.keyboard.press('F1');
+    await page.getByLabel('Find a command').fill('Writing tools');
+    await page.getByLabel('Find a command').press('Enter');
+    await page.getByText('Typewriter mode',{exact:true}).click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator(".q-menu")).toHaveCount(0);
+    const paper = page.locator('.mm-typewriter .mm-wysiwyg__page');
+    const rich = page.locator('.ProseMirror');
+    await expect(paper).toBeVisible();
+    let text = '';
+    for (const width of [1440,900,600,390]) {
+      await page.setViewportSize({width,height:800});
+      await paper.waitFor({state:'visible'});
+      await expect.poll(async () => (await paper.boundingBox())!.width).toBeLessThan(width);
+      const box = (await paper.boundingBox())!;
+      expect((await rich.boundingBox())!.y - box.y).toBeLessThan(100);
+      for (let i = 0; i < (process.env.MELANI_STRESS ? 25 : 1); i++) {
+        await paper.tap({position:{x:box.width / 2,y:280}});
+        await page.keyboard.type('t');
+        text += 't';
+        await expect(rich).toHaveText(text);
+      }
+    }
+  });
+});
