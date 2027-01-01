@@ -630,3 +630,14 @@ test('page layout honours a running section header without custom typography',as
  await expect(page.locator('.mm-page-foot')).toHaveText('Appendix');
  await expect(page.locator('.mm-page-gap')).toHaveCount(1);
 });
+
+test('task board keeps completed dependencies when rescheduling a filtered Gantt view', async ({page})=>{
+  await start(page,'# Plan\n\n- [x] @id(start) @due(2027-05-01) Collect sources\n- [ ] @id(finish) @after(start) @due(2027-05-02) Write summary');
+  await action(page,'Workspace');
+  await page.getByRole('tab',{name:'Tasks',exact:true}).click();
+  await page.getByLabel('Task view',{exact:true}).click();
+  await page.getByRole('option',{name:'Gantt',exact:true}).click();
+  await expect(page.locator('.q-dialog')).not.toContainText('Collect sources');
+  await button(page,'Move one day later').click();
+  await expect(page.locator('.q-dialog')).toContainText('2027-05-03');
+});

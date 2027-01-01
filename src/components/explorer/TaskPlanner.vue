@@ -102,7 +102,7 @@ import type { Page } from '@/services/knowledge';
 import type { Edit } from '@/services/replacements';
 
 type Card = { page: Page; task: Task; plan: Plan; id: string };
-const props = defineProps<{ tasks: { page: Page; task: Task }[]; calendar: boolean;view?:string }>();
+const props = defineProps<{ allTasks: {page:Page; task:Task}[]; tasks: { page: Page; task: Task }[]; calendar: boolean;view?:string }>();
 const emit = defineEmits<{ open: [page: Page]; refresh: [edits: Edit[]]; journal: [id: string] }>();
 const working = defineModel<boolean>('working', { required: true });
 const docs = useDocumentsStore();
@@ -113,10 +113,15 @@ const day = ref(date.formatDate(new Date(), 'YYYY-MM-DD'));
 const current = shallowRef<Card | null>(null);
 const draft = ref<Plan>({ column: 'To do', scheduled: '', due: '', title: '' });
 const dragged = shallowRef<Card | null>(null);
-const cards = computed(() => props.tasks.map(({ task, page }) => ({ page, task, plan: taskPlan(task), id: page.id + ':' + task.offset })));
+const allCards = computed(() => props.allTasks.map(({ task, page }) => ({ page, task, plan: taskPlan(task), id: page.id + ':' + task.offset })));
 import {criticalTasks,moveDates,validatePlan} from '@/services/taskBoard';
-const keys=computed(()=>cards.value.filter(c=>c.id!==current.value?.id).flatMap(c=>c.plan.key?[c.plan.key]:[]));
-const critical=computed(()=>criticalTasks(cards.value.map(c=>c.plan)));
+// Keep hidden dependencies in the graph and share plan identities with the visible cards.
+const cards = computed(() => {
+  const visible=new Set(props.tasks.map(({page,task})=>page.id+':'+task.offset));
+  return allCards.value.filter(card=>visible.has(card.id));
+});
+const keys=computed(()=>allCards.value.filter(c=>c.id!==current.value?.id).flatMap(c=>c.plan.key?[c.plan.key]:[]));
+const critical=computed(()=>criticalTasks(allCards.value.map(c=>c.plan)));
 let origin=0;
 function startMove(e:PointerEvent){origin=e.clientX;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)}
 function dropDate(card:Card,e:PointerEvent){
@@ -163,7 +168,7 @@ async function apply({ page, task }: Card, plan: Plan) {
   working.value = true;
   error.value = '';
   try {
-    const plans=cards.value.map(c=>c.page.id===page.id&&c.task.offset===task.offset?plan:c.plan);
+    const plans=allCards.value.map(c=>c.page.id===page.id&&c.task.offset===task.offset?plan:c.plan);
     validatePlan(plans,plan);
     if(plan.column==='Done'&&plans.some(p=>p.key&&plan.after?.includes(p.key)&&p.column!=='Done'))throw Error('Complete dependencies first.');
     const after = changeTask(page.content, task, plan);

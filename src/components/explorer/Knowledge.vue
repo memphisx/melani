@@ -60,7 +60,7 @@
           <q-linear-progress rounded class="q-mt-sm"  size="5px" :value="tasks.length ? done / tasks.length : 0" />
           <q-input v-model="taskQuery" dense :aria-label="$t('Filter tasks')" :placeholder="$t('Filter by task or source')" />
         </div>
-        <TaskPlanner v-if="taskView !== 'List'" v-model:working="working" :tasks="visibleTasks" :view="taskView" :calendar="taskView === 'Calendar'"
+        <TaskPlanner v-if="taskView !== 'List'" v-model:working="working" :tasks="visibleTasks" :all-tasks="tasks" :view="taskView" :calendar="taskView === 'Calendar'"
           @open="open" @refresh="refresh" @journal="id => { emit('note', id); opened = false; }" />
         <div v-else class="col scroll q-pa-md">
           <p v-if="!busy && !tasks.length" class="mm-text-2">Start a checklist in a document or note with <code>- [ ] Write a draft</code>.</p>
