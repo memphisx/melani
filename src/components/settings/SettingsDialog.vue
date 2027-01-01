@@ -310,10 +310,10 @@ const groups = computed<{ title: string; pages: Page[] }[]>(() => [
   ...(ws.root ? [{ title: 'This project', pages: [
     { id: 'drop', title: 'Dropped files', icon: 'move_to_inbox', color: '#0F8A7E', subtitle: dropSubtitle.value },
   ] }] : []),
-  ...(browserMode ? [] : [{ title: 'Assistants', pages: [
+  { title: 'Assistants', pages: [
     { id: 'ai', title: 'AI assistants', icon: 'auto_awesome', color: '#821DDE', subtitle: s.aiEnabled ? `${settings.activeAgents.length} active` : 'Off' },
     ...(s.aiEnabled ? [{ id: 'projects', title: 'Project connections', icon: 'link', color: '#2F7D1E', subtitle: `${Object.keys(s.projectAgents).length} connected` }] : []),
-  ] }]),
+  ] },
   { title: 'Data', pages: [
     { id: 'storage', title: 'History & storage', icon: 'history', color: '#0093D0', subtitle: fmtBytes(usage.value.usage) },
     { id: 'reset', title: 'Setup & reset', icon: 'restart_alt', color: '#555555', subtitle: 'Wizard, factory settings' },

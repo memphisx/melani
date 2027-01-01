@@ -7,6 +7,7 @@
     style="max-height: 45%"
   >
     <div class="q-px-sm q-pb-sm">
+      <WritingReview/>
       <q-input
         dense
         autogrow
@@ -134,6 +135,7 @@ const info = ref(''),
   model = ref('nomic-embed-text'),
   query = ref(''),
   saving = ref(false);
+import WritingReview from './WritingReview.vue';
 import LocalModels from './LocalModels.vue';
 import {writingStats} from '@/services/writing';
 import {variants} from '@/services/agents/research';

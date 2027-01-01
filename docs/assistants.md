@@ -59,3 +59,13 @@ In **Project consistency**, enter comma-separated variants such as `email, e-mai
 Background refresh is optional. When enabled, it updates changed project embeddings after edits while the assistant panel is active. Check selected sources and the destination assistant before asking a question with citations. Save a role as a persona to reuse it. Turn on **Preview assistant edits** to review proposed edits individually across documents.
 
 With a local Ollama profile, inspect installed models and confirm downloads or removals. Downloads can require network access and substantial disk space. Stopping the wait may leave work running on the Ollama server. Confirming a model switch clears the current conversation. Copy any messages you need first.
+
+## More ways to connect
+
+Browser and Android users can enable assistants from Settings after setup. Only enable them on an installation you trust. Browsers require the provider to allow requests from the app origin. Android permits specific HTTPS services and model downloads. Desktop adds command-line providers. Codex runs installed Codex in an ephemeral read-only session. Review its sign-in and account usage limits, and share only projects the CLI can inspect.
+
+Gemini, Groq, Mistral, OpenRouter and DeepSeek use provider-specific OpenAI-compatible endpoints. Choose a tool-capable chat model. Model and streaming support varies. Opening an Ollama or LM Studio profile checks the default loopback server. For named API providers, **Remember key** uses Electron safeStorage on supported desktops or Android Keystore on Android. Browser keys remain session-only. Edit and save the profile with remembering disabled to discard its stored key.
+
+For offline writing choose **On this device** and download a model. This requires significant bandwidth, RAM and browser cache space. Storage eviction may require another download. The suggested size uses reported browser memory where available. For HTTP providers set input and output rates in USD per million tokens and an optional monthly warning. Counts use response metadata where available and estimates otherwise. These local calendar-month totals exclude other applications, incomplete requests, CLI billing and provider-specific fees.
+
+Under **Context and edits → Writing review**, select connected assistants, review the exact text and optional comparison draft or image, and enter one instruction per line. The next step receives the preceding answer. Each assistant starts independently. Only attach images to models that support vision. Save steps as a workflow. Remembered text is local to this project and included in subsequent writing reviews. Clear it to stop sharing it. Review output opens as a separate draft.

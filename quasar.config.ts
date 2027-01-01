@@ -12,6 +12,7 @@ export default defineConfig(() => ({
   build: {
     // Tesseract resolves the language by its exact filename inside langPath.
     extendViteConf(config) {
+      config.worker={...config.worker,format:'es'};
       config.plugins ??= [];
       config.plugins.push({
         name: 'melani-offline-languages',

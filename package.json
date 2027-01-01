@@ -36,6 +36,7 @@
     "@etesian-design/quasar": "^0.20.1",
     "@etesian-design/tokens": "^0.20.1",
     "@etesian-design/vue": "^0.20.1",
+    "@huggingface/transformers": "4.4.0",
     "@milkdown/kit": "^7.24.0",
     "@milkdown/vue": "^7.24.0",
     "@modelcontextprotocol/sdk": "^1.32.2",

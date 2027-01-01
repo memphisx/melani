@@ -2,7 +2,7 @@ import { desktopUpdates } from './services/updates';
 import {copyProject,backupEntries} from './services/projectCopies';
 import { gitHistory, gitRevision, localBranches, gitChange } from './services/gitHistory';
 import { renameFiles } from './services/rename';
-import { shell, app, BrowserWindow, dialog, ipcMain, net, protocol } from 'electron';
+import { safeStorage, shell, app, BrowserWindow, dialog, ipcMain, net, protocol } from 'electron';
 import path from 'node:path';
 import os from 'node:os';
 import { existsSync } from 'node:fs';
@@ -109,6 +109,14 @@ const handlers: { [C in Channel]?: Handler<C> } = {
   'process:spawn': procSvc.spawn,
   'process:stdin': procSvc.stdin,
   'process:kill': procSvc.kill,
+  'assistant:protect': ({input,decrypt})=>{
+    if(typeof input!=='string'||input.length>16384||!safeStorage.isEncryptionAvailable())return '';
+    if(process.platform==='linux'&&['basic_text','unknown'].includes(safeStorage.getSelectedStorageBackend()))return '';
+    const prefix='melani.api.v1:';
+    if(!decrypt)return safeStorage.encryptString(prefix+input).toString('base64');
+    const value=safeStorage.decryptString(Buffer.from(input,'base64'));
+    return value.startsWith(prefix)?value.slice(prefix.length):'';
+  },
   'assistant:keyPage': ({type}) => shell.openExternal(type==='anthropic'
     ? 'https://platform.claude.com/settings/keys' : 'https://platform.openai.com/api-keys'),
   'claude:setup': () => shell.openExternal('https://code.claude.com/docs/en/setup'),

@@ -60,12 +60,21 @@ public final class MainActivity extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest r) {
                 Uri uri = r.getUrl();
+                if ("https".equals(uri.getScheme()) && !r.isForMainFrame() && uri.getHost()!=null) {
+                    switch (uri.getHost()) {
+                        case "api.openai.com": case "api.anthropic.com": case "api.mistral.ai":
+                        case "generativelanguage.googleapis.com": case "api.deepseek.com":
+                        case "api.groq.com": case "openrouter.ai": case "huggingface.co":
+                        case "cas-bridge.xethub.hf.co": case "cdn-lfs.huggingface.co": return null;
+                    }
+                }
                 String path = uri.getPath();
                 if (uri.toString().startsWith(ORIGIN) && path != null && !path.contains("..")) {
                     String name = path.equals("/") ? "index.html" : path.substring(1);
                     String ext = name.substring(name.lastIndexOf('.') + 1);
                     String type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
-                    if (ext.equals("js")) type = "text/javascript";
+                    if (ext.equals("wasm")) type = "application/wasm";
+                    if (ext.equals("js") || ext.equals("mjs")) type = "text/javascript";
                     if (ext.equals("css")) type = "text/css";
                     if (ext.equals("svg")) type = "image/svg+xml";
                     try {
@@ -150,6 +159,34 @@ public final class MainActivity extends Activity {
     }
 
     public final class Exporter {
+        @JavascriptInterface public synchronized String protect(String input, boolean decrypt) {
+            if(input==null || input.length()>16384) return "";
+            try {
+                String alias="melani.api.v1";
+                java.security.KeyStore store=java.security.KeyStore.getInstance("AndroidKeyStore");
+                store.load(null);
+                if(!store.containsAlias(alias)) {
+                    if(decrypt) return "";
+                    javax.crypto.KeyGenerator gen=javax.crypto.KeyGenerator.getInstance("AES","AndroidKeyStore");
+                    gen.init(new android.security.keystore.KeyGenParameterSpec.Builder(alias,
+                        android.security.keystore.KeyProperties.PURPOSE_ENCRYPT | android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+                        .setBlockModes("GCM").setEncryptionPaddings("NoPadding").build());
+                    gen.generateKey();
+                }
+                java.security.Key key=store.getKey(alias,null);
+                javax.crypto.Cipher cipher=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                if(decrypt){
+                    byte[] data=Base64.decode(input,Base64.NO_WRAP);
+                    cipher.init(javax.crypto.Cipher.DECRYPT_MODE,key,new javax.crypto.spec.GCMParameterSpec(128,data,0,12));
+                    return new String(cipher.doFinal(data,12,data.length-12),"UTF-8");
+                }
+                cipher.init(javax.crypto.Cipher.ENCRYPT_MODE,key);
+                ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+                bytes.write(cipher.getIV());
+                bytes.write(cipher.doFinal(input.getBytes("UTF-8")));
+                return Base64.encodeToString(bytes.toByteArray(),Base64.NO_WRAP);
+            } catch(Exception e){return "";}
+        }
         @JavascriptInterface public void print(String name, String html, boolean slides) {
             runOnUiThread(() -> printHtml(name, html, slides));
         }

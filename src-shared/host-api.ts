@@ -106,6 +106,7 @@ export interface HostChannels {
   'process:spawn': [{ cmd: string; args: string[]; opts?: SpawnOptions }, string];
   'process:stdin': [{ pid: string; data: string; end?: boolean }, void];
   'process:kill': [{ pid: string }, void];
+  'assistant:protect': [{input:string;decrypt:boolean},string];
   'assistant:keyPage': [{type:'anthropic'|'openai'},void];
   'claude:setup': [void, void];
   'claude:keyOverride': [void, boolean];

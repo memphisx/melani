@@ -1,6 +1,6 @@
 import { validServer } from './discovery';
 
-export type AgentType = 'claude' | 'ollama' | 'hermes-cli' | 'hermes-api' | 'anthropic' | 'openai';
+export type AgentType = 'claude' | 'ollama' | 'hermes-cli' | 'hermes-api' | 'anthropic' | 'openai' | 'codex' | 'device' | 'lmstudio' | 'gemini' | 'mistral' | 'groq' | 'deepseek' | 'openrouter';
 
 /** A named, configured agent. Users may have several per type (work/personal, several servers…). */
 export interface AgentProfile {
@@ -16,6 +16,10 @@ export interface AgentProfile {
   url: string;
   model: string;
   apiKey: string;
+  sealedKey?:string;
+  inputRate?:number;
+  outputRate?:number;
+  budget?:number;
 }
 
 export interface AgentTypeInfo {
@@ -28,6 +32,14 @@ export interface AgentTypeInfo {
   locality: 'local' | 'cloud';
 }
 
+export const extraCloud = {
+ gemini:['Google Gemini','https://generativelanguage.googleapis.com/v1beta/openai'],
+ mistral:['Mistral','https://api.mistral.ai/v1'],
+ groq:['Groq','https://api.groq.com/openai/v1'],
+ deepseek:['DeepSeek','https://api.deepseek.com'],
+ openrouter:['OpenRouter','https://openrouter.ai/api/v1']
+} as const;
+export function requiresDesktop(t:AgentType){return t==='claude'||t==='codex'||t==='hermes-cli'}
 export const AGENT_TYPES: AgentTypeInfo[] = [
   {
     type: 'claude', label: 'Claude Code', icon: 'auto_awesome', color: 'deep-orange-5', locality: 'cloud',
@@ -53,13 +65,19 @@ export const AGENT_TYPES: AgentTypeInfo[] = [
     type: 'hermes-api', label: 'Hermes / OpenAI-compatible API', icon: 'cloud', color: 'indigo-4', locality: 'cloud',
     description: 'Use your own server or API provider. Check its prices and data policy. A local server can forward requests to a paid service.',
   },
+  ...Object.entries(extraCloud).map(([type,[name]])=>({type:type as AgentType,label:name+' API',icon:'cloud',color:'indigo-5',locality:'cloud' as const,description:'API usage may cost extra. Check provider credits, prices and data retention before sending.'})),
+  {type:'lmstudio',label:'LM Studio',icon:'memory',color:'grey-7',locality:'local',description:'Start the LM Studio server. Remote servers may forward requests and charge for usage.'},
+  {type:'device',label:'On this device',icon:'offline_bolt',color:'teal',locality:'local',description:'Download a writing model once. Runs on this device without a separate app or API charges.'},
+  {type:'codex',label:'Codex CLI',icon:'terminal',color:'teal',locality:'cloud',description:'Requires installed Codex. ChatGPT plan limits or separate API charges apply. Read-only sessions can inspect files in the working directory.'},
 ];
-export const directUrls = {anthropic:'https://api.anthropic.com/v1',openai:'https://api.openai.com/v1'};
+export const directUrls = {gemini:extraCloud.gemini[1],mistral:extraCloud.mistral[1],groq:extraCloud.groq[1],deepseek:extraCloud.deepseek[1],openrouter:extraCloud.openrouter[1],anthropic:'https://api.anthropic.com/v1',openai:'https://api.openai.com/v1'};
 export function direct(type: AgentType): type is keyof typeof directUrls {
-  return type==='anthropic'||type==='openai';
+  return Object.hasOwn(directUrls,type);
 }
 export function billing(type:AgentType) {
   switch(type){
+    case 'device':return 'On this device · no API charge';
+    case 'codex':return 'Codex · check sign-in and usage limits';
     case 'anthropic': return 'Claude API · separately billed';
     case 'openai': return 'OpenAI API · separately billed';
     case 'claude': return 'Claude Code · check plan and extra usage';
@@ -70,7 +88,8 @@ export const typeInfo = (t: AgentType) => AGENT_TYPES.find((x) => x.type === t)!
 
 // Only the configured endpoint is known. A local server may forward requests.
 export function profileLocality(p: AgentProfile): 'local' | 'cloud' {
-  if (p.type === 'ollama' || p.type === 'hermes-api') {
+  if(p.type==='device')return 'local';
+  if (p.type==='lmstudio'||p.type === 'ollama' || p.type === 'hermes-api') {
     const host = validServer(p.url)?.hostname ?? '';
     if (host === 'localhost' || host === '[::1]' || /^127(?:\.\d+){3}$/.test(host)) return 'local';
   }
@@ -78,12 +97,15 @@ export function profileLocality(p: AgentProfile): 'local' | 'cloud' {
 }
 
 export function destination(p: AgentProfile) {
-  if (p.type === 'claude' || p.type === 'hermes-cli') return 'CLI may use remote services';
+  if(p.type==='device')return 'On this device';
+  if (requiresDesktop(p.type)) return 'CLI may use remote services';
   return profileLocality(p) === 'local' ? 'Local server' : 'Remote or unverified server';
 }
 
 export function newProfile(type: AgentType, name?: string): AgentProfile {
   const defaults: Record<AgentType, Partial<AgentProfile>> = {
+    gemini:{url:directUrls.gemini},mistral:{url:directUrls.mistral},groq:{url:directUrls.groq},deepseek:{url:directUrls.deepseek},openrouter:{url:directUrls.openrouter},
+    device:{model:'onnx-community/Qwen2.5-0.5B-Instruct'},codex:{binary:'codex'},lmstudio:{url:'http://127.0.0.1:1234/v1'},
     anthropic:{url:directUrls.anthropic},
     openai:{url:directUrls.openai},
     claude: { binary: 'claude' },
@@ -113,6 +135,8 @@ export interface ChatTurn {
 }
 
 export interface AgentContext {
+  reviewOnly?:boolean;
+  image?:string;
   cwd: string | null;
   /** full history (for stateless HTTP providers) */
   history: ChatTurn[];

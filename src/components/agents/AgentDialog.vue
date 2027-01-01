@@ -7,10 +7,12 @@
       </q-card-section>
       <q-card-section>
         <AgentForm v-model="draft" />
+        <q-toggle v-if="direct(draft.type)&&canProtect" dense v-model="remember" label="Remember key using device key storage" />
+        <div v-if="problem" class="text-negative" role="alert">{{problem}}</div>
       </q-card-section>
       <q-card-actions align="right">
         <q-btn :label="$t('Cancel')" @click="close" />
-        <q-btn color="primary" :label="$t('Save')" :disable="!draft.name.trim() || (direct(draft.type) && (!draft.apiKey.trim() || !draft.model.trim()))" @click="save" />
+        <q-btn color="primary" :label="$t('Save')" :disable="saving || !draft.name.trim() || (direct(draft.type) && (!draft.apiKey.trim() || !draft.model.trim()))" @click="save" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -28,20 +30,35 @@ import { useChatStore } from '@/stores/chat';
 const target = defineModel<AgentProfile | null>({ required: true });
 const settings = useSettingsStore();
 const chat = useChatStore();
+import {canProtect,seal,unlock} from '@/services/agents/vault';
+const saving=ref(false),remember=ref(false),problem=ref('');
 const draft = ref<AgentProfile | null>(null);
 const isNew = computed(() => !settings.agent(target.value?.id));
 const info = computed(() => typeInfo(draft.value?.type ?? 'claude'));
 
-watch(target, (t) => (draft.value = t ? { ...t } : null), { immediate: true });
+watch(target, (t) => {
+  draft.value=t?{...t}:null;
+  remember.value=!!t?.sealedKey;
+  problem.value='';
+  if(draft.value?.sealedKey)void unlock(draft.value).catch(()=>{if(target.value===t)problem.value='Could not unlock the saved key. Enter it again.'});
+}, { immediate: true });
 
 function close() {
   target.value = null;
 }
-function save() {
+async function save() {
   if (!draft.value) return;
   draft.value.name = draft.value.name.trim();
   draft.value.configDir ??= '';
-  settings.upsertAgent(draft.value);
+  const current=draft.value;
+  try{
+    saving.value=true;
+    if(remember.value)current.sealedKey=await seal(current);
+    else delete current.sealedKey;
+  }catch{problem.value='Cannot save with device key storage. Try a session key.';return}
+  finally{saving.value=false}
+  if(current!==draft.value)return;
+  settings.upsertAgent(current);
   chat.invalidate(draft.value.id);
   close();
 }

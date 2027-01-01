@@ -103,6 +103,10 @@
         <div class="q-pa-sm">
           <div v-if="chat.current" class="text-caption mm-text-2 ellipsis">{{ destination(chat.current) }}{{ chat.current.model ? ' · ' + chat.current.model : '' }}</div>
           <div v-if="chat.current" class="text-caption">{{ $t(billing(chat.current.type)) }}</div>
+          <div v-if="chat.current&&!requiresDesktop(chat.current.type)&&chat.current.type!=='device'" class="text-caption mm-text-2">
+            This month · {{usage(chat.current).estimated?'≈':''}}{{usage(chat.current).input}} in / {{usage(chat.current).output}} out
+            {{chat.current.inputRate||chat.current.outputRate?'· ≈ $'+usage(chat.current).usd.toFixed(4):'· rates unset'}}
+          </div>
           <q-toggle dense v-model="settings.s.readOnlyTools" :label="$t('Read-only editor tools')" :disable="chat.busy" class="q-my-sm" />
           <div v-if="settings.s.readOnlyTools" class="text-caption mm-text-2">Applies to all Melani assistants. External CLI permissions are separate.</div>
           <q-btn v-if="docs.canUndoAssistant" flat dense no-caps icon="undo" :label="$t('Undo last assistant edit')" :disable="chat.busy" @click="docs.undoAssistant" />
@@ -128,6 +132,8 @@
 </template>
 
 <script setup lang="ts">
+import {usage} from '@/services/agents/meter';
+import {requiresDesktop} from '@/services/agents/types';
 import AssistantOptions from "./AssistantOptions.vue";
 import { billing,destination } from '@/services/agents/types';
 import { storeToRefs } from 'pinia';

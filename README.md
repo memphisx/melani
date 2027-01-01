@@ -652,7 +652,7 @@ In Settings → Setup & reset, use **Check now** or enable **Check on startup** 
 
 ## Android APK
 
-Install `melani-<version>-android.apk` from Releases on Android 10 or newer with an up-to-date Android System WebView. This is a universal offline APK. It uses the same Etesian editor as the browser build and has its own on-device library. Import makes a copy. Use **Download Markdown** or **Export** to write a separate file through the system picker. Download backups before uninstalling or clearing app data.
+Install `melani-<version>-android.apk` from Releases on Android 10 or newer with an up-to-date Android System WebView. This universal APK works offline. Internet access supports optional model downloads and cloud assistants. It uses the same Etesian editor as the browser build and has its own on-device library. Import makes a copy. Use **Download Markdown** or **Export** to write a separate file through the system picker. Download backups before uninstalling or clearing app data.
 
 To build locally on macOS or Linux, set `ANDROID_HOME` to an SDK with platform 36 and build tools 37.0.0. Use JDK 21, Node 26 and the npm installation above. Run `npm run build:android` and look in `dist/android`. No Play Store or Android Studio project is required.
 
@@ -693,7 +693,7 @@ Desktop saves stage a file in the destination directory and check the previous c
 
 Both editions keep local recovery drafts in IndexedDB, including untitled edits. A crash can lose the last changes before a checkpoint completes. Open **Recover drafts** on desktop or **Browser library** on the web. Recovery creates an unsaved copy. Other open sessions can have active drafts in the list. Save the recovered copy before deleting its original draft. Clearing version history is separate from deleting drafts and browser documents.
 
-Assistant API keys stay in memory for this session. On first launch the app removes previous API key values from stored settings and retains them in memory until reload or exit. Keep a copy in a password manager and enter the key again in the assistant profile after restarting.
+API keys default to session storage. Named cloud profiles can opt into OS-protected storage on desktop and Android. On first launch the app removes previous API key values from stored settings and retains them in memory until reload or exit. Keep a copy in a password manager and enter the key again in the assistant profile after restarting.
 
 ## Editor integration tests
 

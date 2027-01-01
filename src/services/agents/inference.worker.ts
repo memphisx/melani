@@ -1,0 +1,25 @@
+import {env,pipeline} from '@huggingface/transformers';
+env.allowLocalModels=false;
+env.useBrowserCache=true;
+const wasm=env.backends.onnx.wasm!;
+wasm.numThreads=1;
+wasm.wasmPaths={
+ mjs:new URL('../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs',import.meta.url).href,
+ wasm:new URL('../../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm',import.meta.url).href
+};
+self.onmessage=async({data:{input,model}})=>{
+ try {
+   const speech=model==='onnx-community/whisper-tiny';
+   const options={device:'wasm' as const,dtype:speech?'q8' as const:'q4' as const,progress_callback:(e:{status:string})=>self.postMessage({status:e.status})};
+   if(speech){
+     const transcribe=await pipeline('automatic-speech-recognition',model,options);
+     const result=input?await transcribe(input,{chunk_length_s:25,stride_length_s:4}):undefined;
+     self.postMessage({text:Array.isArray(result)?result[0]?.text:result?.text});
+   }else{
+     const write=await pipeline('text-generation',model,options);
+     const result=input?await write([{role:'user',content:input}],{max_new_tokens:384,do_sample:false}):undefined;
+     const answer=(result as unknown as {generated_text:{content:string}[]}[]|undefined)?.[0]?.generated_text.at(-1)?.content;
+     self.postMessage({text:answer??''});
+   }
+ }catch(e){self.postMessage({error:String(e).slice(0,240)})}
+};

@@ -3,6 +3,7 @@ import { openAiTools, runTool } from '../mcp-tools';
 import {apiHeaders} from './discovery';
 import {direct, directUrls, type AgentProfile } from './types';
 
+import {cost,tokens,usage,recordUsage} from './meter';
 const MAX_TOOL_ROUNDS = 12;
 
 interface ToolCall { id: string; name: string; args: Record<string, unknown> }
@@ -16,6 +17,9 @@ abstract class ToolLoopProvider implements AgentProvider {
   constructor(protected profile: () => AgentProfile) {}
   get id() { return this.profile().id; }
   get label() { return this.profile().name; }
+  protected exact:{input?:number;output?:number}={};
+  protected image='';
+  protected review=false;
   protected abort: AbortController | null = null;
 
   protected abstract round(
@@ -28,6 +32,8 @@ abstract class ToolLoopProvider implements AgentProvider {
   async send(message: string, ctx: AgentContext, onEvent: (e: ChatEvent) => void) {
     const controller = this.abort = new AbortController();
     const signal = controller.signal;
+    this.review=!!ctx.reviewOnly;
+    this.image=ctx.image??'';
     const messages: Msg[] = [
       { role: 'system', content: ctx.systemPrompt },
       ...ctx.history.map((t) => ({ role: t.role, content: t.text }) as Msg),
@@ -37,11 +43,18 @@ abstract class ToolLoopProvider implements AgentProvider {
       const p=this.profile();
       if(direct(p.type)&&(!p.apiKey.trim()||!p.model.trim()))throw Error('Open Settings → Assistants to enter your session API key and choose a model.');
       for (let i = 0; i < MAX_TOOL_ROUNDS; i++) {
+        const estimate=tokens(JSON.stringify(messages))+ (this.image?1500:0);
+        if(p.budget && usage(p).usd+cost(p,estimate,512)>=p.budget){
+          if(!window.confirm('This request may exceed your monthly warning of $'+p.budget+'. Costs are estimates. Continue?'))throw Error('Stopped at your spending warning.');
+        }
+        this.exact={};
         const { text, calls, rawCalls } = await this.round(messages, signal, (t) => {
           if (!signal.aborted) onEvent({ type: 'text', text: t });
         },
         );
         signal.throwIfAborted();
+        recordUsage(p,this.exact.input??estimate,this.exact.output??tokens(text+JSON.stringify(rawCalls)),this.exact.input==null||this.exact.output==null);
+        if(this.review&&calls.length)throw Error('Tool calls are disabled for writing reviews.');
         messages.push({ role: 'assistant', content: text, ...(rawCalls.length ? { tool_calls: rawCalls } : {}) });
         if (!calls.length) break;
         for (const c of calls) {
@@ -117,12 +130,14 @@ export class OllamaProvider extends ToolLoopProvider {
       method: 'POST',
       signal,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: s.model, messages, tools: openAiTools(), stream: true }),
+      body: JSON.stringify({ model:s.model, messages:this.image?messages.map((m,i)=>i===messages.length-1?{...m,images:[this.image.split(',')[1]]}:m):messages,tools:this.review?undefined:openAiTools(),stream:true }),
     });
     let text = '';
     const rawCalls: unknown[] = [];
     const calls: ToolCall[] = [];
     for await (const chunk of ndjson(res)) {
+      const counts=chunk as {prompt_eval_count?:number;eval_count?:number};
+      if(counts.prompt_eval_count!=null&&counts.eval_count!=null)this.exact={input:counts.prompt_eval_count,output:counts.eval_count};
       const c = chunk as { message?: { content?: string; tool_calls?: { function: { name: string; arguments: Record<string, unknown> } }[] }; error?: string };
       if (c.error) throw new Error(c.error);
       if (c.message?.content) {
@@ -147,7 +162,7 @@ export class HermesApiProvider extends ToolLoopProvider {
 
   protected async round(messages: Msg[], signal: AbortSignal, onText: (t: string) => void) {
     const s = this.profile();
-    const base=s.type==='openai'?directUrls.openai:s.url.trim().replace(/\/+$/, '');
+    const base=direct(s.type)?directUrls[s.type]:s.url.trim().replace(/\/+$/, '');
     const res = await fetch(`${base}/chat/completions`, {
       method: 'POST',
       signal,
@@ -155,11 +170,13 @@ export class HermesApiProvider extends ToolLoopProvider {
         'Content-Type': 'application/json',
         ...apiHeaders(s),
       },redirect:'error',credentials:'omit',
-      body: JSON.stringify({ model: s.model, messages, tools: openAiTools(), stream: true }),
+      body: JSON.stringify({model:s.model,messages:this.image?messages.map((m,i)=>i===messages.length-1?{role:'user',content:[{type:'text',text:m.content},{type:'image_url',image_url:{url:this.image}}]}:m):messages, tools:this.review?undefined:openAiTools(),stream:true,...(direct(s.type)?{stream_options:{include_usage:true}}:{})}),
     });
     let text = '';
     const acc = new Map<number, { id: string; name: string; args: string }>();
     for await (const chunk of ndjson(res, true)) {
+      const counts=(chunk as {usage?:{prompt_tokens:number;completion_tokens:number}}).usage;
+      if(counts)this.exact={input:counts.prompt_tokens,output:counts.completion_tokens};
       const delta = (chunk as { choices?: { delta?: { content?: string; tool_calls?: { index: number; id?: string; function?: { name?: string; arguments?: string } }[] } }[] })
         .choices?.[0]?.delta;
       if (delta?.content) {
@@ -212,7 +229,8 @@ export class AnthropicProvider extends ToolLoopProvider {
         if(content.length)turns.push({role:m.role,content});
       }
     }
-    const tools=openAiTools().map(({function:f})=>({name:f.name,description:f.description,input_schema:f.parameters}));
+    if(this.image)turns.at(-1)!.content.push({type:'image',source:{type:'base64',media_type:this.image.slice(5,this.image.indexOf(';')),data:this.image.split(',')[1]}});
+    const tools=this.review?undefined:openAiTools().map(({function:f})=>({name:f.name,description:f.description,input_schema:f.parameters}));
     const res=await fetch(directUrls.anthropic+'/messages',{
       method:'POST',signal,redirect:'error',credentials:'omit',
       headers:{'Content-Type':'application/json',...apiHeaders(p)},
@@ -223,6 +241,9 @@ export class AnthropicProvider extends ToolLoopProvider {
     let text='',finished=false;
     for await(const record of ndjson(res,true)){
       const event=record as {type:string;index:number;content_block?:{type:string;name:string;id:string};delta?:{text?:string;partial_json?:string;stop_reason?:string}};
+      const counts=record as {message?:{usage?:{input_tokens:number}};usage?:{output_tokens:number}};
+      if(counts.message?.usage)this.exact.input=counts.message.usage.input_tokens;
+      if(counts.usage)this.exact.output=counts.usage.output_tokens;
       const block=event.content_block;
       if(event.type==='content_block_start'&&block?.type==='tool_use')pending.set(event.index,{id:block.id,name:block.name,json:''});
       const call=pending.get(event.index);

@@ -1,3 +1,4 @@
+import {Notify} from 'quasar';
 import { instructions, proposals } from '@/services/agents/assistance';
 import { LOOSE_FILES } from './settings';
 import { defineStore } from 'pinia';
@@ -114,6 +115,11 @@ export const useChatStore = defineStore('chat', () => {
     if (!id || busy.value) return;
     if (notes.length && (id !== recipient || agentId.value !== id || useDocumentsStore().activeId !== document)) return;
     const profile = settings.agent(id)!;
+    if(profile.sealedKey&&!profile.apiKey){
+      try{await (await import('@/services/agents/vault')).unlock(profile)}
+      catch{Notify.create('Cannot unlock key. Edit this assistant in Settings.');return}
+      if(busy.value||settings.agent(id)!==profile||id!==agentId.value||document!==useDocumentsStore().activeId)return;
+    }
     const guidance = instructions(settings.s.roles?.[id] ?? '',settings.s.instructions?.[project.value ?? LOOSE_FILES] ?? '');
     if (guidance) text = guidance+'\n\n'+text;
     const p = provider(id);
