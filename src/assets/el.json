@@ -847,5 +847,22 @@
   "Use =B2*C2 or =SUM(B2:B5). Save a sheet to retain formulas and layout. Opening another sheet replaces this one.": "Χρησιμοποιήστε =B2*C2 ή =SUM(B2:B5). Αποθηκεύστε το φύλλο για να διατηρήσετε τύπους και διάταξη. Το άνοιγμα άλλου φύλλου αντικαθιστά το τρέχον.",
   "Keep both devices on the same network. Exchange codes only with the intended person. They include local connection details. No relay or hosted account is used.": "Κρατήστε τις συσκευές στο ίδιο δίκτυο. Ανταλλάξτε κωδικούς μόνο με τον παραλήπτη. Περιλαμβάνουν στοιχεία τοπικής σύνδεσης. Η μεταφορά γίνεται απευθείας χωρίς λογαριασμό.",
   "Dictation runs on this device using Whisper Tiny. The first download comes from Hugging Face. Record up to five minutes at a time.": "Η υπαγόρευση εκτελείται στη συσκευή με το Whisper Tiny. Η αρχική λήψη γίνεται από το Hugging Face. Ηχογραφήστε έως πέντε λεπτά κάθε φορά.",
-  "Select Markdown documents. The ZIP also includes all Studio entries, attachments and saved searches, book.yaml and collection layouts in this workspace. It is unencrypted. Review private material before sharing.": "Επιλέξτε έγγραφα Markdown. Το ZIP περιλαμβάνει όλες τις καταχωρίσεις στο Στούντιο, συνημμένα, αποθηκευμένες αναζητήσεις, book.yaml και διατάξεις συλλογών του χώρου εργασίας. Δεν είναι κρυπτογραφημένο. Ελέγξτε τυχόν ιδιωτικό υλικό πριν από την κοινοποίηση."
+  "Select Markdown documents. The ZIP also includes all Studio entries, attachments and saved searches, book.yaml and collection layouts in this workspace. It is unencrypted. Review private material before sharing.": "Επιλέξτε έγγραφα Markdown. Το ZIP περιλαμβάνει όλες τις καταχωρίσεις στο Στούντιο, συνημμένα, αποθηκευμένες αναζητήσεις, book.yaml και διατάξεις συλλογών του χώρου εργασίας. Δεν είναι κρυπτογραφημένο. Ελέγξτε τυχόν ιδιωτικό υλικό πριν από την κοινοποίηση.",
+  "Chapter reference label": "Ετικέτα αναφοράς κεφαλαίου",
+  "Index title": "Τίτλος ευρετηρίου",
+  "Index terms · one per line": "Όροι ευρετηρίου · ένας ανά γραμμή",
+  "Unresolved chapter links": "Ανεπίλυτοι σύνδεσμοι κεφαλαίων",
+  "Unmatched index terms": "Όροι ευρετηρίου χωρίς αντιστοιχία",
+  "Apply print layout": "Εφαρμογή διάταξης εκτύπωσης",
+  "Load print layout": "Φόρτωση διάταξης εκτύπωσης",
+  "Download print layout": "Λήψη διάταξης εκτύπωσης",
+  "Page numbers": "Αριθμοί σελίδων",
+  "Running header": "Κεφαλίδα",
+  "Running footer": "Υποσέλιδο",
+  "Paperback": "Βιβλίο τσέπης",
+  "Submission manuscript": "Χειρόγραφο για υποβολή",
+  "Large print": "Μεγάλα γράμματα",
+  "Size (pt)": "Μέγεθος (στ.)",
+  "Margin (mm)": "Περιθώριο (χιλ.)",
+  "Gap (pt)": "Διάκενο (στ.)"
 }

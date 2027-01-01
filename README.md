@@ -590,6 +590,8 @@ attachments only. It does not restrict an agent’s existing file or tool access
 
 ## Publication projects
 
+Under **Workspace → Book**, check unresolved chapter links and add an alphabetical index with chapter numbers. See [book indexes and chapter references](docs/guide.md#book-indexes-and-chapter-references).
+
 Open **Workspace → Book**. Save your Markdown chapters first. Drag chapters
 or use the arrows, assign optional part names, set a goal and choose styles
 under Publication settings. Related files, templates, research folders and

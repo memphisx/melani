@@ -847,5 +847,22 @@
   "Use =B2*C2 or =SUM(B2:B5). Save a sheet to retain formulas and layout. Opening another sheet replaces this one.": "Verwenden Sie =B2*C2 oder =SUM(B2:B5). Speichern Sie das Blatt, um Formeln und Layout zu erhalten. Das Öffnen eines anderen Blatts ersetzt dieses Blatt.",
   "Keep both devices on the same network. Exchange codes only with the intended person. They include local connection details. No relay or hosted account is used.": "Beide Geräte müssen im selben Netzwerk sein. Teilen Sie die Codes nur mit der vorgesehenen Person. Sie enthalten lokale Verbindungsdaten. Die Übertragung erfolgt direkt ohne Konto.",
   "Dictation runs on this device using Whisper Tiny. The first download comes from Hugging Face. Record up to five minutes at a time.": "Das Diktat läuft lokal mit Whisper Tiny. Das Modell wird beim ersten Mal von Hugging Face geladen. Eine Aufnahme darf bis zu fünf Minuten dauern.",
-  "Select Markdown documents. The ZIP also includes all Studio entries, attachments and saved searches, book.yaml and collection layouts in this workspace. It is unencrypted. Review private material before sharing.": "Wählen Sie Markdown-Dokumente. Das ZIP enthält auch alle Studio-Einträge, Anhänge, gespeicherten Suchen, book.yaml und Sammlungslayouts dieses Arbeitsbereichs. Es ist unverschlüsselt. Prüfen Sie private Inhalte vor der Weitergabe."
+  "Select Markdown documents. The ZIP also includes all Studio entries, attachments and saved searches, book.yaml and collection layouts in this workspace. It is unencrypted. Review private material before sharing.": "Wählen Sie Markdown-Dokumente. Das ZIP enthält auch alle Studio-Einträge, Anhänge, gespeicherten Suchen, book.yaml und Sammlungslayouts dieses Arbeitsbereichs. Es ist unverschlüsselt. Prüfen Sie private Inhalte vor der Weitergabe.",
+  "Chapter reference label": "Kapitelbezeichnung",
+  "Index title": "Titel des Registers",
+  "Index terms · one per line": "Registerbegriffe · einer pro Zeile",
+  "Unresolved chapter links": "Nicht aufgelöste Kapitelverweise",
+  "Unmatched index terms": "Nicht gefundene Registerbegriffe",
+  "Apply print layout": "Drucklayout anwenden",
+  "Load print layout": "Drucklayout laden",
+  "Download print layout": "Drucklayout herunterladen",
+  "Page numbers": "Seitenzahlen",
+  "Running header": "Kopfzeile",
+  "Running footer": "Fußzeile",
+  "Paperback": "Taschenbuch",
+  "Submission manuscript": "Einreichungsmanuskript",
+  "Large print": "Großdruck",
+  "Size (pt)": "Größe (pt)",
+  "Margin (mm)": "Rand (mm)",
+  "Gap (pt)": "Abstand (pt)"
 }

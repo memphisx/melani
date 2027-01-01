@@ -73,6 +73,20 @@ Open **F1 → Worksheet** and import a CSV or start with the first Markdown tabl
 
 Write a draft such as `Hello {{Name}}, your total is {{Total}}.` and choose **Mail merge** in the worksheet. Review the results before creating a combined draft with page breaks or downloading the letters. Keep the template and sheet separately for future runs.
 
+## Print layouts
+
+In **Workspace → Book → Publication settings**, choose Paperback, Submission manuscript or Large print. Adjust paper, margins, typography, page numbers and running text. Check the print preview on your intended device. Page numbering and running text depend on the selected export format and print engine.
+
+Use **Download print layout** to share the paper and typography settings in `layout.yaml`. **Load print layout** applies them to another project. Running text, author, title, index terms and chapter choices stay with each book. Save `book.yaml` to retain the complete configuration.
+
+## Book indexes and chapter references
+
+In **Workspace → Book → Publication settings**, enter one index term or phrase per line. Use **Combined preview** to check the alphabetical index. Each number identifies an included chapter in the current reading order. Reordering or excluding chapters updates the locators automatically. Matching ignores case, code samples and front matter. The word goal excludes the generated index.
+
+For example, enter `Harbour` and `New York` on separate lines. The phrase can span bold or italic text. If you have already marked specific mentions with `{{index:Ship}}`, those mentions join the same book index. Leave the term list empty to retain the original heading-based index for manually marked terms.
+
+Use **Chapter reference label** to change the wording of numbered wiki links, for example to *Kapitel*. Check **Unresolved chapter links** for omitted chapters or missing destinations. These links stay visible as typed so you can correct them before publication. Save `book.yaml` to keep the labels and term list. Your Markdown files stay unchanged.
+
 ## Publication sections
 
 Under **Writing tools → Publication sections**, select a heading, choose orientation and columns, enter running text and apply the section. Keep the generated Markdown comment immediately before the heading. Page view honours explicit page breaks and running text. HTML, DOCX and ODT exports carry section settings. Check the exported layout for column flow, landscape width and long blocks. Print and PDF pagination depend on the print engine.

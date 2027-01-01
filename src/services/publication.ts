@@ -1,3 +1,4 @@
+import { bookIndex, escapeLabel } from './bookIndex';
 import { parse, stringify } from 'yaml';
 import type { Nodes } from 'mdast';
 import type { Page } from './knowledge';
@@ -11,6 +12,7 @@ import { destinations, wikiPattern } from './wiki';
 export type Format = 'pdf' | 'docx' | 'odt' | 'epub';
 export interface Chapter { path: string; include: boolean; part: string }
 export const defaults = () => ({
+  indexTerms: '', indexTitle: 'Index', chapterLabel: 'Chapter',
   title: 'Manuscript', author: '', language: 'en', goal: 0, titlePage: true, depth: 2,
   paper: 'A4' as 'A4' | 'Letter' | 'A5' | 'Legal', style: defaultStyle(), chapters: [] as Chapter[],
 });
@@ -21,6 +23,12 @@ export function readBook(text: string): Book {
   if (!obj || typeof obj.title !== 'string' || !Array.isArray(obj.chapters)) throw new Error('Expected a book title and chapter list.');
   const book = defaults();
   book.title = obj.title;
+  for(const field of ['indexTitle','chapterLabel','indexTerms'] as const){
+    const value=obj[field];
+    if(value===undefined)continue;
+    if(typeof value!=='string' || (field==='indexTerms'?value.length>12000:value.length>80||/[\r\n]/.test(value)))throw Error('Invalid publication field: '+field);
+    book[field]=value;
+  }
   if (typeof obj.author === 'string') book.author = obj.author;
   if (typeof obj.language === 'string') book.language = new Intl.Locale(obj.language).baseName;
   if (Number.isSafeInteger(obj.goal) && obj.goal >= 0) book.goal = obj.goal;
@@ -64,7 +72,7 @@ export function catalog(pages: Page[], root: string) {
 }
 
 // Namespace chapter-local footnotes so repeated labels cannot bind to another chapter.
-function chapterBody(page: Page, number: number, find: ReturnType<typeof destinations>, numbers: Map<Page,number>) {
+function chapterBody(page: Page, number: number, find: ReturnType<typeof destinations>, numbers: Map<Page,number>, index: ReturnType<typeof bookIndex>, unresolved:Set<string>, label:string) {
   const md = audienceMarkdown(page.content).slice(frontMatter(page.content).length);
   const edits: { start: number; end: number; value: string }[] = [];
 
@@ -77,37 +85,76 @@ function chapterBody(page: Page, number: number, find: ReturnType<typeof destina
     }
     if (node.type === 'text') {
       const raw = md.slice(start, node.position!.end.offset);
+      if(index.enabled){
+        for(const m of raw.matchAll(/{{index:([^{}\n]{1,100})}}/g)){
+          if(m[1]!.includes('[['))continue;
+          index.mark(m[1]!,number);
+          const at=start+m.index;
+          edits.push({start:at,end:at+m[0].length,value:escapeLabel(m[1]!)});
+        }
+      }
       for (const m of raw.matchAll(wikiPattern)) {
         if (m[1]) continue;
         const target = find(page, m[2]!).target;
-        if (!target) continue;
+        if (!target) {
+          unresolved.add(page.name+' → '+m[2]!);
+          continue;
+        }
         const at = start + m.index;
-        edits.push({ start: at, end: at + m[0].length, value: 'Chapter ' + numbers.get(target.page)! +
-          (target.range.heading !== undefined ? ' · ' + m[2]!.slice(m[2]!.indexOf('#') + 1) : '') });
+        edits.push({ start: at, end: at + m[0].length, value: escapeLabel(label.trim()||'Chapter')+' ' + numbers.get(target.page)! +
+          (target.range.heading !== undefined ? ' · ' + escapeLabel(m[2]!.slice(m[2]!.indexOf('#') + 1)) : '') });
       }
     }
     if ('children' in node) node.children.forEach(visit);
   }
-  visit(parseMarkdown(md));
-  return edits.reverse().reduce((s, e) => s.slice(0, e.start) + e.value + s.slice(e.end), md).trimEnd();
+  const tree=parseMarkdown(md);
+  index.collect(tree,number);
+  visit(tree);
+  return edits.sort((a,b)=>b.start-a.start).reduce((s, e) => s.slice(0, e.start) + e.value + s.slice(e.end), md).trimEnd();
 }
 export const pageSeparator = '\n\n<!-- pagebreak -->\n\n';
 export function compile(book: Book, files: Map<string, Page>) {
   const selected = book.chapters.filter(c => c.include);
   const missing = selected.filter(c => !files.has(c.path)).map(c => c.path);
   const pages = selected.flatMap(c => files.get(c.path) ?? []);
-  if (missing.length) return { content:'', missing, words:0, count:pages.length };
+  if (missing.length) return { content:'', missing, words:0, count:pages.length, unresolved:[], unused:[] };
+  const unresolved=new Set<string>();
+  const index=bookIndex(book.indexTerms);
   const find = destinations(pages);
   const numbers = new Map(pages.map((page,i) => [page,i+1]));
   const parts = pages.map((page,i) => {
     const part = selected[i]!.part.trim();
     const prefix = part && part !== selected[i-1]?.part.trim() ? '# ' + part + '\n\n' : '';
-    return prefix + chapterBody(page, i+1, find, numbers);
+    return prefix + chapterBody(page, i+1, find, numbers, index, unresolved, book.chapterLabel);
   });
   const content = parts.join(pageSeparator);
-  return { content, missing, words: writingStats(content).words, count: pages.length };
+  const appendix=index.render(book.indexTitle,book.language);
+  return { content: appendix?content+pageSeparator+appendix:content, missing, words: writingStats(content).words, count: pages.length, unresolved:[...unresolved], unused:index.unused() };
 }
 
 export function printContent(book: Book, content: string) {
   return book.titlePage ? ['# ' + book.title, book.author].filter(Boolean).join('\n\n') + pageSeparator + content : content;
+}
+
+// Portable layouts contain presentation settings only. Running text stays with the manuscript.
+export const printLayouts = {
+  'Paperback': {paper:'A5', style:{font:'Georgia',size:11,margin:17,line:1.3,gap:5,pageNumbers:true,hyphenate:true,widows:2}},
+  'Submission manuscript': {paper:'Letter', style:{font:'Times New Roman',size:12,margin:25,line:2,gap:0,pageNumbers:true}},
+  'Large print': {paper:'A4', style:{font:'Verdana',size:18,margin:22,line:1.5,gap:12,pageNumbers:true,widows:3}},
+} satisfies Record<string,Pick<Book,'paper'|'style'>>;
+
+export function layoutFile(book:Book){
+  const style=documentStyle(book.style)!;
+  delete style.header;
+  delete style.footer;
+  return stringify({format:'melani-layout-1', paper:book.paper,style});
+}
+export function readLayout(text:string):Pick<Book,'paper'|'style'>{
+  const value=parse(text,{maxAliasCount:0});
+  if(value?.format!=='melani-layout-1'||!['A4','A5','Letter','Legal'].includes(value.paper)
+    ||!value.style||typeof value.style!=='object'||Array.isArray(value.style))throw Error('Choose a Melani print layout.');
+  const style=documentStyle(value.style)!;
+  delete style.header;
+  delete style.footer;
+  return {paper:value.paper,style};
 }

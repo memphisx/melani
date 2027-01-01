@@ -11,14 +11,32 @@
       <div class="row q-col-gutter-sm">
         <q-input dense class="col-6" v-model="book.author" :label="$t('Author')" />
         <q-input dense type="number" min="0" class="col-6" v-model.number="book.goal" :label="$t('Project word goal')" />
-        <q-select dense class="col-6" v-model="book.paper" :label="$t('Paper')" :options="['A4','A5','Letter','Legal']" />
+        <q-select dense class="col-12 col-sm-6" :model-value="null" :label="$t('Apply print layout')"
+          :options="Object.keys(printLayouts)" :option-label="$t" @update:model-value="usePreset" />
+        <div class="col-12 col-sm-6 row items-center">
+          <q-btn dense flat round icon="folder_open" :aria-label="$t('Load print layout')" @click="layoutPicker?.click()">
+            <q-tooltip>{{ $t('Load print layout') }}</q-tooltip>
+          </q-btn>
+          <input hidden type="file" accept=".yaml,.yml" ref="layoutPicker" @change="loadLayout" />
+          <q-btn dense flat round icon="download" :aria-label="$t('Download print layout')" @click="download('layout.yaml',layoutFile(book))">
+            <q-tooltip>{{ $t('Download print layout') }}</q-tooltip>
+          </q-btn>
+          <q-checkbox dense class="q-ml-sm" :model-value="!!book.style.pageNumbers" @update:model-value="book.style.pageNumbers=$event" :label="$t('Page numbers')" />
+        </div>
+        <q-select dense class="col-6" v-model="book.paper"  :label="$t('Paper')" :options="['A4','A5','Letter','Legal']" />
         <q-select dense class="col-6" v-model="book.style.font" :label="$t('Font')" :options="fonts" />
         <q-input v-for="field in fields" :key="field.key" class="col-6 col-sm-3" type="number" dense
-          :min="field.min" :max="field.max" step="any" v-model.number="book.style[field.key]" :label="field.label" />
+          :min="field.min" :max="field.max" step="any" v-model.number="book.style[field.key]" :label="$t(field.label)" />
+        <q-input dense class="col-6" maxlength="100" v-model="book.style.header" :label="$t('Running header')" />
+        <q-input dense class="col-6" maxlength="100" v-model="book.style.footer" :label="$t('Running footer')" />
         <q-input dense class="col-6" :label="$t('EPUB language')" v-model="book.language" />
         <q-select dense class="col-6" :label="$t('EPUB contents depth')" v-model="book.depth" :options="[1,2,3,4,5,6]" />
         <q-file dense clearable class="col-12" :label="$t('EPUB cover for this export')" v-model="cover" accept="image/png,image/jpeg" />
-        <q-toggle v-model="book.titlePage" :label="$t('Include title page')" />
+        <q-input dense class="col-6" maxlength="80" v-model="book.chapterLabel" :label="$t('Chapter reference label')" />
+        <q-input dense class="col-6" maxlength="80" v-model="book.indexTitle" :label="$t('Index title')" />
+        <q-input dense class="col-12" type="textarea" rows="3" maxlength="12000"
+          v-model="book.indexTerms" :label="$t('Index terms · one per line')" />
+        <q-toggle v-model="book.titlePage"  :label="$t('Include title page')" />
       </div>
     </q-expansion-item>
     <div class="row items-center justify-between">
@@ -26,7 +44,11 @@
       <q-toggle v-model="preview" :label="$t('Combined preview')" />
     </div>
     <q-linear-progress v-if="book.goal > 0" rounded :value="Math.min(1,result.words / book.goal)" />
-    <div v-if="library.duplicates.size" class="text-negative">Rename duplicate files to include them · {{ [...library.duplicates].join(', ') }}</div>
+    <q-expansion-item v-if="result.unresolved.length" dense icon="link_off" :label="$t('Unresolved chapter links')+' · '+result.unresolved.length">
+      <div class="q-px-md text-caption" v-for="link in result.unresolved" :key="link">{{link}}</div>
+    </q-expansion-item>
+    <div v-if="result.unused.length" class="text-caption" role="status">{{ $t('Unmatched index terms') }} · {{result.unused.join(', ')}}</div>
+    <div v-if="library.duplicates.size"  class="text-negative">Rename duplicate files to include them · {{ [...library.duplicates].join(', ') }}</div>
     <div v-if="result.missing.length" class="text-negative">Missing chapters · {{ result.missing.join(', ') }}</div>
     <div class="row items-center q-gutter-sm q-my-sm">
       <q-select dense :label="$t('Format')" v-model="format" :options="formats" emit-value map-options class="col" />
@@ -59,7 +81,7 @@ import { computed, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { host } from '@/boot/host';
 import { download } from '@/services/browser';
-import { catalog, compile, defaults, readBook, writeBook, printContent, type Format, type Publication } from '@/services/publication';
+import { layoutFile, readLayout, printLayouts, type Book, catalog, compile, defaults, readBook, writeBook, printContent, type Format, type Publication } from '@/services/publication';
 import { fonts } from '@/services/documentStyle';
 import { toHtml } from '@/services/export';
 import type { Page } from '@/services/knowledge';
@@ -68,6 +90,24 @@ const emit = defineEmits<{ publish: [publication: Publication] }>();
 const working = defineModel<boolean>('working', { required: true });
 const $q = useQuasar();
 const book = ref(defaults());
+const layoutPicker=ref<HTMLInputElement>();
+function applyLayout(layout:Pick<Book,'paper'|'style'>){
+  const {header,footer}=book.value.style;
+  book.value.paper=layout.paper;
+  book.value.style={...layout.style,...(header?{header}:{}),...(footer?{footer}:{})};
+}
+function usePreset(name:keyof typeof printLayouts){
+  applyLayout(printLayouts[name]);
+}
+async function loadLayout(){
+  const file=layoutPicker.value?.files?.[0];
+  if(!file)return;
+  layoutPicker.value!.value='';
+  try{
+    if(file.size>65536)throw Error('Choose a print layout under 64 KiB.');
+    applyLayout(readLayout(await file.text()));
+  }catch(e){$q.notify({type:'warning',message:String(e)});}
+}
 const fields = [
   { key: 'size', label: 'Size (pt)', min: 8, max: 20 }, { key: 'margin', label: 'Margin (mm)', min: 5, max: 35 },
   { key: 'line', label: 'Line spacing', min: 1, max: 2.5 }, { key: 'gap', label: 'Gap (pt)', min: 0, max: 24 },

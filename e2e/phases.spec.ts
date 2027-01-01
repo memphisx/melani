@@ -459,3 +459,41 @@ test('worksheet moves between visible cells with Enter and vertical arrows',asyn
   await at('A2').press('ArrowUp');
   await expect(at('A1')).toBeFocused();
 });
+
+test('book preview indexes selected terms and flags unresolved references',async({page})=>{
+  await start(page,'# Journey\n\nShips in the harbour. [[Missing]]');
+  await command(page,'Workspace');
+  await page.getByRole('tab',{name:'Book',exact:true}).click();
+  await page.getByText('Publication settings',{exact:true}).click();
+  await page.getByLabel('Index terms · one per line').fill('harbour\ncity');
+  await expect(page.getByText('Unmatched index terms · city')).toBeVisible();
+  await page.getByText('Unresolved chapter links · 1').click();
+  await expect(page.getByText('Chapter.md → Missing')).toBeVisible();
+  await page.getByText('Combined preview').click();
+  await expect(page.frameLocator('iframe[title="Combined manuscript"]').locator('body')).toContainText('harbour — 1');
+});
+
+test('book preview keeps author and running text when reusing a saved layout',async({page})=>{
+  await start(page);
+  await command(page,'Workspace');
+  await page.getByRole('tab',{name:'Book',exact:true}).click();
+  await page.getByText('Publication settings',{exact:true}).click();
+  await page.getByLabel('Author',{exact:true}).fill('Private editor');
+  await page.getByLabel('Running header').fill('Private heading');
+  const apply=page.getByLabel('Apply print layout');
+  await apply.click();
+  await page.getByRole('option',{name:'Paperback'}).click();
+  const ready=page.waitForEvent('download');
+  await button(page,'Download print layout').click();
+  const buffer=await readFile(await (await ready).path());
+  expect(buffer.toString()).not.toContain('Private');
+  await apply.click();
+  await page.getByRole('option',{name:'Large print'}).click();
+  await expect(page.getByLabel('Size (pt)',{exact:true})).toHaveValue('18');
+  const picker=page.waitForEvent('filechooser');
+  await button(page,'Load print layout').click();
+  await (await picker).setFiles({name:'layout.yaml',mimeType:'text/yaml',buffer});
+  await expect(page.getByLabel('Size (pt)',{exact:true})).toHaveValue('11');
+  await expect(page.getByLabel('Author',{exact:true})).toHaveValue('Private editor');
+  await expect(page.getByLabel('Running header')).toHaveValue('Private heading');
+});
