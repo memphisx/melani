@@ -6,6 +6,7 @@
     </q-toolbar>
     <q-separator />
     <div class="col scroll q-pa-md">
+      <q-file v-if="androidMode" dense label="Scan with camera" :disable="busy" :model-value="null" accept="image/*" capture="environment" @update:model-value="load"/>
       <q-file autofocus dense :model-value="file" :disable="busy" :label="$t('Open PDF or image')" accept=".pdf,.png,.jpg,.jpeg,.webp" @update:model-value="load" />
       <div v-if="!file" class="text-caption mm-text-2 q-mt-sm">Choose a PDF, PNG, JPEG or WebP up to 32 MiB. Text recognition runs locally in English or Greek.</div>
       <div v-if="error" role="alert" class="text-negative q-my-sm">{{ error }}</div>
@@ -84,6 +85,7 @@ import { useQuasar, type QInput } from 'quasar';
 import { db } from '@/services/db';
 import { useDocumentsStore } from '@/stores/documents';
 import { collectNotes, savePageNote, type PageNote } from '@/services/pageNotes';
+import {androidMode} from '@/services/browser';
 import type { openPdf } from '@/services/pdf';
 
 const emit = defineEmits<{close:[]}>();

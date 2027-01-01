@@ -1,9 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.memphisx.melani">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application android:label="Melani" android:icon="@drawable/melani"
         android:allowBackup="false" android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name="io.github.memphisx.melani.MainActivity" android:exported="true"
+        <receiver android:name="io.github.memphisx.melani.MainActivity$QuickWidget" android:exported="false" android:label="Melani quick note">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/>
+        </receiver>
+        <activity android:launchMode="singleTop" android:name="io.github.memphisx.melani.MainActivity" android:exported="true"
             android:configChanges="keyboardHidden|orientation|screenSize|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

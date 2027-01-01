@@ -347,3 +347,18 @@ test('Studio saves a project variable and the Home search finds it',async({page}
  await page.getByLabel('Search documents, sources, attachments and annotations').fill('projectcode');
  await expect(page.getByText('projectcode · Island')).toBeVisible();
 });
+
+test('handwriting saves an independent note without changing the draft',async({page})=>{
+ await start(page,'Original');
+ await command(page,'Capture and share');
+ await page.getByRole('tab',{name:'Handwriting'}).click();
+ const box=await page.getByLabel('Handwriting area').boundingBox();
+ await page.mouse.move(box!.x+20,box!.y+20);
+ await page.mouse.down();
+ await page.mouse.move(box!.x+90,box!.y+40,{steps:5});
+ await page.mouse.up();
+ await button(page,'Save as quick note').click();
+ await expect(page.getByText('Quick note saved')).toBeVisible();
+ await button(page,'Close capture').click();
+ await expect(page.locator('.ProseMirror')).toHaveText('Original');
+});

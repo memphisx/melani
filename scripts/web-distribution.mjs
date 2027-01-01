@@ -21,7 +21,7 @@ for (const file of [
   'quasar.config.ts', 'tsconfig.json', 'scripts/web-distribution.mjs', 'scripts/icons.mjs',
   'scripts/offline-worker.js', 'scripts/melani-192.png',
   'Dockerfile', 'docker/nginx.conf', '.dockerignore', 'scripts/check-image.sh',
-  'scripts/android.sh', 'android/AndroidManifest.xml', 'android/MainActivity.java',
+  'scripts/android.sh', 'android/AndroidManifest.xml', 'android/MainActivity.java', 'android/widget.xml',
 ]) add(file);
 function includeSources(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

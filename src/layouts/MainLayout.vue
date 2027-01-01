@@ -58,6 +58,7 @@
       </q-card>
     </EditorPopup>
     <OneDrive v-if="browserMode&&!androidMode" v-model="driveOpen" />
+    <CaptureTools v-model="captureOpen"/>
     <Worksheet v-model="sheetOpen" />
     <PrivateWorkspace v-model="privateOpen" />
     <Extensions v-model="extensionsOpen" v-model:packs="packs" @removed="clearBindings" />
@@ -264,6 +265,8 @@ const actions = computed(() => configuredActions.value.map(a => ({ ...a, label: 
 const configuredActions = computed(() => rawActions.value.map(a => custom.value[a.id] ? { ...a, shortcut: custom.value[a.id]! } : a));
 import OneDrive from '@/components/editor/OneDrive.vue';
 const driveOpen=ref(false);
+import CaptureTools from '@/components/editor/CaptureTools.vue';
+const captureOpen=ref(false);
 import Worksheet from '@/components/editor/Worksheet.vue';
 const sheetOpen=ref(false);
 import PrivateWorkspace from "@/components/editor/PrivateWorkspace.vue";
@@ -312,6 +315,7 @@ const commandsList = computed(() => commandItems.value.map(a => ({ ...a, label: 
 const commandItems = computed<WinAction[]>(() => [
   ...actions.value,
   ...(browserMode&&!androidMode?[{id:'onedrive',label:'Import from OneDrive',icon:'cloud_download',run:()=>driveOpen.value=true}]:[]),
+  { id:'capture',label:'Capture and share',icon:'mic',run:()=>captureOpen.value=true },
   { id:'worksheet',label:'Worksheet',icon:'table_chart',run:()=>sheetOpen.value=true },
   { id:"private-workspace", label:"Encrypted workspace", icon:"lock", run:() => privateOpen.value = true },
   { id:'extensions', label:'Manage extensions', icon:'extension', run:() => extensionsOpen.value = true },
@@ -526,6 +530,15 @@ onMounted(async () => {
     if (tag && settings.s.checkUpdates) $q.notify({message:'Melani '+tag+' is available. See Settings → Setup & reset.',timeout:9000});
   } catch { /* A failed background check must not interrupt offline writing. */ }
 });
+const pendingQuick=ref(false);
+function quickNote(){
+ if(ui.wizardOpen){pendingQuick.value=true;return}
+ if(notesOpen.value)return;
+ pendingQuick.value=false;noteId.value='';notesOpen.value=true;
+}
+watch(()=>ui.wizardOpen,open=>{if(!open&&pendingQuick.value)quickNote()});
+onMounted(()=>window.addEventListener('melani-quick-note',quickNote));
+onBeforeUnmount(()=>window.removeEventListener('melani-quick-note',quickNote));
 onMounted(() => window.addEventListener('keydown', onKey, true));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));
 </script>

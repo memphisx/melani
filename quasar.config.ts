@@ -58,7 +58,7 @@ export default defineConfig(() => ({
         publish: { provider: 'generic' as const, url: 'https://github.com/memphisx/melani/releases/latest/download/' },
       } : {}),
       forceCodeSigning: process.env.MELANI_SIGN === 'true',
-      mac: { extendInfo:{ NSMicrophoneUsageDescription:'Melani uses your microphone when you choose to narrate a slide recording.' }, target: ['dmg', 'zip'], notarize: process.env.MELANI_SIGN === 'true' },
+      mac: { extendInfo:{ NSMicrophoneUsageDescription:'Melani uses your microphone for dictation and slide narration when you start recording.' }, target: ['dmg', 'zip'], notarize: process.env.MELANI_SIGN === 'true' },
       win: { target: ['nsis', 'zip'] },
       linux: { target: ['AppImage', 'tar.gz'], category: 'Office' },
     },

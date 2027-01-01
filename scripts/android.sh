@@ -10,6 +10,8 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work"/{classes,res/drawable-nodpi} dist/android
 for file in index.html source.zip LICENSE.txt; do test -s "dist/spa/$file"; done
 cp src-electron/electron-assets/icons/melani.png "$work/res/drawable-nodpi/melani.png"
+mkdir -p "$work/res/xml"
+cp android/widget.xml "$work/res/xml/widget.xml"
 "$tools/aapt2" compile --dir "$work/res" -o "$work/resources.zip"
 # Use build time so beta and stable updates also increase monotonically.
 version_code=$(( $(date +%s) - 1577836800 ))

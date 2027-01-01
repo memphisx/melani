@@ -19,8 +19,14 @@ const platform = process.platform || os.platform();
 
 // Reuse pre-rename profiles without overriding explicit test or user profiles.
 if (!app.commandLine.hasSwitch('user-data-dir')) {
+  const folder=path.dirname(process.env.APPIMAGE||app.getPath('exe'));
+  const portable=path.join(folder,'MelaniData');
+  if(existsSync(path.join(folder,'melani.portable'))){
+    app.setPath('userData',portable);
+    app.setPath('sessionData',portable);
+  }
   const legacy = path.join(app.getPath('appData'), 'Markdown Master');
-  if (!existsSync(app.getPath('userData')) && existsSync(legacy)) {
+  if (!existsSync(path.join(folder,'melani.portable')) && !existsSync(app.getPath('userData')) && existsSync(legacy)) {
     app.setPath('userData', legacy);
     app.setPath('sessionData', legacy);
   }

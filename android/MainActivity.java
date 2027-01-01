@@ -28,10 +28,47 @@ public final class MainActivity extends Activity {
     private final ExecutorService writes = Executors.newSingleThreadExecutor();
     private ValueCallback<Uri[]> chooser;
     private byte[] pending;
+    private PermissionRequest audioRequest;
+    private Uri camera;
+    private boolean loaded, quick;
+    public static final class QuickWidget extends android.appwidget.AppWidgetProvider {
+        @Override public void onUpdate(android.content.Context context, android.appwidget.AppWidgetManager manager, int[] ids){
+            for(int id:ids){
+                android.widget.RemoteViews rv=new android.widget.RemoteViews(context.getPackageName(),android.R.layout.simple_list_item_1);
+                rv.setTextViewText(android.R.id.text1,"＋ Melani · Quick note");
+                rv.setTextColor(android.R.id.text1,android.graphics.Color.WHITE);
+                rv.setInt(android.R.id.text1,"setBackgroundColor",0xff1c51af);
+                Intent intent=new Intent(context,MainActivity.class).setAction("io.github.memphisx.melani.NOTE").addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                rv.setOnClickPendingIntent(android.R.id.text1,android.app.PendingIntent.getActivity(context,id,intent,android.app.PendingIntent.FLAG_IMMUTABLE));
+                manager.updateAppWidget(id,rv);
+            }
+        }
+    }
+    private void launchQuick(){
+        if(quick&&loaded){
+            quick=false;
+            view.evaluateJavascript("window.dispatchEvent(new Event('melani-quick-note'))",null);
+        }
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        quick="io.github.memphisx.melani.NOTE".equals(intent.getAction());
+        launchQuick();
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==5 && audioRequest!=null){
+            if(grants.length>0 && grants[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)
+                audioRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            else audioRequest.deny();
+            audioRequest=null;
+        }
+    }
     private WebView view;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        quick=state==null && "io.github.memphisx.melani.NOTE".equals(getIntent().getAction());
         updateTheme();
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(android.graphics.Color.BLACK);
@@ -55,6 +92,9 @@ public final class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         view.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView w,String url){
+                if(url.startsWith(ORIGIN)){loaded=true;launchQuick();}
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) {
                 return true;
             }
@@ -85,9 +125,36 @@ public final class MainActivity extends Activity {
             }
         });
         view.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest req){
+                if(!ORIGIN.equals(req.getOrigin().toString()) || audioRequest!=null ||
+                    !java.util.Arrays.asList(req.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){
+                    req.deny();return;
+                }
+                if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED){
+                    req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});return;
+                }
+                audioRequest=req;
+                requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},5);
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest req){if(req==audioRequest)audioRequest=null;}
             @Override public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (chooser != null) chooser.onReceiveValue(null);
                 chooser = callback;
+                if(params.isCaptureEnabled()){
+                    try{
+                        if(camera!=null)getContentResolver().delete(camera,null,null);
+                        android.content.ContentValues values=new android.content.ContentValues();
+                        values.put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/jpeg");
+                        values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,"Melani-"+System.currentTimeMillis()+".jpg");
+                        values.put(android.provider.MediaStore.Images.Media.IS_PENDING,1);
+                        camera=getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
+                        if(camera==null)throw new IllegalStateException();
+                        startActivityForResult(new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                            .putExtra(android.provider.MediaStore.EXTRA_OUTPUT,camera)
+                            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION),3);
+                        return true;
+                    }catch(RuntimeException e){notifyUser("Camera unavailable. Choose an image.");}
+                }
                 // Some file providers report Markdown as application/octet-stream.
                 startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), OPEN);
@@ -213,6 +280,10 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+        if(request==3&&chooser!=null){
+            chooser.onReceiveValue(result==RESULT_OK&&camera!=null?new Uri[]{camera}:null);
+            chooser=null;
+        }
         if (request == OPEN && chooser != null) {
             chooser.onReceiveValue(uri == null ? null : new Uri[]{uri});
             chooser = null;
@@ -240,6 +311,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (chooser != null) chooser.onReceiveValue(null);
+        if(camera!=null)try{getContentResolver().delete(camera,null,null);}catch(RuntimeException ignored){}
         writes.shutdown();
         if (preview != null) { preview.destroy(); preview = null; }
         view.destroy();
