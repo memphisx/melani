@@ -20,3 +20,45 @@ it('keeps cost estimates separate for each account', () => {
   expect(usage(p)).toMatchObject({ usd: 2.5, estimated: true });
   expect(usage(newProfile('openai')).usd).toBe(0);
 });
+
+it('reports incomplete model installations even when the loader swallows a storage error', async () => {
+  const { modelCache } = await import('@/services/agents/modelCache');
+  vi.stubGlobal('navigator', {});
+  vi.stubGlobal('caches', {
+    open: async () => ({
+      put: async () => {
+        throw new Error('Quota exceeded');
+      },
+    }),
+  });
+  const cache = await modelCache();
+  await expect(cache.put('model.onnx', new Response('model'))).rejects.toThrow('Quota exceeded');
+  expect(() => cache.verify()).toThrow('installation incomplete');
+});
+
+it('writes weights into private files and reads previously installed browser entries', async () => {
+  const { modelCache } = await import('@/services/agents/modelCache');
+  let data: Uint8Array<ArrayBuffer> | undefined;
+  const legacy = vi.fn(async () => new Response('legacy'));
+  vi.stubGlobal('caches', { open: async () => ({ match: legacy }) });
+  const handle = {
+    async getFile() {
+      return new File(data ? [data] : [], 'model');
+    },
+    async createWritable() {
+      return new WritableStream({
+        write(chunk) {
+          data = chunk;
+        },
+      });
+    },
+  };
+  const folder = { getFileHandle: async () => handle };
+  vi.stubGlobal('navigator', { storage: { getDirectory: async () => ({ getDirectoryHandle: async () => folder }) } });
+  const cache = await modelCache();
+  expect(await (await cache.match('weights.onnx'))?.text()).toBe('legacy');
+  await cache.put('weights.onnx', new Response('new weights'));
+  cache.verify();
+  expect(await (await cache.match('weights.onnx'))?.text()).toBe('new weights');
+  expect(legacy).toHaveBeenCalledTimes(1);
+});

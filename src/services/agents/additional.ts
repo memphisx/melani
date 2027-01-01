@@ -96,6 +96,9 @@ export function deviceJob(
         return;
       }
       close();
+      if (data.missing) {
+        try {localStorage.removeItem('mm.ready.'+model);} catch { /* Storage unavailable */ }
+      }
       if (data.error) reject(Error(data.error));
       else resolve(data.text);
     };

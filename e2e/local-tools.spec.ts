@@ -157,3 +157,38 @@ test('file commands create independent drafts, text downloads and filtered page 
   await page.getByLabel('Filter by filename').fill('no-such-page');
   await expect(page.getByText(/Page heading .*Story.txt/)).toHaveCount(0);
 });
+
+// Opt in only on a host with bandwidth and disk space for public model weights.
+if (process.env.MELANI_LIVE_MODEL) {
+  test('download and reload a real model without networking', async ({ page }) => {
+    test.setTimeout(300000);
+    const name = process.env.MELANI_LIVE_MODEL!;
+    expect(['whisper-tiny', 'Qwen2.5-0.5B-Instruct', 'Qwen2.5-1.5B-Instruct']).toContain(name);
+    const script = (await readdir('dist/spa/assets')).find((f) => /^inference\.worker-.*\.js$/.test(f));
+    expect(script).toBeTruthy();
+    await page.goto('/');
+    const run = (install: boolean) =>
+      page.evaluate(
+        ({ name, script, install }) =>
+          new Promise<string>((resolve, reject) => {
+            const worker = new Worker('/assets/' + script, { type: 'module' });
+            worker.onerror = (e) => reject(Error(e.message));
+            worker.onmessage = ({ data }) => {
+              if (data.status) return;
+              worker.terminate();
+              if (data.error) reject(Error(data.error));
+              else resolve(data.text ?? '');
+            };
+            worker.postMessage({
+              model: 'onnx-community/' + name,
+              input: install ? undefined : name === 'whisper-tiny' ? new Float32Array(16000) : 'Say hello in one word.',
+            });
+          }),
+        { name, script, install },
+      );
+    await run(true);
+    await page.context().setOffline(true);
+    const answer = await run(false);
+    if (name !== 'whisper-tiny') expect(answer.trim()).toBeTruthy();
+  });
+}

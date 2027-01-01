@@ -1,3 +1,4 @@
+import { modelCache } from './modelCache';
 import { env, pipeline } from '@huggingface/transformers';
 env.allowLocalModels = false;
 env.useBrowserCache = true;
@@ -16,6 +17,9 @@ self.onmessage = async ({ data: { input, model } }) => {
     } else if (!globalThis.caches) {
       throw Error('Model storage is unavailable. Use HTTPS or localhost and enable site storage.');
     }
+    const cache = await modelCache();
+    env.useCustomCache = true;
+    env.customCache = cache;
     const speech = model === 'onnx-community/whisper-tiny';
     const options = {
       device: 'wasm' as const,
@@ -24,10 +28,12 @@ self.onmessage = async ({ data: { input, model } }) => {
     };
     if (speech) {
       const transcribe = await pipeline('automatic-speech-recognition', model, options);
+      cache.verify();
       const result = input ? await transcribe(input, { chunk_length_s: 25, stride_length_s: 4 }) : undefined;
       self.postMessage({ text: Array.isArray(result) ? result[0]?.text : result?.text });
     } else {
       const write = await pipeline('text-generation', model, options);
+      cache.verify();
       const result = input
         ? await write([{ role: 'user', content: input }], { max_new_tokens: 384, do_sample: false })
         : undefined;
@@ -38,11 +44,10 @@ self.onmessage = async ({ data: { input, model } }) => {
     }
   } catch (e) {
     const detail = String(e).slice(0, 240);
+    const missing = input !== undefined && /not found|404|could not locate/i.test(detail);
     self.postMessage({
-      error:
-        input !== undefined && /not found|404|could not locate/i.test(detail)
-          ? 'Model missing from local storage. Download it again before use.'
-          : detail,
+      missing,
+      error: missing ? 'Model missing from local storage. Download it again before use.' : detail,
     });
   }
 };

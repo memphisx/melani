@@ -31,12 +31,12 @@
       <q-input v-if="!direct(p.type)" v-model.trim="p.url" dense outlined :label="p.type === 'ollama' ? 'Server URL' : 'API base URL'" />
       <q-input v-if="p.type !== 'ollama'" v-model.trim="p.apiKey" dense outlined type="password" autocomplete="off" :label="$t('API key')"
         :hint="$t('Session only unless remembered. Test connection to list models.')" />
-      <q-expansion-item dense label="Cost estimates and monthly warning">
-        <div class="text-caption">Enter the current USD rates per million tokens. Estimates exclude other fees and activity outside this profile. Warnings are not spending caps.</div>
-        <q-input dense v-model.number="p.inputRate" type="number" min="0" label="Input USD per million"/>
-        <q-input dense v-model.number="p.outputRate" type="number" min="0" label="Output USD per million"/>
-        <q-input dense v-model.number="p.budget" type="number" min="0" label="Monthly warning in USD"/>
-        <div v-if="p.budget&&!p.inputRate&&!p.outputRate" class="text-warning">Set rates to activate warnings.</div>
+      <q-expansion-item dense :label="$t('Cost estimates and monthly warning')">
+        <div class="text-caption">{{ $t('Enter the current USD rates per million tokens. Estimates exclude other fees and activity outside this profile. Warnings are not spending caps.') }}</div>
+        <q-input dense v-model.number="p.inputRate" type="number" min="0" :label="$t('Input USD per million')"/>
+        <q-input dense v-model.number="p.outputRate" type="number" min="0" :label="$t('Output USD per million')"/>
+        <q-input dense v-model.number="p.budget" type="number" min="0" :label="$t('Monthly warning in USD')"/>
+        <div v-if="p.budget&&!p.inputRate&&!p.outputRate" class="text-warning">{{ $t('Set rates to activate warnings.') }}</div>
       </q-expansion-item>
       <q-select v-model="p.model" dense outlined :label="$t('Model')" :hint="modelHint" :options="models" use-input
         new-value-mode="add-unique" fill-input hide-selected input-debounce="0" @new-value="(v, done) => done(v)" />
