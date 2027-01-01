@@ -279,3 +279,57 @@ test('embedded slide audio reaches WebM without microphone permission',async({pa
   const bytes=await readFile(await (await download).path());
   expect(bytes.includes(Buffer.from('A_OPUS'))).toBe(true);
 });
+
+test('embedded WebM survives a PowerPoint round trip and reaches the recording canvas',async({page})=>{
+  const clip=await page.evaluate(async()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=160;canvas.height=90;
+    const ctx=canvas.getContext('2d')!;
+    const stream=canvas.captureStream(12);
+    const recorder=new MediaRecorder(stream,{mimeType:'video/webm'});
+    const chunks:Blob[]=[];
+    recorder.ondataavailable=e=>chunks.push(e.data);
+    const done=new Promise<void>(resolve=>recorder.onstop=()=>resolve());
+    recorder.start();
+    for(let i=0;i<8;i++){
+      ctx.fillStyle='#00ff00';ctx.fillRect(0,0,160,90);
+      ctx.fillStyle='red';ctx.fillRect(i,0,2,2);
+      await new Promise(r=>setTimeout(r,90));
+    }
+    recorder.stop();await done;
+    stream.getTracks().forEach(t=>t.stop());
+    return Array.from(new Uint8Array(await new Blob(chunks).arrayBuffer()));
+  });
+  await action(page,'New presentation');
+  await button(page,'Slide design').click();
+  await page.locator('input[type=file][accept*="video/mp4"]').setInputFiles({name:'clip.webm',mimeType:'video/webm',buffer:Buffer.from(clip)});
+  await expect(button(page,'Remove video')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const deck=await exportDeck(page);
+  await button(page,'Present').click();
+  const movie=page.getByLabel('Slide preview').locator('video');
+  await movie.evaluate(async(v:HTMLVideoElement)=>{v.loop=true;await v.play()});
+  await button(page,'Record slides').click();
+  await expect(page.locator('.record-stage')).toHaveAttribute('data-ready','true',{timeout:12000});
+  const download=page.waitForEvent('download');
+  await button(page,'Save recording').click();
+  const output=await readFile(await (await download).path());
+  const green=await page.evaluate(async(data)=>{
+    const movie=document.createElement('video');
+    movie.muted=true;
+    movie.src='data:video/webm;base64,'+data;
+    await movie.play();
+    const c=document.createElement('canvas');
+    const ctx=c.getContext('2d')!;
+    ctx.drawImage(movie,0,0,c.width,c.height);
+    const px=ctx.getImageData(0,0,c.width,c.height).data;
+    return px.some((x,i)=>i%4===1&&x>200&&px[i-1]!<50&&px[i+1]!<50);
+  },output.toString('base64'));
+  expect(green).toBe(true);
+  await button(page,'Edit').click();
+  await button(page,'Close presentation').click();
+  const picker=page.waitForEvent('filechooser');
+  await action(page,'Import file…');
+  await (await picker).setFiles({name:'Video.pptx',mimeType:'application/octet-stream',buffer:deck});
+  await expect(page.getByLabel('Markdown preview')).toContainText('data:video/webm;base64,'+Buffer.from(clip).toString('base64'));
+});

@@ -1,3 +1,4 @@
+import { initialPlayback } from './playback';
 import { designMarker, graphic, graphicSource, readDesign } from './slideDesign';
 import { notesMarker, slideSeparator } from './slides';
 import { strFromU8, unzipSync } from 'fflate';
@@ -23,12 +24,18 @@ export function convertOffice(name: string, bytes: Uint8Array) {
   const wanted = new Set(word
     ? [main, 'word/_rels/document.xml.rels', 'word/styles.xml', 'word/numbering.xml','word/footnotes.xml','word/endnotes.xml']
     : [main, 'styles.xml']);
-  let total = 0;
+  let total = 0, videoBytes = 0;
   const warnings = new Set<string>();
   const warn = (message: string) => { warnings.add(message); };
   const parts = unzipSync(bytes, { filter: file => {
     if (/^word\/(header|footer|comments)/.test(file.name) && file.originalSize > 0) {
       warn('Headers, footers and comments are omitted.');
+    }
+    if (deck && /^ppt\/media\/[^/]+\.(mp4|webm)$/i.test(file.name)) {
+      videoBytes+=file.originalSize;
+      if(videoBytes>maxOfficeSize) throw Error('Too much embedded video to preview.');
+      if(file.originalSize>16*1024*1024) return false;
+      return true;
     }
     if (deck) {
       if (!/^ppt\/(presentation\.xml|_rels\/presentation\.xml\.rels|slides\/(?:slide\d+\.xml|_rels\/slide\d+\.xml\.rels)|charts\/chart\d+\.xml|notesSlides\/notesSlide\d+\.xml|media\/[^/]+\.(?:jpe?g|png|gif))$/i.test(file.name)) return false;
@@ -324,7 +331,7 @@ function importSlides(xml: (path: string) => Document | undefined, parts: Record
     }).join('\n').trim();
   }
   const targets = relationships('ppt/presentation.xml');
-  let imageBytes = 0;
+  let imageBytes = 0, decodedVideoBytes=0;
   const slides = all(presentation, 'sldId').map(id => {
     const path = targets.get(id.getAttributeNS(relNS, 'id') ?? '');
     if (!path || !/^ppt\/slides\/slide\d+\.xml$/.test(path)) throw new Error(invalid);
@@ -375,7 +382,23 @@ function importSlides(xml: (path: string) => Document | undefined, parts: Record
       }
       if(!imported)warnings.add('Some chart data could not be represented as Markdown bars.');
     }
+    let playback='';
     for (const picture of all(slide, 'pic')) {
+      const clip=all(picture,'videoFile')[0];
+      if(clip){
+        const file=rels.get(clip.getAttributeNS(relNS,'link')??'');
+        const data=file && parts[file];
+        if(!playback && file && data && /^ppt\/media\/[^/]+\.(mp4|webm)$/i.test(file)){
+          decodedVideoBytes+=data.length;
+          if(decodedVideoBytes>maxOfficeSize) throw Error('Too much embedded video to preview.');
+          let raw='';
+          for(let i=0;i<data.length;i+=8192)raw+=String.fromCharCode(...data.subarray(i,i+8192));
+          const video='data:video/'+file.split('.').pop()!.toLowerCase()+';base64,'+btoa(raw);
+          playback='<!-- playback: '+JSON.stringify({...initialPlayback(),video})+' -->';
+          continue;
+        }
+        warnings.add('Only one embedded MP4 or WebM up to 16 MiB per slide can be imported.');
+      }
       const props = all(picture, 'cNvPr')[0];
       if (attr(props, 'name') === 'Melani graphic') {
         try {
@@ -405,7 +428,7 @@ function importSlides(xml: (path: string) => Document | undefined, parts: Record
         .map(shapeText).filter(Boolean).join('\n');
       if (body) content.push(notesMarker + '\n\n' + body.replace(/^---$/gm, '\\---').replace(/<!-- slide -->/g, '&lt;!-- slide --&gt;'));
     }
-    return [marker, title, ...content].filter(Boolean).join('\n\n');
+    return [marker, playback, title, ...content].filter(Boolean).join('\n\n');
   });
   if (!slides.some(Boolean)) throw new Error('No readable slides were found.');
   return { markdown: slides.join(slideSeparator), warnings: [...warnings] };

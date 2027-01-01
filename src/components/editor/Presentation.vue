@@ -89,7 +89,7 @@
         </section>
         <q-separator v-if="!presenting && !small" vertical />
         <section v-if="presenting || !small || !editing" class="col column no-wrap q-pa-sm" style="min-width: 0">
-          <div class="col flex flex-center deck-stage">
+          <div ref="previewStage" class="col flex flex-center deck-stage">
             <SlidePage :key="index" :class="effect" class="shadow-2" :slide="slide" :aria-label="$t('Slide preview')" />
             <Teleport v-if="audience" :to="audience">
               <SlidePage :key="index" :class="effect" :slide="slide" />
@@ -171,7 +171,7 @@
         <q-btn flat round dense icon="chevron_left" :aria-label="$t('Previous slide')" :disable="!index" @click="move(-1)" />
         <span aria-live="polite">{{ index + 1 }} / {{ slides.length }}</span>
         <q-btn flat round dense icon="chevron_right" :aria-label="$t('Next slide')" :disable="index + 1 >= slides.length" @click="move(1)" />
-        <SlideRecording v-if="presenting" :slide="slide" :motion="motion" :narrate="narrate" :has-audio="slides.some(s=>!!s.playback?.audio)" @mixing="v=>{mixing=v;if(v)stopClip()}" />
+        <SlideRecording v-if="presenting" :slide="slide" :motion="motion" :narrate="narrate" :preview="previewStage" :has-audio="slides.some(s=>!!s.playback?.audio||!!s.playback?.video)" @mixing="v=>{mixing=v;if(v)stopClip()}" />
         <q-btn v-if="presenting && slide.notes"  flat dense no-caps :label="showNotes ? 'Hide notes' : 'Show notes'" @click="showNotes = !showNotes" />
       </q-toolbar>
     </q-card>
@@ -201,6 +201,7 @@ const $q = useQuasar();
 const small = computed(() => $q.screen.width < 700);
 const source = ref<QInput>();
 const includeNotes = ref(false);
+const previewStage=ref<HTMLElement>();
 const presenting = ref(false);
 const narrate=ref(false);
 const options=computed(()=>slide.value.playback??initialPlayback());

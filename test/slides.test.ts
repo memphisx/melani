@@ -106,3 +106,16 @@ it('keeps animation and embedded audio with the slide when reordered',()=>{
   expect(slidesFromMarkdown(final)[0]!.playback).toMatchObject({motion:'None',overrides:{body:'Fade'},audio:'data:audio/ogg;base64,QQ=='});
   expect(readPlayback('<!-- playback: {"audio":"https://example.org","motion":"Fade","objects":"Fade","overrides":{}} -->')).toBeUndefined();
 });
+
+it('writes an embedded video and its internal relationship without speaker notes',async()=>{
+  for (const ext of ['mp4','webm']){
+    const slides=slidesFromMarkdown(input);
+    const {initialPlayback}=await import('@/services/playback');
+    slides[0]!.playback={...initialPlayback(),video:'data:video/'+ext+';base64,AQIDBA=='};
+    const files=unzipSync(await toPowerPoint(slides,'Video'));
+    const name=Object.keys(files).find(path=>path.endsWith('.'+ext))!;
+    expect(files[name]).toEqual(new Uint8Array([1,2,3,4]));
+    expect(strFromU8(files['ppt/slides/_rels/slide1.xml.rels']!)).toContain(name.split('/').pop());
+    expect(strFromU8(files['ppt/slides/slide1.xml']!)).toContain('videoFile');
+  }
+});

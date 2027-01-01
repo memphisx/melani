@@ -23,7 +23,7 @@ import { Notify } from 'quasar';
 import { download } from '@/services/browser';
 import type { Slide } from '@/services/slides';
 import SlidePage from './SlidePage.vue';
-const props = defineProps<{ slide: Slide; motion: string; narrate:boolean;hasAudio:boolean }>();
+const props = defineProps<{ slide: Slide; motion: string; narrate:boolean;hasAudio:boolean;preview:HTMLElement|undefined }>();
 const emit=defineEmits<{mixing:[state:boolean]}>();
 let mixer:AudioContext|undefined,bus:MediaStreamAudioDestinationNode|undefined,mic:MediaStream|undefined;
 let source:AudioBufferSourceNode|undefined;
@@ -62,6 +62,27 @@ let frame: HTMLCanvasElement | undefined,
   previous: HTMLCanvasElement | undefined,
   since = 0;
 let background='#fff';
+let clip:HTMLVideoElement|undefined;
+let clipBox:HTMLVideoElement|undefined;
+let audioTap:MediaStream|undefined;
+let audioNode:MediaStreamAudioSourceNode|undefined;
+function clearClip(){
+  clip?.removeEventListener('playing',connectSound);
+  audioNode?.disconnect();
+  audioTap?.getTracks().forEach(track=>track.stop());
+  audioNode=audioTap=clip=clipBox=undefined;
+}
+function connectSound(){
+  if(!clip||!bus||!mixer||audioNode)return;
+  const media=clip as HTMLVideoElement & {captureStream?:()=>MediaStream};
+  if(!media.captureStream)return;
+  try{
+    audioTap??=media.captureStream();
+    if(!audioTap.getAudioTracks().length)return;
+    audioNode=mixer.createMediaStreamSource(audioTap);
+    audioNode.connect(bus);
+  }catch{Notify.create({type:'warning',message:'Recording video without its soundtrack.'});}
+}
 function draw() {
   const ctx = canvas.getContext('2d');
   if (!ctx || !frame) return;
@@ -78,9 +99,17 @@ function draw() {
       ctx.drawImage(frame,l.x,l.y,l.w,l.h,l.x,l.y+(l.motion==='Rise'?(1-opacity)*22:0),l.w,l.h);
     }
   }else ctx.drawImage(frame, 0, props.motion === 'Rise' ? 28 * (1 - t) : 0);
+  if(clip && clipBox && stage.value && clip.readyState>=2 && clip.videoWidth && clip.videoHeight){
+    const box=clipBox.getBoundingClientRect(),origin=stage.value.getBoundingClientRect();
+    const scale=Math.min(box.width/clip.videoWidth,box.height/clip.videoHeight);
+    const w=clip.videoWidth*scale,h=clip.videoHeight*scale;
+    ctx.globalAlpha=t;
+    if(w && h)ctx.drawImage(clip,box.left-origin.left+(box.width-w)/2,box.top-origin.top+(box.height-h)/2,w,h);
+  }
   ctx.globalAlpha = 1;
 }
 async function capture() {
+  clearClip();
   const id = ++revision;
   try {
     await nextTick();
@@ -95,6 +124,12 @@ async function capture() {
       style: { width: '1280px', height: '720px' },
     });
     if (id !== revision || !active.value) return;
+    clipBox=node.querySelector('video')??undefined;
+    clip=props.preview?.querySelector('video')??undefined;
+    if(clip){
+      clip.addEventListener('playing',connectSound);
+      if(!clip.paused)connectSound();
+    }
     const bounds=node.getBoundingClientRect();
     background=getComputedStyle(node).backgroundColor;
     layers=Array.from(node.querySelectorAll('h1,.deck-body,.deck-art img'),(part,i)=>{
@@ -164,6 +199,7 @@ async function start() {
   }finally{asking.value=false;}
 }
 function stop() {
+  clearClip();
   active.value = false;
   ready.value = false;
   revision++;
