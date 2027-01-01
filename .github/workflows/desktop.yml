@@ -67,7 +67,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: playwright-errors
-          path: test-results/**/error-context.md
+          path: |
+            test-results/**/error-context.md
+            test-results/**/test-failed-*.png
           retention-days: 7
           if-no-files-found: ignore
       - name: Check LibreOffice rendering and slide privacy

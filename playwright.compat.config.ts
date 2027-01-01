@@ -5,7 +5,7 @@ export default defineConfig({
   ...base,
   timeout: 45000,
   workers: 2,
-  use: { baseURL: base.use!.baseURL!, viewport: { width: 1440, height: 950 } },
+  use: { screenshot: base.use!.screenshot!, baseURL: base.use!.baseURL!, viewport: { width: 1440, height: 950 } },
   projects: [
     { name: 'firefox', use: { browserName: 'firefox' } },
     { name: 'webkit', use: { browserName: 'webkit' } },

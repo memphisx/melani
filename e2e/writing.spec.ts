@@ -388,6 +388,12 @@ test('document properties survive rich edits and saved collections follow draft 
   async function props() {
     await action(page, 'Writing tools');
     await page.getByText('Document properties', { exact: true }).click();
+    // Firefox can fill the fields while the expanding panel still clips the
+    // action row. Wait for Quasar to release the height and clipping first.
+    const panel = page.locator('.q-expansion-item__content').filter({has:page.getByLabel('Property name')});
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveCSS('overflow-y', 'visible');
+    await expect(button(page, 'Add property')).toBeInViewport({ratio: 0.99});
   }
   async function collections() {
     await action(page, 'Workspace');
