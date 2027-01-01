@@ -47,7 +47,7 @@ public final class MainActivity extends Activity {
     private void launchQuick(){
         if(quick&&loaded){
             quick=false;
-            view.evaluateJavascript("window.dispatchEvent(new Event('melani-quick-note'))",null);
+            view.evaluateJavascript("window.melaniQuickPending=true; window.dispatchEvent(new Event('melani-quick-note'))",null);
         }
     }
     @Override protected void onNewIntent(Intent intent){
@@ -126,7 +126,7 @@ public final class MainActivity extends Activity {
         });
         view.setWebChromeClient(new WebChromeClient() {
             @Override public void onPermissionRequest(PermissionRequest req){
-                if(!ORIGIN.equals(req.getOrigin().toString()) || audioRequest!=null ||
+                if(!Uri.parse(ORIGIN).buildUpon().path("").build().equals(req.getOrigin().buildUpon().path("").build()) || audioRequest!=null ||
                     !java.util.Arrays.asList(req.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){
                     req.deny();return;
                 }

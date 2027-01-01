@@ -6,12 +6,20 @@
         <q-btn flat dense round icon="close" :aria-label="$t('Close workspace')" :disable="working" v-close-popup />
       </q-toolbar>
       <q-tabs v-model="tab" dense no-caps align="left" active-class="mm-active">
+        <q-tab v-if="viewCommand" name="Extension" :label="viewCommand.label" />
         <q-tab v-for="name in ['Search', 'Replace', 'Collections', 'Links', 'Graph', 'Tasks', 'Templates', 'Book', 'Compare', 'Home', 'Studio', 'Transfer']" :key="name" :disable="working" :name="name" :label="$t(name)" />
       </q-tabs>
       <q-separator />
       <q-linear-progress v-if="busy" indeterminate />
       <div v-if="error" class="q-pa-sm text-negative">{{ error }}</div>
-      <ProjectStudio v-if="tab==='Home'||tab==='Studio'||tab==='Transfer'" :key="scope()" :scope="scope()" :tab="tab" :pages="pages" :stars="starred" @open="open" @close="opened=false" />
+      <div v-if="viewCommand&&tab==='Extension'" class="col scroll q-pa-md">
+        <q-input v-model="viewFilter" dense clearable label="Filter by filename" />
+        <p class="text-caption">Showing up to 100 matching pages</p>
+        <q-list separator><q-item v-for="p in viewPages" :key="p.id" clickable @click="open(p)">
+          <q-item-section><q-item-label>{{location(p)}}</q-item-label><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{viewText(p)}}</pre></q-item-section>
+        </q-item></q-list>
+      </div>
+      <ProjectStudio v-else-if="tab==='Home'||tab==='Studio'||tab==='Transfer'" :key="scope()" :scope="scope()" :tab="tab" :pages="pages" :stars="starred" @open="open" @close="opened=false" />
       <ComparePanel v-else-if="tab === 'Compare' && !busy" :pages="pages" @close="opened = false" />
       <div v-else-if="tab === 'Compare'" />
       <PublicationPanel v-else-if="tab === 'Book' && !busy" :pages="pages" :root="browserMode ? '' : ws.root || ''"
@@ -217,6 +225,14 @@ function insertBlock(text:string){
   opened.value=false;
 }
 const ws = useWorkspaceStore();
+import {createDraft,type DraftCommand} from '@/services/extensions';
+const props=defineProps<{viewCommand?:DraftCommand|undefined}>();
+const viewFilter=ref('');
+const viewPages=computed(()=>pages.value.filter(p=>p.name.toLowerCase().includes((viewFilter.value||'').toLowerCase())).slice(0,100));
+function viewText(p:Page){
+  try {return createDraft(props.viewCommand!,p,'').slice(0,4000);}
+  catch(e){return String(e);}
+}
 const tab = ref('Search');
 const reminderKey=computed(()=>'melani.reminders.'+(browserMode?'browser':'desktop:'+(ws.root ?? 'loose')));
 const remind=ref(false);
@@ -386,7 +402,8 @@ async function load() {
   const run = ++generation;
   busy.value = true;
   error.value = query.value = '';
-  tab.value = jumpToTasks ? 'Tasks' : 'Search';
+  viewFilter.value='';
+  tab.value = props.viewCommand?'Extension':jumpToTasks ? 'Tasks' : 'Search';
   jumpToTasks=false;
   past.value = [];
   future.value = [];

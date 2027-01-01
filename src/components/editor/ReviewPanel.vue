@@ -62,7 +62,7 @@
         <p class="text-caption">Includes the current Markdown, accepted text, comments, reviewer names, dates and decisions. Check both versions for private content before sharing.</p>
         <q-btn flat no-caps icon="ios_share" :label="$t('Export review')" @click="download(doc.name + '.review.json',packageReview(review, doc.content))" />
         <q-file dense clearable multiple :model-value="null" label="Combine tracked review packages" accept=".json" @update:model-value="combine"/>
-        <q-file dense clearable v-model="file" :label="$t('Review package')" accept=".json" />
+        <q-file dense clearable v-model="file" :aria-label="$t('Review package')" :label="$t('Review package')" accept=".json" />
         <q-btn flat no-caps :label="$t('Open as new draft')" :disable="!file || busy" @click="receive" />
       </template>
     </div>

@@ -3,7 +3,7 @@ import { operations,type Operation } from './transforms';
 import { checklist } from './markdown';
 import { writingStats } from './writing';
 
-export interface DraftCommand { id:string; label:string; template:string; steps?:Operation[]; wasm?:string; output?:'draft'|'report'|'append' }
+export interface DraftCommand { id:string; label:string; template:string; steps?:Operation[]; wasm?:string; output?:'draft'|'report'|'append'|'replace'|'export'|'workspace'; input?:'file'; extension?:'txt'|'json'|'csv'|'md' }
 export interface CommandPack { format:'melani-commands-1'; id:string; name:string; commands:DraftCommand[] }
 export interface InstalledPack { pack:CommandPack; enabled:boolean; grants?:string[] }
 export const packKey = 'melani.commands.v1';
@@ -26,8 +26,11 @@ export function parsePack(source:string): CommandPack {
     !Array.isArray(pack.commands) || !pack.commands.length || pack.commands.length > 20) throw new Error('Invalid command pack.');
   const seen = new Set<string>();
   for (const cmd of pack.commands) {
-    fields(cmd,['id','label','template','steps','wasm','output']);
-    if(cmd.output!==undefined && !['draft','report','append'].includes(cmd.output))throw Error('Unknown command output.');
+    fields(cmd,['id','label','template','steps','wasm','output','input','extension']);
+    if(cmd.output!==undefined && !['draft','report','append','replace','export','workspace'].includes(cmd.output))throw Error('Unknown command output.');
+    if(cmd.input!==undefined && (cmd.input!=='file'||(cmd.output && cmd.output!=='draft')||String(cmd.template).includes('{{selection}}')))throw Error('File imports must create drafts.');
+    if(cmd.extension!==undefined && (cmd.output!=='export'||!['txt','json','csv','md'].includes(cmd.extension)))throw Error('Invalid text export.');
+    if(cmd.output==='workspace'&&(cmd.wasm||cmd.steps||String(cmd.template).includes('{{selection}}')))throw Error('Workspace views use page templates only.');
     if(cmd.wasm!==undefined && (typeof cmd.wasm!=='string'||!/^AGFzbQE[A-Za-z0-9+/]*={0,2}$/.test(cmd.wasm)))throw Error('Invalid WebAssembly plugin.');
     if (cmd.steps!==undefined && (!Array.isArray(cmd.steps) || cmd.steps.length>8 ||
         cmd.steps.some(op=>!operations.includes(op)))) throw Error('Invalid transformations.');
@@ -80,8 +83,8 @@ export function canRun(pack:InstalledPack,command:DraftCommand){
 }
 export function grantsFor(command:DraftCommand){
   const input=permissions(command);
-  if(!command.wasm && (!command.output||command.output==='draft')&&!input.includes('properties'))return [];
-  return [...(command.wasm?['execute']:[]),...(command.output==='append'?['append']:[]),...input];
+  if(!command.input && !command.wasm && (!command.output||command.output==='draft')&&!input.includes('properties'))return [];
+  return [...(command.wasm?['execute']:[]),...(command.input?['file']:[]),...(command.output && !['draft','report'].includes(command.output)?[command.output]:[]),...input];
 }
 export function runTransforms(input:string,steps:Operation[],wasm?:string) {
   return new Promise<string>((resolve,reject)=>{

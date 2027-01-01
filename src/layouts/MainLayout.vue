@@ -52,8 +52,9 @@
           <q-btn dense flat round v-close-popup icon="close" :aria-label="$t('Close')" />
         </q-toolbar>
         <pre class="scroll q-pa-md" style="white-space:pre-wrap;overflow-wrap:anywhere">{{output.content}}</pre>
-        <q-card-actions v-if="output.command.output==='append'" align="right">
-          <q-btn flat no-caps :label="$t('Append to document')" @click="appendOutput" />
+        <q-card-actions v-if="output.command.output!=='report'" align="right">
+          <q-btn v-if="output.command.output==='export'" flat no-caps label="Download file" @click="download(output.command.id+'.'+(output.command.extension??'txt'),output.content)" />
+          <q-btn v-else flat no-caps :label="output.command.output==='replace'?'Replace document':$t('Append to document')" @click="appendOutput" />
         </q-card-actions>
       </q-card>
     </EditorPopup>
@@ -65,7 +66,7 @@
     <Commands ref="commands" v-model="palette" v-model:custom="custom" :actions="commandsList" :defaults="defaults" :mac="isMac" />
     <BookExport v-model="bookOpen" :name="docs.active?.name ?? ''" @export="options => exportDoc('epub', false, options)" />
     <Presentation v-model="slidesOpen" @export="exportDoc" />
-    <Knowledge @publish="publish" v-model="knowledgeOpen" @note="id => { noteId = id; notesOpen = true; }" />
+    <Knowledge :view-command="workspaceViewer" @publish="publish" v-model="knowledgeOpen" @note="id => { noteId = id; notesOpen = true; }" />
     <NotesWorkspace v-model="notesOpen" :initial-id="noteId" :initial-offset="ui.linkedNote?.offset ?? 0" />
     <LibraryDialog v-model="ui.libraryOpen" />
     <HistoryDialog v-model="ui.historyOpen" />
@@ -281,17 +282,19 @@ function clearBindings(pack:CommandPack) {
 }
 import {canRun,runTransforms} from '@/services/extensions';
 import EditorPopup from '@/components/editor/EditorPopup.vue';
+const workspaceViewer=ref<DraftCommand>();
+watch(knowledgeOpen,v=>{if(!v)workspaceViewer.value=undefined;});
 const outputOpen=ref(false);
 const output=ref<{command:DraftCommand;content:string;id:string|null;before:string}>();
 async function appendOutput(){
   const item=output.value;
   const check=()=>{
-    if(!item||item.command.output!=='append'||!item.id||item.id!==docs.activeId||docs.active?.content!==item.before||
+    if(!item||(item.command.output!=='append'&&item.command.output!=='replace')||!item.id||item.id!==docs.activeId||docs.active?.content!==item.before||
        !packs.value.some(pack=>canRun(pack,item.command)))throw Error('Document or permission changed. Run the command again.');
   };
   try{
     check();
-    await docs.replaceContent(item!.id!,item!.before+'\n\n'+item!.content,'user','Extension addition',check);
+    await docs.replaceContent(item!.id!,item!.command.output==='replace'?item!.content:item!.before+'\n\n'+item!.content,'user','Extension edit',check);
     outputOpen.value=false;
   }catch(e){$q.notify({message:String(e),type:'warning'});}
 }
@@ -300,11 +303,22 @@ async function runExtension(command:DraftCommand) {
     const allowed=()=>packs.value.some(item=>canRun(item,command));
     if(!allowed())throw Error('Approve the required permissions in Manage extensions.');
     const id=docs.activeId,before=docs.active?.content??'';
-    if(command.output==='append'&&!id)throw Error('Open a document first.');
-    let content = createDraft(command,docs.active ?? undefined,ui.activeEditor?.getSelection()?.text ?? '');
+    if(command.output==='workspace'){workspaceViewer.value=command;knowledgeOpen.value=true;return;}
+    if((command.output==='append'||command.output==='replace')&&!id)throw Error('Open a document first.');
+    let source:{name:string;content:string}|undefined=docs.active??undefined;
+    if(command.input){
+      const picker=document.createElement('input');picker.type='file';picker.accept='.txt,.md,.json,.csv';
+      const file=await new Promise<File|undefined>(resolve=>{
+        picker.onchange=()=>resolve(picker.files?.[0]);picker.oncancel=()=>resolve(undefined);picker.click();
+      });
+      if(!file||!allowed())return;
+      if(file.size>2000000)throw Error('Choose a text file under 2 MB.');
+      source={name:file.name,content:await file.text()};
+    }
+    let content = createDraft(command,source,command.input?'':ui.activeEditor?.getSelection()?.text ?? '');
     if(command.steps?.length || command.wasm) content=await runTransforms(content,command.steps??[],command.wasm);
     if(!allowed())return;
-    if(command.output==='report'||command.output==='append'){
+    if(command.output && command.output!=='draft'){
       output.value={command,id,before,content};outputOpen.value=true;return;
     }
     docs.newUntitled();
@@ -531,13 +545,18 @@ onMounted(async () => {
   } catch { /* A failed background check must not interrupt offline writing. */ }
 });
 const pendingQuick=ref(false);
+const widgetWindow=window as Window & {melaniQuickPending?:boolean};
 function quickNote(){
+ widgetWindow.melaniQuickPending=false;
  if(ui.wizardOpen){pendingQuick.value=true;return}
  if(notesOpen.value)return;
  pendingQuick.value=false;noteId.value='';notesOpen.value=true;
 }
 watch(()=>ui.wizardOpen,open=>{if(!open&&pendingQuick.value)quickNote()});
-onMounted(()=>window.addEventListener('melani-quick-note',quickNote));
+onMounted(()=>{
+  window.addEventListener('melani-quick-note',quickNote);
+  if(widgetWindow.melaniQuickPending)quickNote();
+});
 onBeforeUnmount(()=>window.removeEventListener('melani-quick-note',quickNote));
 onMounted(() => window.addEventListener('keydown', onKey, true));
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true));

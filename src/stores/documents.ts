@@ -1,3 +1,4 @@
+import {automate} from '@/services/automations';
 import type { Edit } from '@/services/replacements';
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
@@ -61,6 +62,7 @@ export const useDocumentsStore = defineStore('documents', () => {
       externalRev: 0,
     };
     docs.value.push(doc);
+    automate('Opened',doc);
     if (activate) activeId.value = path;
     void snapshot(path, content, 'open', project()).catch(() => {
       Notify.create({ type: 'warning', message: 'Could not record this version in history.' });
@@ -107,11 +109,15 @@ export const useDocumentsStore = defineStore('documents', () => {
       externalRev: 0,
     });
     activeId.value = id;
+    automate('Created',get(id)!);
   }
 
   function update(id: string, content: string) {
     const d = get(id);
-    if (d) d.content = content;
+    if (d && d.content!==content) {
+      d.content = content;
+      automate('Edited',d);
+    }
   }
 
   const assistantUndo = ref(new Map<string,{before:string;after:string}>());
@@ -182,6 +188,7 @@ export const useDocumentsStore = defineStore('documents', () => {
         if (activeId.value === id) activeId.value = path;
       }
       d.savedContent = content;
+      automate('Saved',{id:d.id,name:d.name,content});
       d.deletedOnDisk = false;
       try {
         await snapshot(path, content, 'user', project());
@@ -275,6 +282,7 @@ export const useDocumentsStore = defineStore('documents', () => {
       d.id = next;
       d.path = next;
       d.name = basename(next);
+      automate('Moved',d);
     }
   }
 

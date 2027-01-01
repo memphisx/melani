@@ -44,3 +44,23 @@ test('commands requesting metadata and append need both grants',async()=>{
  expect(canRun({pack,enabled:true,grants:['properties','append']},cmd)).toBe(true);
  expect(createDraft(cmd,{name:'story',content:'---\nname: Jane\n---\nsecret'},'')).toBe('{"name":"Jane"}');
 });
+
+test('custom workspace views, imports, downloads and edits have distinct grants',async()=>{
+ const {canRun}=await import('@/services/extensions');
+ const parse=(extra:object)=>parsePack(JSON.stringify({...example,commands:[{id:'sample',label:'Sample',template:'{{document}}',...extra}]}));
+ for(const grant of ['workspace','replace','export','file']){
+  const pack=parse(grant==='file'?{input:'file'}:{output:grant});
+  expect(canRun({pack,enabled:true,grants:['document']},pack.commands[0]!)).toBe(false);
+  expect(canRun({pack,enabled:true,grants:['document',grant]},pack.commands[0]!)).toBe(true);
+ }
+ for(const extra of [{input:'file',output:'replace'},{output:'workspace',steps:['trim']},{output:'export',extension:'exe'},{event:'Saved'}])expect(()=>parse(extra)).toThrow();
+});
+test('local rules filter events, filenames and text and only copy on save',async()=>{
+ const {matchesRule,actions}=await import('@/services/automations');
+ const rule={event:'Edited' as const,action:actions[0],filename:'chapter',contains:'todo',enabled:true,message:''};
+ const doc={name:'Chapter.md',id:'1',content:'TODO'};
+ expect(matchesRule(rule,'Edited',doc)).toBe(true);
+ expect(matchesRule(rule,'Saved',doc)).toBe(false);
+ expect(matchesRule({...rule,action:actions[2]},'Edited',doc)).toBe(false);
+ expect(matchesRule(rule,'Edited',{...doc,content:''})).toBe(false);
+});

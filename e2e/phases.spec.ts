@@ -97,7 +97,7 @@ test('opening a review retains the original tab and imported discussion', async 
   const pkg = {format:'melani-review-1',content:'Edited',baseline:'Initial',threads:[
     {start:0,exact:'Edited',prefix:'',suffix:'',resolved:false,messages:['Check wording','Agreed']}
   ]};
-  await page.locator('input[type=file][accept=".json"]').setInputFiles({name:'draft.review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pkg))});
+  await page.getByLabel('Review package',{exact:true}).setInputFiles({name:'draft.review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pkg))});
   await button(page,'Open as new draft').click();
   await expect(page.locator('.ProseMirror:visible')).toContainText('Edited');
   await page.getByRole('tab',{name:'Comments'}).click();
@@ -151,7 +151,7 @@ test('large reviews expose later changes and return to the previous group', asyn
   await page.getByRole('tab',{name:'Exchange'}).click();
   const baseline = Array.from({length:101},(_,i) => 'A stable and distinctive sentence '+i+' stays the same. Red.').join('\n\n');
   const pkg = {format:'melani-review-1',content:baseline.replaceAll('Red','Blue'),baseline,threads:[]};
-  await page.locator('input[type=file][accept=".json"]').setInputFiles({name:'chapter.review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pkg))});
+  await page.getByLabel('Review package',{exact:true}).setInputFiles({name:'chapter.review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pkg))});
   await button(page,'Open as new draft').click();
   await button(page,'Next changes').click();
   await expect(page.getByRole('group',{name:'Change 101 of 101'})).toBeVisible();
@@ -361,4 +361,24 @@ test('handwriting saves an independent note without changing the draft',async({p
  await expect(page.getByText('Quick note saved')).toBeVisible();
  await button(page,'Close capture').click();
  await expect(page.locator('.ProseMirror')).toHaveText('Original');
+});
+
+test('extension replacements require preview approval and rules can be removed', async ({page})=>{
+  await start(page,'First draft');
+  await command(page,'Manage extensions');
+  await page.getByText('Local automations',{exact:true}).click();
+  await button(page,'Add rule').click();
+  await button(page,'Delete rule').click();
+  await expect(button(page,'Delete rule')).toHaveCount(0);
+  const pack={format:'melani-commands-1',id:'revision',name:'Revision',commands:[
+    {id:'revise',label:'Revise draft',template:'Final draft',output:'replace'}]};
+  await page.locator('input[type=file][accept=".json"]').setInputFiles({name:'revision.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
+  await page.getByText('Propose replacement',{exact:true}).click();
+  await button(page,'Install commands').click();
+  await button(page,'Close extensions').click();
+  await expect(button(page,'Close extensions')).toBeHidden();
+  await command(page,'Revise draft');
+  await expect(page.locator('.ProseMirror:visible')).toContainText('First draft');
+  await button(page,'Replace document').click();
+  await expect(page.locator('.ProseMirror:visible')).toContainText('Final draft');
 });

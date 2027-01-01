@@ -66,3 +66,24 @@ Use `{{properties}}` to receive a JSON object containing front matter fields wit
 ```json
 {"id":"metadata","label":"Inspect metadata","output":"report","template":"{{properties}}"}
 ```
+
+## File commands, replacements and workspace views
+
+Add these entries to a pack's `commands` array. Each capability needs its own grant. Revoke access or disable a pack from **Manage extensions**.
+
+```json
+[
+  {"id":"import-text","label":"Import transcript","input":"file","template":"# {{name}}\n\n{{document}}"},
+  {"id":"export-tasks","label":"Download checklist","output":"export","extension":"md","template":"{{tasks}}"},
+  {"id":"revise","label":"Remove duplicate lines","output":"replace","steps":["unique-lines"],"template":"{{document}}"},
+  {"id":"inventory","label":"Project inventory","output":"workspace","template":"{{name}} · {{words}} words\n{{outline}}"}
+]
+```
+
+A file input uses the chosen text file (up to 2 MB) as the source and always opens a new draft. Export previews text before download. The extension is txt by default, with md, json and csv also supported. Templates must supply any format-specific escaping. Replace previews the full proposed document and checks the target again before applying. A workspace view renders the template as plain text for up to 100 matching pages, displaying up to 4,000 characters each. Filter by filename or click a result to open it. Views cannot use transformations, WebAssembly or editor selections.
+
+## Local automations
+
+Open **F1 → Manage extensions → Local automations**. Choose a document event, optional filename and content filters, then a local action and **Add rule**. For example, choose **Edited**, enter `chapter` in the filename filter and select **Word count**. Counts appear after a second without edits. Both filters are case-insensitive substrings.
+
+Rules apply across the current profile. **Moved** refers to a path change for an open document. **Saved** can copy the entire saved text into a fresh, unencrypted quick note on each matching save. Use a narrow filter and disable the rule when finished. Deleting a rule leaves existing notes intact. Rules never invoke an extension or an assistant.

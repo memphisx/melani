@@ -7,7 +7,8 @@
       </q-toolbar>
       <q-separator />
       <div class="scroll q-pa-md">
-        <div class="text-caption mm-text-2">Commands can create drafts, display reports or propose text to append. Inspect the templates below before installing. Only install packs from sources you trust.</div>
+        <AutomationRules />
+        <div class="text-caption mm-text-2">Commands can import, export, propose edits and display reports or workspace views. Inspect the templates below before installing. Only install packs from sources you trust.</div>
         <q-file v-model="file" accept=".json" clearable dense :label="$t('Import command pack')" />
         <div v-if="error" class="text-negative text-caption" role="alert">{{ error }}</div>
         <div v-if="pending" class="q-my-md">
@@ -53,7 +54,8 @@ import { grantsFor,parsePack, packKey, type InstalledPack, type CommandPack } fr
 import plugin from '@/assets/plugin.json';
 const grants=ref<string[]>([]);
 const required=(p:CommandPack)=>[...new Set(p.commands.flatMap(grantsFor))];
-const permissionLabel=(name:string)=>name==='execute'?'Run WebAssembly':name==='append'?'Propose additions':'Read '+name;
+import AutomationRules from './AutomationRules.vue';
+const permissionLabel=(name:string)=>name==='replace'?'Propose replacement':name==='file'?'Read a chosen file':name==='export'?'Prepare download':name==='workspace'?'Read workspace pages':name==='execute'?'Run WebAssembly':name==='append'?'Propose additions':'Read '+name;
 function grant(item:InstalledPack,name:string,value:boolean){
   const set=new Set(item.grants);
   if(value)set.add(name);else set.delete(name);

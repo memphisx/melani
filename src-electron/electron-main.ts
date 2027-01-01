@@ -5,7 +5,7 @@ import { renameFiles } from './services/rename';
 import { safeStorage, shell, app, BrowserWindow, dialog, ipcMain, net, protocol } from 'electron';
 import path from 'node:path';
 import os from 'node:os';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import fsp from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { registerQuasarRuntime, resolveElectronAssetsPath } from '#q-app/electron/main';
@@ -22,6 +22,7 @@ if (!app.commandLine.hasSwitch('user-data-dir')) {
   const folder=path.dirname(process.env.APPIMAGE||app.getPath('exe'));
   const portable=path.join(folder,'MelaniData');
   if(existsSync(path.join(folder,'melani.portable'))){
+    mkdirSync(portable,{recursive:true});
     app.setPath('userData',portable);
     app.setPath('sessionData',portable);
   }
