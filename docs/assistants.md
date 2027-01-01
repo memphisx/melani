@@ -1,4 +1,4 @@
-# Desktop assistant guide
+# Assistant guide
 
 AI starts disabled. Open **Settings → Assistants**, enable the provider types you want and add named profiles. Create separate profiles for servers or accounts with different sharing rules.
 
@@ -11,7 +11,7 @@ AI starts disabled. Open **Settings → Assistants**, enable the provider types 
 | OpenAI API | Enter your OpenAI API key and choose a model that supports Chat Completions and tools. |
 | Hermes CLI | Configure the CLI and its MCP server integration before using it. CLI permissions are managed outside Melani. |
 
-Use **Test connection** before sharing a document. HTTP model discovery does not send your document. An unlisted model can still work. Keys must be entered again after restarting.
+Use **Test connection** before sharing a document. HTTP model discovery does not send your document. An unlisted model can still work. Session keys must be entered again after restarting. See [Remember key](#more-ways-to-connect) for supported devices.
 
 ## Sign-in and costs
 
@@ -19,7 +19,7 @@ Use **Test connection** before sharing a document. HTTP model discovery does not
 
 [Claude Code subscription limits](https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan) apply. Paid extra usage can incur charges. A computer with `ANTHROPIC_API_KEY` configured can use API billing even after subscription sign-in. Melani asks for confirmation when it detects this setting before starting a conversation. Cancel if you only want to use your plan. Other account settings inside Claude Code can also affect billing.
 
-**Prefer no installation?** Select **Claude API** or **OpenAI API**, choose **Add → Get an API key**, then enter the key in Melani. **Test connection** requests the model list. Select a chat model with tool support and save. After restarting, edit the profile to enter the key again.
+**Prefer no installation?** Select **Claude API** or **OpenAI API**, enter a key from your provider account and check the billing settings for that account. On desktop, **Add → Get an API key** opens the provider console. **Test connection** requests the model list. Select a chat model with tool support and save. After restarting, edit the profile to enter the key again.
 
 - Anthropic charges for [Claude API usage](https://platform.claude.com/docs/en/about-claude/pricing) separately. Any applicable API credits can offset those costs. Check the API account before relying on a plan allowance.
 - [OpenAI handles API billing separately from ChatGPT](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform). ChatGPT sign-in does not authorise API calls in Melani.
@@ -66,6 +66,6 @@ Browser and Android users can enable assistants from Settings after setup. Only 
 
 Gemini, Groq, Mistral, OpenRouter and DeepSeek use provider-specific OpenAI-compatible endpoints. Choose a tool-capable chat model. Model and streaming support varies. Opening an Ollama or LM Studio profile checks the default loopback server. For named API providers, **Remember key** uses Electron safeStorage on supported desktops or Android Keystore on Android. Browser keys remain session-only. Edit and save the profile with remembering disabled to discard its stored key.
 
-For offline writing choose **On this device** and download a model. This requires significant bandwidth, RAM and browser cache space. Storage eviction may require another download. The suggested size uses reported browser memory where available. For HTTP providers set input and output rates in USD per million tokens and an optional monthly warning. Counts use response metadata where available and estimates otherwise. These local calendar-month totals exclude other applications, incomplete requests, CLI billing and provider-specific fees.
+For offline writing choose **On this device** and download a model. This requires significant bandwidth, RAM and browser cache space. Storage eviction may require another download. The suggested size uses reported browser memory where available. For HTTP providers set input and output rates in USD per million tokens and an optional monthly warning. Counts use response metadata where available and estimates otherwise. These UTC calendar-month totals exclude other applications, incomplete requests, CLI billing and provider-specific fees.
 
 Under **Context and edits → Writing review**, select connected assistants, review the exact text and optional comparison draft or image, and enter one instruction per line. The next step receives the preceding answer. Each assistant starts independently. Only attach images to models that support vision. Save steps as a workflow. Remembered text is local to this project and included in subsequent writing reviews. Clear it to stop sharing it. Review output opens as a separate draft.

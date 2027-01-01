@@ -31,7 +31,7 @@ The explorer now skips symlinks and special entries. New assistant opens use the
 
 ## Browser and KlainMainLang plan
 
-**Static browser edition implemented.** The SPA uses a browser adapter, import and download controls, and an IndexedDB library. Data is local to the origin and browser profile. Browser file handles, native integrations, assistants and cloud synchronization are outside the browser edition. Exercise storage quotas and browser eviction before public hosting.
+**Static browser edition implemented.** The SPA uses a browser adapter, import and download controls, and an IndexedDB library. Data is local to the origin and browser profile. Optional browser assistants support on-device inference and compatible APIs. Check origin permissions and verify that browser keys expire with the session. Native CLI providers remain desktop-only. Exercise storage quotas and browser eviction before public hosting.
 
 **Hosted services are deferred.** Keep storage and collaboration infrastructure separate from the local application.
 

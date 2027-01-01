@@ -65,3 +65,7 @@ Use `node scripts/safari.mjs` on a Mac already configured for Safari WebDriver t
 ## Conversion details
 
 Word import follows inherited heading styles and reads footnotes and spanning table cells. Markdown tables flatten the grid. Keep the original for exact layout. PowerPoint import can extract chart data into a table when the original chart is too complex to represent directly. Embedded slide audio and object playback instructions belong to the Melani deck and WebM workflow. Check native playback separately after exporting a presentation.
+
+## Direct device transfer
+
+The default browser test exchanges a multi-chunk file over a browser test channel and compares every byte. To exercise real WebRTC on a host that permits direct connections, run `MELANI_LIVE_RTC=1 npx playwright test e2e/local-tools.spec.ts -g 'local transfer'` after building the web app. For separate devices, use **Capture and share → Local transfer** on both devices, exchange codes privately and compare the downloaded file with the original. Client isolation, local network permissions and multicast DNS restrictions can prevent a connection. Melani has no relay fallback.

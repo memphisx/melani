@@ -168,7 +168,9 @@ The PDF and scan reader provides page notes, bookmarks, excerpt comments, annota
 multi-page offline OCR in Greek and English. Local [command packs](docs/extensions.md) extend the palette
 with templates and permissioned WebAssembly transformations in dedicated workers. Private Markdown workspaces support rich editing, encrypted downloads, optional encrypted history and idle locking.
 
-## Desktop writing assistants
+## Writing assistants
+
+[Assistant profiles](docs/assistants.md) support on-device writing, direct API providers and desktop CLI tools including Codex. Writing review supports saved workflows and comparison across assistants. Local usage estimates can warn about a monthly budget.
 
 Ollama, Claude API, OpenAI API, OpenAI-compatible servers, Claude Code and Hermes CLI use the existing
 project permissions. The assistant menu and note preview identify the model.
@@ -191,6 +193,10 @@ The [guide](docs/guide.md#worksheets-and-letters) covers worksheets, mail merge,
 Verify packaged applications across supported platforms, including accessibility,
 offline use, upgrades, recovery and large projects. The [format matrix](docs/compatibility.md)
 records verified conversions and remaining native application checks.
+
+## Research, portability and extensions
+
+[Studio and project transfer](docs/guide.md#studio-and-project-transfer) cover sources, attachments, timelines, scene organisation, translation and portable archives. Home combines search and progress. Capture tools cover local speech, handwriting and direct transfers. Android adds a quick note widget and camera input. Desktop can use a portable profile. [Extension commands](docs/extensions.md) support imports, exports, proposed edits and workspace views. Users can create local rules separately.
 
 ## Deferred decisions
 

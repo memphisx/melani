@@ -86,3 +86,27 @@ Include `{{figure:map}}` or `{{table:sales}}` in a caption and use `{{ref:map}}`
 - In Collections, use dotted property paths for nested fields. Try a calculation such as `{price} * {quantity}` and group the results by a shared property. Canvas supports freehand strokes, shapes and connections. Use Tasks for the timeline and recurring notes.
 - **Workspace → Compare → Local Git** uses the tracked document on the left. Save changes before committing. The commit includes that file alone. Resolve staged changes to that file separately. Switch branches only with a clean working tree. Review the desktop confirmation before proceeding.
 - In **PDF and scan reader**, use **Annotated PDF** to share page comments in a separate PDF. Check their placement in a reader that displays PDF annotations. Keep your original PDF and library backup.
+
+## Studio and project transfer
+
+Open **Workspace → Home** to see writing progress, upcoming tasks and favourites. Search for a phrase in drafts, research and extracted attachment text. For a book, start in **Studio** with one source, quotation, character or location per entry. Use relationships to name connections, arrange scenes by dragging and compile the scene order into a draft. Keep the original alongside a translation for comparison. Import bibliography records from BibTeX, RIS or Zotero JSON. Local Zotero import needs a reachable local API and reads up to 100 top-level entries.
+
+Use a variable for a recurring value and a block for reusable prose. Insert `{{var:city}}` or `{{block:credits}}` using the entry's name. Check the exported text. Code samples stay literal. Publication settings can include embedded text and flag missing or cyclic references. Print typography options such as hyphenation and widow control depend on the renderer and installed fonts.
+
+Under **Transfer**, choose documents and download the project ZIP. The archive also includes the workspace's Studio entries, attachments, saved searches, book settings and collection layouts, even for a partial selection. **Check for private content before sharing.** This unencrypted snapshot omits version history, credentials and arbitrary files on disk. Back up the originals separately. Import into a new project or library and check links and attachments.
+
+Transfer also accepts Obsidian and Notion exports as ZIP files, Evernote ENEX and zipped Scrivener projects. Inspect the preview first. Conversion focuses on text and titles. Keep original files for layout, embedded assets, rich formatting and application-specific data.
+
+## Planning and reviewing
+
+In Tasks, assign task IDs before choosing parents and dependencies. Set scheduled and due dates, mark milestones and adjust dates on the timeline. The critical path uses scheduled durations along the dependency chain. Hidden completed tasks still count when checking dependencies. Collection calculations can combine numeric properties and linked records, for example `SUM(project -> hours)*{rate}`.
+
+For multiple reviewers, send copies from one starting revision. In **Review → Exchange** select the returned files with **Combine tracked review packages**. A common baseline is required. Inspect the resulting draft and resolve conflicting passages before publishing. Open individual packages separately to review discussions.
+
+For workbooks, import XLSX or ODS, choose a sheet, filter and sort rows, then preview a line or bar chart. Export a new workbook and verify formulas before relying on the result. Advanced workbook formatting, macros and unsupported formulas may be lost. In the reader, drag on a PDF page to mark text areas or draw in ink. Download an annotated copy. Live presentations support local MP4 and WebM video. Use the original video alongside exported decks and recordings, which do not preserve live playback.
+
+## Capture and share
+
+Press **F1 → Capture and share**. Download the dictation model once before recording or opening a short audio file (up to five minutes). Review the transcript and save a note or new draft. For reading, load a draft and select an installed local voice. Microphone access needs permission and a supported secure context. Handwriting can be saved as a PNG or embedded in Markdown. Android also supports a home screen quick note widget and camera capture in the reader.
+
+For **Local transfer**, place both devices on a trusted network. The sender creates an offer. Pass the code privately to the recipient, who selects **Answer offer** and returns the answer code. The sender chooses **Accept answer**, selects a file up to 16 MiB and sends it. The recipient checks the name and downloads it. Keep both windows open. Codes include connection information. No relay is used, so networks that isolate devices can prevent a connection.

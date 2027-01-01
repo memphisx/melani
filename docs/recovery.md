@@ -6,7 +6,7 @@ Save open tabs. On desktop copy the project folder, including hidden files, asse
 
 In the browser or Android library use **Back up library**. The default archive contains saved documents, related note groups and quick notes. Choose **Include version history and annotations** for a version 4 backup containing saved file history, assistant annotations, review baselines and discussions, decisions, checkpoints, branches, reader notes, bookmarks, highlights and personal words. Detailed backups can expose deleted text. Store the unencrypted JSON privately. Keep PDFs and scans separately.
 
-The archive excludes unsaved tabs, recovery drafts, credentials, preferences, shortcut bindings and command packs. Keep the original extension JSON.
+The archive excludes unsaved tabs, recovery drafts, credentials, preferences, shortcut bindings and command packs. Keep the original extension JSON. Use **Workspace → Transfer** separately to save Studio entries, attachments and collection layouts. Automation rules and assistant settings stay in the local profile.
 
 ## Restore without overwriting
 
@@ -53,3 +53,9 @@ Choose **Enable encrypted history** for local autosave and locking after five mi
 The file limit is 64 MiB and 1,000 pages. Copying an existing document leaves the original, its history and backups in their original form. The main library, normal project folders and ordinary Office exports are outside the encrypted file.
 
 The version 1 container uses Web Crypto with PBKDF2-SHA-256 (600,000 iterations, random 16-byte salt) and AES-256-GCM (random 12-byte IV). The password is never included in the exported file. The format has not had independent security review.
+
+## Portable desktop profile
+
+Close Melani. On a writable unpacked desktop installation, create an empty file named `melani.portable` beside the executable or AppImage. The next launch uses a separate `MelaniData` directory there. An explicit user data directory takes precedence. Removing the marker while Melani is closed returns to the normal profile. Avoid modifying signed app bundles.
+
+Keep a separate copy of your projects. File paths can change between computers and saved API credentials may be tied to the original operating system account. Treat the portable directory as private. Use [project transfer](guide.md#studio-and-project-transfer) for sharing work with another person.

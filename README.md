@@ -53,7 +53,7 @@ Run `npm run dev:web` for development. Run `npm run build:web` to build the stat
 
 - **Import file** or drop Markdown or text to create an independent browser copy. Files with identical names have independent IDs.
 - **Save in browser** stores edits in IndexedDB. **Browser library** reopens saved copies and lists recoverable drafts. Clearing site data or losing the browser profile can remove everything. Use **Download Markdown** for a portable backup. Export Word, HTML, ODT and EPUB, or use the print dialog for PDF. Presentations also export to PowerPoint.
-- Folder browsing, local image paths, CLI tools, assistants, MCP and native PDF export are desktop-only. The browser edition has no accounts, sync or hosted backend.
+- Folder browsing, local image paths, CLI tools, MCP and native PDF export are desktop-only. Browser and Android support optional on-device writing and compatible HTTPS assistants. The browser edition has no accounts, sync or hosted backend.
 
 ### Install and work offline
 
@@ -431,7 +431,7 @@ body row and last column are protected. Use the editor's Undo to revert
 an edit. Alignment carries through to HTML, PDF, DOCX and ODT exports.
 
 Markdown pipe tables do not encode fixed column widths or merged cells.
-Use **F1 → Worksheet** for formulas, CSV mail merge, column widths and horizontal merges. Save worksheet JSON to resume editing. [Worksheet and publishing examples](docs/guide.md#worksheets-and-letters) cover the export options.
+Use **F1 → Worksheet** for XLSX and ODS workbooks, charts, formulas, CSV mail merge, column widths and horizontal merges. Save worksheet JSON to resume editing. [Worksheet and publishing examples](docs/guide.md#worksheets-and-letters) cover the export options.
 
 ## Writing tools
 
@@ -511,6 +511,12 @@ Quick notes live in this app profile, separately from project files. Clearing
 app data removes them. The desktop app keeps quick notes outside project folders.
 Use the browser or Android library backup to transfer quick notes on those platforms.
 
+## Research, planning and capture
+
+Open **Workspace → Home** to search drafts and indexed research together. Use **Studio** for sources, characters, timelines and scenes. **Transfer** moves selected work between installations or imports other writing projects. See the [workflow guide](docs/guide.md#studio-and-project-transfer) for supported formats and limits.
+
+Press **F1 → Capture and share** for dictation, read-aloud, handwriting or a direct device transfer. **F1 → Manage extensions** includes [local automation rules](docs/extensions.md#local-automations). A desktop installation can use a [portable profile](docs/recovery.md#portable-desktop-profile).
+
 ## Related notes
 
 Open a saved `.md` file and choose **Related notes** from the toolbar or **More** menu.
@@ -546,7 +552,9 @@ leave both names on disk. Check the folder before retrying.
 Browser and Android notes belong to the saved library copy. Separate imports
 with matching filenames stay independent. Library backups include parent choices within each group.
 
-### Choosing a desktop assistant model
+### Choosing an assistant
+
+Start with the [connection, costs and privacy guide](docs/assistants.md). Choose **On this device** for local inference after a model download. Use **Writing review** to compare responses, save multi-step instructions or check a draft against a reference.
 
 For an eligible **Claude subscription**, select **Claude Code**, install the official tool once and choose **Sign in through Claude Code**. For a connection without a CLI, choose **Claude API** or **OpenAI API**. These use separately billed API accounts. Check [sign-in and costs](docs/assistants.md#sign-in-and-costs) before sending a request.
 
@@ -724,10 +732,12 @@ To port to another host (e.g. KlainMainLang with a WebKit SPA), implement `HostB
 - **Notes for the assistant**: select text, then *Note for assistant* (⇧⌘M). Notes are stored outside the .md file and anchored by quoted text plus surrounding context, so they survive edits. They are highlighted in both editors. *Preview note request* prepares an editable message.
 - **First run**: a setup wizard covers the theme (System, Light, or Dark in true AMOLED black), the default view, and whether to enable AI. If AI is on, it asks which assistant types to support and has you add named assistants. Run it again from Settings → General.
 - **AI is off by default.** While it is off, the assistant sidebar, assistant annotations and MCP are disabled. Quick notes, related notes and review comments work independently.
-- **Assistants are named profiles.** You can add several per type, for example *Claude — Personal* and *Claude — Work* (each with its own `CLAUDE_CONFIG_DIR`), or one Ollama server per machine. Manage them in Settings → Assistants. Each one has *Test connection* and shows whether its data stays on this machine or leaves it.
+- **Assistants are named profiles.** You can add several per type, for example *Claude — Personal* and *Claude — Work* (each with its own `CLAUDE_CONFIG_DIR`), or one Ollama server per machine. Manage them in Settings → Assistants. Profiles indicate whether data stays on this machine or leaves it. Use *Test connection* where available before sharing a document.
   - **Claude Code**: runs the local `claude` CLI with stream-json input and output, keeps one process per conversation, and uses the editor's MCP server. Melani disables Claude’s built-in `Edit` and `Write` tools. Review the CLI’s own permissions separately.
   - **Ollama**: `/api/chat` with streaming and tool calling. Tools run in-process.
-  - **Claude API** and **OpenAI API** use the provider directly with a session key, streaming and editor tools.
+  - **Claude API** and **OpenAI API** use the provider directly with an API key, streaming and editor tools. API billing is separate from consumer subscriptions.
+  - **Gemini, Groq, Mistral, DeepSeek and OpenRouter** use named API profiles. Set the rates for your chosen model to enable local cost estimates.
+  - **Codex** uses the installed CLI for read-only advice. **On this device** runs a downloaded writing model locally. **LM Studio** connects to a compatible local server.
   - **Hermes / OpenAI-compatible API**: streaming tool calls.
   - **Hermes Agent CLI**: `hermes chat -q`, with the MCP URL and token passed in env vars.
 - **Projects are connected to assistants.** The first time you use AI in a project (or on loose files), you pick which assistant that project's documents may go to. Picking an assistant the project isn't connected to shows a warning, because some documents may only be allowed on specific subscriptions (local only, or a company Enterprise account). You can then *also allow* it, *only allow* it, or keep the current one. Settings → Assistants → Project connections lists every project's connected and default assistants.
