@@ -9,6 +9,10 @@
         <q-select v-if="isNew && target?.type==='anthropic'" dense outlined emit-value map-options
           :label="$t('Claude provider')" :model-value="draft.type" :options="routes"
           :disable="saving || !!draft.apiKey || !!draft.model" @update:model-value="selectRoute" />
+        <q-select v-if="isNew && target?.type==='openai' && !browserMode" dense outlined emit-value map-options
+          :label="$t('OpenAI connection')" :model-value="draft.type"
+          :options="[{label:'OpenAI API',value:'openai'},{label:$t('Sign in with ChatGPT'),value:'codex'}]"
+          :disable="saving || !!draft.apiKey || !!draft.model" @update:model-value="selectRoute" />
         <AgentForm :key="draft.id" v-model="draft" />
         <q-toggle v-if="direct(draft.type)&&canProtect" dense v-model="remember" label="Remember key using device key storage" />
         <div v-if="problem" class="text-negative" role="alert">{{problem}}</div>
@@ -23,6 +27,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { browserMode } from '@/boot/host';
 import AgentForm from './AgentForm.vue';
 import type { AgentProfile } from '@/services/agents/types';
 import { acceptsModel, direct, newProfile, typeInfo } from '@/services/agents/types';
@@ -50,9 +55,10 @@ const routes = [
   {label:'Anthropic', value:'anthropic'},
   {label:'Claude via OpenRouter', value:'openrouter'},
 ];
-function selectRoute(type: 'anthropic' | 'openrouter') {
+function selectRoute(type: 'anthropic' | 'openrouter' | 'openai' | 'codex') {
   if (!target.value || draft.value?.type === type) return;
-  draft.value = type === 'anthropic' ? {...target.value}
+  draft.value = type === target.value.type ? {...target.value}
+    : type === 'codex' ? {...newProfile('codex', 'ChatGPT via Codex'), chatGPTOnly:true}
     : {...newProfile('openrouter', 'Claude via OpenRouter'), claudeOnly: true};
   remember.value = false;
   problem.value = '';

@@ -108,6 +108,7 @@ export interface HostChannels {
   'process:kill': [{ pid: string }, void];
   'assistant:protect': [{input:string;decrypt:boolean},string];
   'assistant:keyPage': [{type:keyof typeof import('./key-pages').keyPages},void];
+  'codex:setup': [void, void];
   'claude:setup': [void, void];
   'claude:keyOverride': [void, boolean];
   'process:which': [{ cmd: string }, string | null];

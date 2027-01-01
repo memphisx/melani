@@ -1,3 +1,4 @@
+import { codexStatus } from './codex-auth';
 import { ProcessSession } from './process-session';
 import type { AgentContext, AgentProfile, AgentProvider, ChatEvent } from './types';
 type Emit = (event: ChatEvent) => void;
@@ -10,9 +11,16 @@ export class CodexProvider implements AgentProvider {
   get label() {
     return this.profile().name;
   }
+  private generation = 0;
   private session?: ProcessSession | undefined;
   async send(text: string, ctx: AgentContext, emit: Emit) {
-    const p = this.profile();
+    const p = {...this.profile()};
+    const generation = ++this.generation;
+    if (p.chatGPTOnly) {
+      const status = await codexStatus(p, ctx.cwd);
+      if (generation !== this.generation) return;
+      if (!status.ok) return emit({type:'error', message:status.message});
+    }
     await new Promise<void>((resolve, reject) => {
       const proc = (this.session = new ProcessSession(
         (line) => {
@@ -56,6 +64,7 @@ export class CodexProvider implements AgentProvider {
     });
   }
   stop() {
+    this.generation++;
     this.session?.kill();
     this.session = undefined;
   }

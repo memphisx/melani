@@ -26,7 +26,9 @@ export function createProcessService(
         procs.delete(pid);
         emitExit({ pid, code: null, error: err.message });
       });
-      child.on('exit', (code) => {
+      // Status commands may print their last line just before exiting.
+      child.on('close', (code) => {
+        if (!procs.has(pid)) return;
         procs.delete(pid);
         emitExit({ pid, code });
       });

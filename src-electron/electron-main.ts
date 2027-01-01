@@ -129,6 +129,7 @@ const handlers: { [C in Channel]?: Handler<C> } = {
     if (!Object.hasOwn(keyPages, type)) throw Error('Unknown provider');
     return shell.openExternal(keyPages[type]);
   },
+  'codex:setup': () => shell.openExternal('https://developers.openai.com/codex/cli/'),
   'claude:setup': () => shell.openExternal('https://code.claude.com/docs/en/setup'),
   'claude:keyOverride': () => Boolean(process.env.ANTHROPIC_API_KEY),
   'process:which': procSvc.which,

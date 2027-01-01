@@ -870,5 +870,16 @@
   "Check project wording": "Wortwahl im Projekt prüfen",
   "No matches": "Keine Treffer",
   "Save a style rule first.": "Speichere zuerst eine Stilregel.",
-  "Bibliography preview": "Literaturverzeichnis anzeigen"
+  "Bibliography preview": "Literaturverzeichnis anzeigen",
+  "OpenAI connection": "OpenAI-Verbindung",
+  "Sign in with ChatGPT": "Mit ChatGPT anmelden",
+  "Sources to include": "Quellen auswählen",
+  "Selected sources only": "Nur ausgewählte Quellen",
+  "All matching sources": "Alle passenden Quellen",
+  "Sign-in timed out. Try again.": "Zeitüberschreitung. Erneut anmelden.",
+  "Install Codex once. Sign in through your browser or test an existing sign-in. Codex uses the account shared with other Codex sessions.": "Installiere Codex einmal. Melde dich im Browser an oder prüfe die bestehende Anmeldung. Alle Codex-Sitzungen teilen dasselbe Konto.",
+  "Check your Codex installation and sign in with ChatGPT.": "Prüfe die Codex-Installation und melde dich mit ChatGPT an.",
+  "Signed in with ChatGPT through Codex. Plan limits apply.": "Über Codex mit ChatGPT angemeldet. Tariflimits gelten.",
+  "Codex is using an API key. API charges apply. Sign in with ChatGPT to use your plan.": "Codex verwendet einen kostenpflichtigen API-Schlüssel. Melde dich mit ChatGPT an, um deinen Tarif zu nutzen.",
+  "Could not verify the Codex sign-in method. Check your account before sending.": "Codex-Anmeldung nicht bestätigt. Prüfe dein Konto vor dem Senden."
 }

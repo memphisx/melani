@@ -60,6 +60,7 @@ function suggestName(t: AgentType) {
 
 function summary(a: AgentProfile) {
   switch (a.type) {
+    case 'codex': return a.chatGPTOnly ? 'ChatGPT · Codex' : a.binary || 'codex';
     case 'claude': return `${a.binary || 'claude'} · ${a.configDir ? 'config: ' + a.configDir : 'default config'}`;
     case 'hermes-cli': return a.binary || 'hermes';
     default: return `${a.url} · ${a.model || 'no model'}`;

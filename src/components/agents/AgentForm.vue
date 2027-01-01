@@ -3,10 +3,12 @@
     <div class="text-caption" role="note">{{ $t(typeInfo(p.type).description) }}</div>
     <template v-if="p.type==='claude'||p.type==='codex'">
       <div v-if="p.type==='claude'" class="text-caption">{{ $t('Install Claude Code once, then sign in through your browser with your Claude account. Check your plan before sending.') }}</div>
+      <div v-if="p.type==='codex'" class="text-caption">{{ $t('Install Codex once. Sign in through your browser or test an existing sign-in. Codex uses the account shared with other Codex sessions.') }}</div>
       <div v-if="override" class="text-negative" role="alert">{{ $t('An Anthropic API key is set on this computer. Claude Code may bill the API instead of your plan.') }}</div>
       <div class="row q-gutter-xs">
         <q-btn v-if="p.type==='claude'" dense flat no-caps icon="open_in_new" :label="$t('Installation guide')" @click="host.call('claude:setup')" />
-        <q-btn v-if="!login" dense flat no-caps icon="login" :label="p.type==='codex'?'Sign in through Codex':$t('Sign in through Claude Code')" @click="signIn" />
+        <q-btn v-if="p.type==='codex'" dense flat no-caps icon="open_in_new" :label="$t('Installation guide')" @click="host.call('codex:setup')" />
+        <q-btn v-if="!login" dense flat no-caps icon="login" :label="p.type==='codex'?$t('Sign in with ChatGPT'):$t('Sign in through Claude Code')" @click="signIn" />
         <q-btn v-else dense flat no-caps :label="$t('Cancel')" @click="cancelLogin" />
       </div>
       <div class="text-caption" role="status">{{ $t(loginStatus) }}</div>
@@ -53,7 +55,7 @@
     </div>
     <q-banner v-if="result" dense rounded :class="result.ok ? 'bg-positive text-white' : 'bg-negative text-white'" class="text-caption">
       <template #avatar><q-icon :name="result.ok ? 'check_circle' : 'error'" /></template>
-      {{ result.message }}
+      {{ p.type==='codex' ? $t(result.message) : result.message }}
     </q-banner>
   </div>
 </template>
@@ -102,11 +104,19 @@ async function signIn(){
     if(login.value!==session)return;
     clearTimeout(timer);
     login.value=undefined;
-    loginStatus.value=p.value.type==='codex'?(code===0?'Signed in through Codex. Check plan limits.':'Codex sign-in failed. Check your installation.'):code===0?'Signed in through Claude Code. Check your billing account before sending.':'Sign-in failed. Check your Claude Code installation and try again.';
+    if (p.value.type === 'codex') {
+      loginStatus.value = code === 0 ? '' : 'Codex sign-in failed. Check your installation.';
+      if (code === 0) void test();
+      return;
+    }
+    loginStatus.value=code===0?'Signed in through Claude Code. Check your billing account before sending.':'Sign-in failed. Check your Claude Code installation and try again.';
   });
   login.value=session;
   loginStatus.value='Finish signing in through your browser.';
-  timer=setTimeout(cancelLogin,180000);
+  timer=setTimeout(() => {
+    cancelLogin();
+    loginStatus.value='Sign-in timed out. Try again.';
+  },180000);
   try{
     const dir=p.value.configDir?.trim();
     await session.start(p.value.binary||p.value.type,p.value.type==='codex'?['login']:['auth','login'],dir?{env:{CLAUDE_CONFIG_DIR:dir}}:undefined);

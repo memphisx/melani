@@ -16,6 +16,7 @@ export interface AgentProfile {
   url: string;
   model: string;
   apiKey: string;
+  chatGPTOnly?: boolean;
   claudeOnly?: boolean;
   sealedKey?:string;
   inputRate?:number;
@@ -103,6 +104,7 @@ export function profileLocality(p: AgentProfile): 'local' | 'cloud' {
 
 export function destination(p: AgentProfile) {
   if(p.type==='device')return 'On this device';
+  if (p.type === 'codex' && p.chatGPTOnly) return 'ChatGPT · Codex';
   if (requiresDesktop(p.type)) return 'CLI may use remote services';
   return profileLocality(p) === 'local' ? 'Local server' : 'Remote or unverified server';
 }

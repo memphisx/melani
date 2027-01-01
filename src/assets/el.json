@@ -870,5 +870,16 @@
   "Check project wording": "Έλεγχος διατύπωσης έργου",
   "No matches": "Χωρίς αποτελέσματα",
   "Save a style rule first.": "Αποθηκεύστε πρώτα έναν κανόνα ύφους.",
-  "Bibliography preview": "Προεπισκόπηση βιβλιογραφίας"
+  "Bibliography preview": "Προεπισκόπηση βιβλιογραφίας",
+  "OpenAI connection": "Σύνδεση OpenAI",
+  "Sign in with ChatGPT": "Σύνδεση με ChatGPT",
+  "Sources to include": "Επιλογή πηγών",
+  "Selected sources only": "Μόνο επιλεγμένες πηγές",
+  "All matching sources": "Όλες οι αντίστοιχες πηγές",
+  "Sign-in timed out. Try again.": "Έληξε ο χρόνος σύνδεσης. Δοκιμάστε ξανά.",
+  "Install Codex once. Sign in through your browser or test an existing sign-in. Codex uses the account shared with other Codex sessions.": "Εγκαταστήστε το Codex μία φορά. Συνδεθείτε μέσω του προγράμματος περιήγησης ή ελέγξτε την υπάρχουσα σύνδεση. Οι συνεδρίες Codex μοιράζονται τον ίδιο λογαριασμό.",
+  "Check your Codex installation and sign in with ChatGPT.": "Ελέγξτε την εγκατάσταση του Codex και συνδεθείτε με ChatGPT.",
+  "Signed in with ChatGPT through Codex. Plan limits apply.": "Συνδεθήκατε με ChatGPT μέσω Codex. Ισχύουν τα όρια του προγράμματός σας.",
+  "Codex is using an API key. API charges apply. Sign in with ChatGPT to use your plan.": "Το Codex χρησιμοποιεί κλειδί API. Ισχύουν χρεώσεις API. Συνδεθείτε με ChatGPT για να χρησιμοποιήσετε το πρόγραμμά σας.",
+  "Could not verify the Codex sign-in method. Check your account before sending.": "Η μέθοδος σύνδεσης Codex δεν επαληθεύτηκε. Ελέγξτε τον λογαριασμό σας πριν την αποστολή."
 }

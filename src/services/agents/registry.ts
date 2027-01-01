@@ -1,3 +1,4 @@
+import { codexStatus } from './codex-auth';
 import { discoverModels, type TestResult } from './discovery';
 import type { AgentProfile, AgentProvider } from './types';
 import { CodexProvider,DeviceProvider } from './additional';
@@ -40,7 +41,7 @@ export async function testAgent(p: AgentProfile, signal?: AbortSignal): Promise<
   try {
     switch (p.type) {
       case 'device':return {ok:typeof WebAssembly!=='undefined',message:'Select Download model before first use.'};
-      case 'codex':
+      case 'codex': return codexStatus(p);
       case 'claude':
       case 'hermes-cli': {
         const fallback = p.type==='hermes-cli'?'hermes':p.type;

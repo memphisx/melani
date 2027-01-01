@@ -467,3 +467,42 @@ test('desktop paper clicks survive focus loss and save every key in both layouts
     await rm(root, {recursive:true, force:true});
   }
 });
+
+test('OpenAI setup checks the signed-in Codex account without exposing CLI output', async () => {
+  test.skip(process.platform === 'win32', 'POSIX CLI fixture');
+  const root = await mkdtemp(join(tmpdir(), 'mm-signin-'));
+  await writeFile(join(root,'codex'), `#!/bin/sh
+case "$*" in
+  "login") touch "$PROFILE_FIXTURE";;
+  "login status")
+    if test -e "$PROFILE_FIXTURE"; then echo "Logged in using ChatGPT" >&2
+    else echo "Logged in using an API key: hidden-fixture" >&2; fi;;
+  *) exit 1;;
+esac`, {mode:0o755});
+  const app = await _electron.launch({
+    args:['--user-data-dir='+join(root,'profile'), resolve('dist/electron/UnPackaged')],
+    env:{...process.env, PATH:root+':'+process.env.PATH, PROFILE_FIXTURE:join(root,'signed-in')},
+  });
+  try {
+    const page = await app.firstWindow();
+    const button = (name:string) => page.getByRole('button',{name,exact:true});
+    await button('Continue').click();
+    await page.getByText('Enable AI assistants',{exact:true}).click();
+    await page.getByRole('checkbox',{name:'OpenAI API'}).click();
+    await button('Continue').click();
+    await button('Add').first().click();
+    await page.getByLabel('OpenAI connection').click();
+    await page.getByRole('option',{name:'Sign in with ChatGPT'}).click();
+    await expect(page.locator('input[type=password]')).toHaveCount(0);
+    await button('Test connection').click();
+    await expect(page.getByText(/Codex is using an API key/)).toBeVisible();
+    await expect(page.locator('body')).not.toContainText('hidden-fixture');
+    await button('Sign in with ChatGPT').click();
+    await expect(page.getByText(/Signed in with ChatGPT through Codex/)).toBeVisible();
+    await button('Save').click();
+    await expect(page.getByText('ChatGPT via Codex',{exact:true})).toBeVisible();
+  } finally {
+    await app.close();
+    await rm(root,{recursive:true,force:true});
+  }
+});

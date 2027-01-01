@@ -9,6 +9,7 @@ AI starts disabled. Open **Settings → Assistants**, enable the provider types 
 | Claude Code | Install the official tool once. Choose **Sign in through Claude Code**. Advanced settings allow a custom installation or account directory. |
 | Claude API | Enter your Anthropic API key and choose a model. Uses the Messages API. |
 | Claude via OpenRouter | Choose **Claude API → Add → Claude provider → Claude via OpenRouter**. Enter an OpenRouter key and test the connection for Claude models. |
+| ChatGPT via Codex | Desktop only. Install [Codex](https://developers.openai.com/codex/cli/) once. Under **OpenAI API → Add**, choose **OpenAI connection → Sign in with ChatGPT**. |
 | OpenAI API | Enter your OpenAI API key and choose a model that supports Chat Completions and tools. |
 | Hermes CLI | Configure the CLI and its MCP server integration before using it. CLI permissions are managed outside Melani. |
 
@@ -19,6 +20,8 @@ Use **Test connection** before sharing a document. HTTP model discovery does not
 Choose your provider before entering credentials. Each route uses its own account. To change providers later, add a separate profile. Melani keeps sign-in inside Claude Code and does not import session tokens. See [Anthropic’s authentication rules](https://code.claude.com/docs/en/legal-and-compliance).
 
 For **Claude via OpenRouter**, use an [OpenRouter API key](https://openrouter.ai/settings/keys). The preset shows only `anthropic/claude-` models. Saving it enables OpenRouter in your assistant list. OpenRouter receives the request and routes it to a model provider. Check pricing and data handling before sharing a draft. Claude subscriptions do not cover these calls. The general OpenRouter profile still offers its full model list.
+
+**Using ChatGPT?** Select **Sign in with ChatGPT** and finish in your browser, or choose **Test connection** to check an existing login. Codex manages [authentication](https://developers.openai.com/codex/auth/) and shares its sign-in with other sessions. Saving the new profile enables Codex in the assistant list. Melani checks the sign-in method again before sending from this profile and blocks requests when Codex reports API key billing or an unknown method. Existing general Codex profiles retain their configured login method. Plan limits and any purchased extra usage apply. Codex can read files in the working directory during a session.
 
 **Already paying for Claude?** Choose **Claude Code → Add**. Use **Installation guide** if you need the official tool. Choose **Sign in through Claude Code** and sign in with the account tied to your eligible plan in your browser. If you already use Claude Code, check its active account before sending. The connection test checks the installation. Melani cannot verify your allowance or remaining balance.
 
