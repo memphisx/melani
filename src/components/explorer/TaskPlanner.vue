@@ -9,11 +9,11 @@
         <q-input dense class="col-6" :label="$t('Task ID')" maxlength="48" v-model.trim="draft.key"/>
         <q-select dense class="col-6" :label="$t('Parent task')" clearable :options="keys" v-model="draft.parent"/>
         <q-select dense class="col-8" :label="$t('Depends on')" multiple :options="keys" :model-value="draft.after??[]" @update:model-value="draft.after=$event"/>
-        <q-toggle dense :label="$t('Milestone')" v-model="draft.milestone"/>
-        <q-select v-model="draft.column" class="col-12 col-sm" dense :label="$t('Task status')" :options="columns" />
-        <q-select dense clearable v-model="draft.repeat" class="col-12 col-sm" :label="$t('Repeat')" :options="['daily','weekly','monthly']" />
-        <q-input v-model="draft.scheduled"  class="col-6 col-sm" dense stack-label type="date" :label="$t('Scheduled')" />
-        <q-input v-model="draft.due" class="col-6 col-sm" dense stack-label type="date" :label="$t('Due date')" />
+        <q-toggle class="col-4" dense :label="$t('Milestone')" v-model="draft.milestone"/>
+        <q-select v-model="draft.column" class="col-12 col-sm-6 col-md-3" dense :label="$t('Task status')" :options="columns" />
+        <q-select dense clearable v-model="draft.repeat" class="col-12 col-sm-6 col-md-3" :label="$t('Repeat')" :options="['daily','weekly','monthly']" />
+        <q-input v-model="draft.scheduled"  class="col-6 col-md-3" dense stack-label type="date" :label="$t('Scheduled')" />
+        <q-input v-model="draft.due" class="col-6 col-md-3" dense stack-label type="date" :label="$t('Due date')" />
       </div>
       <div v-if="draft.repeat" class="text-caption">Marking this task Done here moves it to its next date.</div>
       <div class="row items-center justify-end q-mt-sm">

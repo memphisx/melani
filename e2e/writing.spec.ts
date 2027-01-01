@@ -444,6 +444,14 @@ test('task board moves and calendar dates update the original checklist draft', 
     const d = new Date();
     return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
   });
+  for (const width of [1440, 760, 610]) {
+    await page.setViewportSize({width,height:950});
+    for (const label of ['Scheduled','Due date']) {
+      const field=page.getByLabel(label,{exact:true});
+      await expect.poll(()=>field.evaluate(el=>el.clientWidth)).toBeGreaterThan(110);
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
   await page.getByLabel('Due date').fill(today);
   await button(page, 'Apply task').click();
   await expect(column('In progress')).toContainText('Due ' + today);
