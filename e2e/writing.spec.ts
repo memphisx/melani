@@ -625,8 +625,15 @@ test('import a local bibliography for offline citation formatting',async({page})
  await start(page,'A claim');
  await action(page,'Writing tools');
  await page.getByText('Footnotes and citations',{exact:true}).click();
+ // Keep the citation parser pending until the user-facing loading state is observable.
+ let resume!:()=>void;
+ const ready=new Promise<void>(resolve=>{resume=resolve});
+ await page.route('**/assets/citations-*.js',async route=>{await ready;await route.continue()});
  await page.locator('input[accept=".bib,.ris"]').setInputFiles({name:'library.bib',mimeType:'text/plain',buffer:Buffer.from('@book{book,title={Example},author={Doe, Jane},year={2024}}')});
- await page.getByLabel('Imported reference').click();
+ const picker=page.getByLabel('Imported reference');
+ try { await expect(picker).toBeDisabled(); } finally { resume(); }
+ await expect(picker).toBeEnabled();
+ await picker.click();
  await page.getByRole('option',{name:'Example'}).click();
  await expect(page.getByLabel('Bibliography entry')).toHaveValue(/Doe, J.*2024/);
 });

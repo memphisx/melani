@@ -5,7 +5,8 @@
       <template v-if="library">
         <q-select dense v-model="style" :label="$t('Citation style')" map-options emit-value
           :options="[{label:'APA',value:'apa'},{label:'Harvard',value:'harvard1'},{label:'Vancouver',value:'vancouver'}]" />
-        <q-select dense :model-value="null" :label="$t('Imported reference')" :options="records" @update:model-value="choose" />
+        <q-select dense :model-value="null" :label="$t('Imported reference')" :options="records"
+          :loading="!records.length && !problem" :disable="!records.length" @update:model-value="choose" />
         <div v-if="problem" role="alert" class="text-negative">{{ problem }}</div>
       </template>
       <q-select dense emit-value map-options v-model="selected" :options="options" :label="$t('Reference')" />
