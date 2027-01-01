@@ -70,6 +70,8 @@ export interface ParentChoice { path: string; parent: string | null }
 
 class MMDatabase extends Dexie {
   noteParents!: Table<ParentChoice, string>;
+  materials!: Table<import('./studio').Material,string>;
+  attachments!: Table<import('./studio').Attachment,string>;
   notes!: Table<QuickNote, string>;
   drafts!: Table<Draft, string>;
   library!: Table<LibraryEntry, string>;
@@ -93,6 +95,7 @@ class MMDatabase extends Dexie {
     this.version(5).stores({ reviews: 'path' });
     this.version(6).stores({ pageNotes: '[file+page], file' });
     this.version(7).stores({ words:'word' });
+    this.version(8).stores({materials:'id,scope',attachments:'id,scope'});
   }
 }
 

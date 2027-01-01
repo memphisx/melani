@@ -1,7 +1,7 @@
 <template>
   <div class="mm-wysiwyg fit scroll" :class="{ 'mm-typewriter': settings.s.typewriter && !readonly }" ref="scroller" @scroll="onScroll">
     <TableTools v-if="!readonly" ref="tableTools" />
-    <div ref="host" class="mm-wysiwyg__page" :class="{ 'is-full': settings.s.pageLayout === 'full' }" :style="pageStyle" />
+    <div ref="host" class="mm-wysiwyg__page" :lang="settings.s.language" :class="{ 'mm-drop':settings.s.customStyle&&settings.s.documentStyle.dropCap,'mm-caps':settings.s.customStyle&&settings.s.documentStyle.smallCaps,'is-full': settings.s.pageLayout === 'full' }" :style="pageStyle" />
   </div>
 </template>
 
@@ -59,6 +59,7 @@ const pageStyle = computed(() => {
   const p = PAPER[settings.s.paperSize];
   const style = documentStyle(settings.s.customStyle ? settings.s.documentStyle : undefined);
   const typography = style ? {
+    ...(style.hyphenate?{hyphens:'auto' as const}:{}),
     fontSize: style.size + 'pt', fontFamily: style.font, lineHeight: style.line,
     '--mm-paragraph-gap': style.gap + 'pt',
     '--mm-page-margin': style.margin + 'mm',
@@ -453,4 +454,9 @@ defineExpose({ ...handle, scrollToRatio, revealHeading });
   margin: .5em 0; padding: .6em 1em; border-inline-start: 3px solid var(--hd-accent);
   background: var(--hd-c-surface-raised); color: var(--hd-c-fg-secondary);
 }
+</style>
+
+<style>
+.mm-drop .ProseMirror > p:first-of-type::first-letter {float:left;font-size:3em;line-height:.9;margin-inline-end:.1em}
+.mm-caps .ProseMirror :is(h1,h2,h3,h4,h5,h6){font-variant-caps:small-caps}
 </style>

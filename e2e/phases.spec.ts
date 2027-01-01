@@ -332,3 +332,18 @@ test('German setup and worksheet controls preserve formula identifiers',async({p
   await page.getByLabel('C1',{exact:true}).click();
   await expect(page.getByLabel('B1',{exact:true})).toHaveValue('20');
 });
+
+test('Studio saves a project variable and the Home search finds it',async({page})=>{
+ await start(page);
+ await command(page,'Workspace');
+ await page.getByRole('tab',{name:'Studio',exact:true}).click();
+ await page.getByLabel('View',{exact:true}).click();
+ await page.getByRole('option',{name:'Reusable text'}).click();
+ await page.getByLabel('Title, token name or phrase to avoid').fill('projectcode');
+ await page.getByLabel('Markdown or quotation').fill('Island');
+ await button(page,'Save entry').click();
+ await expect(button(page,'projectcode')).toBeVisible();
+ await page.getByRole('tab',{name:'Home',exact:true}).click();
+ await page.getByLabel('Search documents, sources, attachments and annotations').fill('projectcode');
+ await expect(page.getByText('projectcode · Island')).toBeVisible();
+});

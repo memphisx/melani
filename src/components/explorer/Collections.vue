@@ -16,6 +16,7 @@
       <q-input dense class="col" v-model="filter.name" :label="$t('Collection name')" maxlength="80" />
       <q-btn flat no-caps class="mm-accent-text" :label="existing ? 'Update collection' : 'Save collection'"
         :disable="!filter.name.trim()" @click="save(false)" />
+      <q-btn v-if="existing" flat dense no-caps icon="content_copy" label="Save another view" @click="copyView"/>
       <q-btn v-if="existing" flat dense round icon="delete" :aria-label="$t('Delete collection')" @click="save(true)" />
     </div>
     <div v-if="error" role="alert" class="text-negative">{{ error }}</div>
@@ -132,6 +133,12 @@ watch(storageKey, key => {
 function choose(item: Collection) {
   filter.value = {view:'List', ...item};
   error.value = '';
+}
+function copyView(){
+ const base=filter.value.name.trim()+' · '+filter.value.view;
+ let name=base,n=2;
+ while(saved.value.some(s=>s.name===name))name=base+' '+n++;
+ filter.value={...filter.value,name};save(false);
 }
 function save(remove: boolean) {
   const name = filter.value.name.trim();

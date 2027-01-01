@@ -27,6 +27,8 @@
     <q-btn flat round dense icon="zoom_out" :aria-label="$t('Zoom out canvas')" :disable="zoom<=.25" @click="zoom-=.25" />
     <q-btn flat dense no-caps :label="Math.round(zoom*100)+'%'" :aria-label="$t('Reset canvas zoom')" @click="zoom=1" />
     <q-btn flat round dense icon="zoom_in" :aria-label="$t('Zoom in canvas')" :disable="zoom>=2" @click="zoom+=.25" />
+    <q-select dense label="Visible layer" :options="['All',...new Set(cards.map(c=>String(c.layer??0)))]" v-model="layer"/>
+    <q-input v-if="active" dense type="number" min="0" max="99" style="width:78px" label="Layer" :model-value="active.layer??0" @change="changeLayer"/>
     <q-input v-if="active" dense class="col" maxlength="60" :label="$t('Group')" :model-value="active.group ?? ''" @update:model-value="setGroup" />
     <q-btn flat dense round icon="download" :aria-label="$t('Export canvas')" @click="download('layout.canvas.json',exportCanvas({cards,edges,strokes}))" />
     <q-btn flat dense round icon="upload" :aria-label="$t('Import canvas')" @click="layoutPicker?.click()" />
@@ -58,13 +60,13 @@
         <text v-for="[a,b,label] in lines" :key="'text'+a.id+b.id" text-anchor="middle" :x="(a.x+b.x)/2+90" :y="(a.y+b.y)/2+47" fill="currentColor">{{label}}</text>
       </svg>
       <q-card
-        v-for="c in cards"
+        v-for="c in cards" v-show="visible(c)"
         :key="c.id"
         flat
         bordered
         class="absolute q-pa-sm"
         :class="{ 'mm-active': selected === c.id }"
-        :style="{ left: c.x + 'px', top: c.y + 'px', width: '180px', height: '110px',borderRadius:c.shape==='Oval'?'50%':undefined,textAlign:c.shape?'center':undefined }"
+        :style="{ zIndex:1+(c.layer??0),left: c.x + 'px', top: c.y + 'px', width: '180px', height: '110px',borderRadius:c.shape==='Oval'?'50%':undefined,textAlign:c.shape?'center':undefined }"
       >
         <q-btn
           flat
@@ -85,6 +87,7 @@
         >
           <span class="ellipsis" style="max-width: 120px">{{ c.name }}</span>
         </q-btn>
+        <div v-if="docs.has(c.id)" class="text-caption ellipsis" :title="docs.get(c.id)!.content.slice(0,500)">{{docs.get(c.id)!.content.slice(0,120)}}</div>
         <img v-if="c.image" :src="c.image" alt="" style="height: 52px; max-width: 100%" />
         <q-btn
           v-else-if="docs.has(c.id)"
@@ -110,6 +113,9 @@ import {download} from '@/services/browser';
 import {Dialog} from 'quasar';
 import {importCanvas,exportCanvas,type Card,type Board} from '@/services/canvasLayout';
 const zoom=ref(1),viewport=ref<HTMLElement>(),layoutPicker=ref<HTMLInputElement>();
+const layer=ref('All');
+function visible(c:Card){return layer.value==='All'||String(c.layer??0)===layer.value}
+function changeLayer(n:string|number){if(active.value){active.value.layer=Math.min(99,Math.max(0,Math.floor(Number(n)||0)));layer.value='All';save()}}
 const active=computed(()=>cards.value.find(c=>c.id===selected.value));
 function setGroup(name:string|number|null){if(active.value){active.value.group=String(name??'');save();}}
 const strokes=ref<string[]>([]),stroke=ref(''),drawing=ref(false),edgeLabel=ref('');
@@ -171,6 +177,7 @@ function search(s: string, update: (fn: () => void) => void) {
 watch(
   () => props.storage,
   (key) => {
+    layer.value="All";
     const data = LocalStorage.getItem<Board>(key);
     strokes.value=data?.strokes??[];stroke.value=edgeLabel.value='';drawing.value=false;
     cards.value = data?.cards ?? [];
@@ -183,7 +190,7 @@ const lines = computed(() => {
   const rows: [Card, Card,string][] = [];
   for (const a of cards.value)
     for (const b of cards.value) {
-      if (a.id >= b.id) continue;
+      if (a.id >= b.id||!visible(a)||!visible(b)) continue;
       const p = docs.value.get(a.id),
         q = docs.value.get(b.id);
       const edge=edges.value.find(([x,y])=>x===a.id&&y===b.id||x===b.id&&y===a.id);

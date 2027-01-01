@@ -1,4 +1,4 @@
-export type Card = { id: string; name: string; x: number; y: number; image?: string; group?: string; shape?: "Box"|"Oval" };
+export type Card = { layer?:number; id: string; name: string; x: number; y: number; image?: string; group?: string; shape?: "Box"|"Oval" };
 export type Board = { cards: Card[]; edges: [string, string,string?][]; strokes?:string[] };
 export function exportCanvas(board: Board) {
   const index = new Map(board.cards.map((c, i) => [c.id, i]));
@@ -41,6 +41,7 @@ export function importCanvas(input: string, pages: { name: string; id: string }[
       !c.image && !c.shape && matches.length === 1 && !linked.has(matches[0]!.id) ? matches[0]!.id : crypto.randomUUID();
     linked.add(target);
     return {
+      ...(Number.isInteger(c.layer)&&c.layer!>=0&&c.layer!<=99?{layer:c.layer}:{}),
       id: target,
       name: c.name,
       x: c.x,

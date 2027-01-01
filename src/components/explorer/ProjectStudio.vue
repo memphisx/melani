@@ -1,0 +1,165 @@
+<template>
+ <section class="col scroll q-pa-md">
+  <div class="text-negative" role="alert">{{error}}</div>
+  <q-linear-progress v-if="busy" indeterminate/>
+  <Transfer v-if="tab==='Transfer'" :pages="pages" :materials="items" :attachments="files" :scope="scope" @reload="load" @close="emit('close')"/>
+  <template v-else>
+   <q-input dense clearable v-model="query" label="Search documents, sources, attachments and annotations" maxlength="240"/>
+   <div v-if="tab==='Home'" class="q-py-md">
+    <div class="text-subtitle1">{{pages.length}} documents · {{words.toLocaleString()}} words · {{tasks.length}} open tasks · {{files.length}} attachments</div>
+    <template v-if="!query">
+     <div v-if="!browserMode" class="row q-gutter-xs">
+      <q-btn v-for="path in settings.s.recentProjects.slice(0,6)" :key="path" dense flat no-caps icon="folder" :label="path.split(/[\\/]/).at(-1)" @click="ws.openFolder(path);emit('close')"/>
+     </div>
+     <div class="text-subtitle2 q-mt-md">Upcoming deadlines</div>
+     <q-item v-for="t in tasks.filter(t=>t.plan.due).slice(0,8)" :key="t.id" dense clickable @click="emit('open',t.page)"><q-item-section>{{t.plan.title}}</q-item-section><q-item-section side>{{t.plan.due}}</q-item-section></q-item>
+     <div class="text-subtitle2 q-mt-md">Favourites and recently edited</div>
+    </template>
+    <q-list separator>
+     <q-item v-for="p in found" :key="p.id" dense clickable @click="emit('open',p)">
+       <q-item-section>{{stars.includes(p.id)?'★ ':''}}{{p.name}}<q-item-label caption>{{issues(p.content).join(' · ')}}</q-item-label></q-item-section>
+     </q-item>
+     <q-item v-for="a in annotations.filter(a=>query&&matches(a.text))" :key="a.id" dense clickable @click="emit('open',a.page)"><q-item-section>{{a.page.name}} · {{a.text.slice(0,300)}}</q-item-section></q-item>
+    </q-list>
+   </div>
+   <template v-if="tab==='Studio'">
+    <div class="row items-center q-gutter-sm q-mt-sm">
+      <q-select dense label="View" :options="views" v-model="view" class="col"/>
+      <q-btn dense flat icon="add" label="New entry" @click="fresh"/>
+      <q-btn dense flat icon="description" label="Compile scenes" v-if="view==='Corkboard'" :disable="!scenes.length" @click="draft(scenes.map(m=>'## '+m.name+'\n\n'+m.body).join('\n\n'))"/>
+    </div>
+    <div v-if="view==='Research'" class="row items-center q-gutter-sm">
+     <q-file class="col" dense :model-value="null" label="Import Zotero export, BibTeX or RIS" accept=".bib,.ris,.json" @update:model-value="importRefs"/>
+     <q-btn v-if="!browserMode" dense flat label="Read local Zotero library" :disable="busy" @click="importRefs(null,true)"/>
+     <q-file class="col" dense :model-value="null" label="Add attachment" @update:model-value="addFile"/>
+    </div>
+    <div class="row q-col-gutter-md q-mt-sm">
+     <div class="col-12 col-sm-5">
+      <q-select dense label="Entry type" v-model="entry.kind" :options="kinds"/>
+      <q-input dense label="Title, token name or phrase to avoid" maxlength="240" v-model="entry.name"/>
+      <q-input v-if="entry.kind==='Event'||entry.kind==='Scene'" dense stack-label label="Story date" type="date" v-model="entry.day"/>
+      <q-select v-if="entry.kind==='Scene'" dense label="Status" v-model="entry.status" :options="['Planned','Draft','Review','Final']"/>
+      <template v-if="entry.kind==='Relationship'">
+       <q-select dense label="From" v-model="entry.from" :options="names"/>
+       <q-select dense label="To" v-model="entry.to" :options="names"/>
+      </template>
+      <q-select v-else-if="entry.kind==='Translation'" dense label="Original document" :options="pages.map(p=>p.name)" v-model="entry.from"/>
+      <q-input v-else dense label="Source, character or reference" v-model="entry.from" maxlength="500"/>
+      <q-input type="textarea" rows="7" dense v-model="entry.body" :label="entry.kind==='Style rule'?'Preferred wording':'Markdown or quotation'"/>
+      <q-btn dense flat color="primary" label="Save entry" :disable="!entry.name.trim()||busy" @click="store"/>
+      <q-btn dense flat label="New draft" :disable="!entry.body" @click="draft(entry.body)"/>
+      <div class="text-caption" v-if="entry.kind==='Variable'||entry.kind==='Block'">Insert {{token(entry)}} into your document. Export substitutes the saved text.</div>
+      <div v-if="entry.kind==='Style rule'" class="text-caption">Home lists matching phrases in each document.</div>
+     </div>
+     <div class="col-12 col-sm-7">
+      <div v-if="entry.kind==='Translation'" class="q-pa-sm" style="white-space:pre-wrap">{{pages.find(p=>p.name===entry.from)?.content}}</div>
+      <div class="row q-gutter-sm">
+       <q-card v-for="m in filtered" :key="m.id" flat bordered class="q-pa-sm" :style="{width:view==='Corkboard'?'46%':'100%'}" :draggable="view==='Corkboard'" @dragstart="drag=m.id" @dragover.prevent @drop.prevent="reorder(m)">
+        <div class="text-caption">{{m.day}} {{m.kind}} {{m.kind==='Scene'?'· '+m.status:''}}</div>
+        <q-btn dense flat no-caps class="full-width" align="left" :label="label(m)" @click="entry={...m}"/>
+        <div class="text-caption" style="overflow-wrap:anywhere">{{m.body.slice(0,180)}}</div>
+        <q-btn flat dense no-caps label="Insert" :disable="!ui.activeEditor" @click="insert(m)"/>
+        <q-btn dense flat round icon="delete" aria-label="Delete entry" @click="remove(m.id,false)"/>
+       </q-card>
+      </div>
+     </div>
+    </div>
+   </template>
+   <q-item v-for="m in tab==='Home'&&query?filtered:[]" :key="m.id" dense><q-item-section>{{label(m)}} · {{m.body.slice(0,200)}}</q-item-section></q-item>
+   <q-item v-for="a in files.filter(a=>matches(a.file.name+' '+a.text))" :key="a.id" dense>
+    <q-item-section>{{a.file.name}}<q-item-label caption>{{snippet(a.text)}}</q-item-label></q-item-section>
+    <q-item-section side><q-btn dense flat round icon="download" aria-label="Download attachment" @click="saveFile(a)"/></q-item-section>
+    <q-item-section side><q-btn dense flat round icon="delete" aria-label="Remove attachment" @click="remove(a.id,true)"/></q-item-section>
+   </q-item>
+  </template>
+ </section>
+</template>
+<script setup lang="ts">
+import {ref,computed,onMounted,shallowRef,watch} from 'vue';
+import {Dialog} from 'quasar';
+import {browserMode} from '@/boot/host';
+import {db} from '@/services/db';
+import {download} from '@/services/browser';
+import type {Page} from '@/services/knowledge';
+import {useDocumentsStore} from '@/stores/documents';
+import {useUiStore} from '@/stores/ui';
+import {kinds,blankMaterial,styleIssues,attachment,zotero,type Material,type Attachment,type Kind} from '@/services/studio';
+import {taskPlan} from '@/services/taskBoard';
+import Transfer from './Transfer.vue';
+const props=defineProps<{scope:string;tab:string;pages:Page[];stars:string[]}>();
+const emit=defineEmits<{open:[page:Page];close:[]}>();
+import {useWorkspaceStore} from '@/stores/workspace';
+import {useSettingsStore} from '@/stores/settings';
+const ws=useWorkspaceStore(),settings=useSettingsStore();
+const ui=useUiStore(),docs=useDocumentsStore();
+const views=['Research','Corkboard','Story','Timeline','Style guide','Reusable text','Translation','Everything'];
+const view=ref('Research'),query=ref(''),drag=ref(''),busy=ref(false),error=ref('');
+const items=shallowRef<Material[]>([]),files=shallowRef<Attachment[]>([]),entry=ref(blankMaterial(props.scope));
+const notes=shallowRef<{id:string;path:string;text:string}[]>([]);
+const recent=shallowRef(new Map<string,number>());
+const annotations=computed(()=>notes.value.flatMap(a=>{const page=props.pages.find(p=>p.id===a.path);return page?[{...a,page}]:[]}));
+function matches(text:string){return !query.value||text.toLowerCase().includes(query.value.toLowerCase())}
+function snippet(text:string){
+ const i=Math.max(0,text.toLowerCase().indexOf((query.value||'').toLowerCase())-40);
+ return text.slice(i,i+180);
+}
+const issues=(s:string)=>styleIssues(s,items.value);
+const names=computed(()=>[...new Set([...props.pages.map(p=>p.name),...items.value.map(m=>m.name)])]);
+const words=computed(()=>props.pages.reduce((n,p)=>n+(p.content.match(/\S+/g)?.length??0),0));
+const tasks=computed(()=>props.pages.flatMap(page=>page.tasks.filter(t=>!t.checked).map(t=>({id:page.id+t.offset,page,plan:taskPlan(t)}))).sort((a,b)=>a.plan.due.localeCompare(b.plan.due)));
+const found=computed(()=>props.pages.filter(p=>matches(p.search)).sort((a,b)=>Number(props.stars.includes(b.id))-Number(props.stars.includes(a.id))||(recent.value.get(b.id)??0)-(recent.value.get(a.id)??0)).slice(0,query.value?100:20));
+const groups:Record<string,Kind[]>={Research:['Source','Quotation'],Corkboard:['Scene'],Story:['Place','Character','Relationship','Event'],Timeline:['Event','Scene'],'Style guide':['Style rule'],'Reusable text':['Block','Variable'],Translation:['Translation']};
+const scenes=computed(()=>items.value.filter(i=>i.kind==='Scene'));
+const filtered=computed(()=>items.value.filter(m=>(props.tab==='Home'||!groups[view.value]||groups[view.value]!.includes(m.kind))&&matches([m.name,m.body,m.from,m.to].join(' '))).sort((a,b)=>view.value==='Timeline'?a.day.localeCompare(b.day):a.order-b.order));
+const label=(m:Material)=>m.kind==='Relationship'?m.from+' → '+m.name+' → '+m.to:m.name;
+const token=(m:Material)=>'{{'+(m.kind==='Variable'?'var:':'block:')+m.name+'}}';
+function fresh(){entry.value=blankMaterial(props.scope,groups[view.value]?.[0]??'Source')}
+watch(view,()=>{if(!entry.value.name&&!entry.value.body)fresh()});
+function draft(content:string){docs.newUntitled();docs.update(docs.activeId!,content);emit('close')}
+function insert(m:Material){ui.activeEditor?.insertAt(['Block','Variable'].includes(m.kind)?token(m):m.kind==='Quotation'?'> '+m.body+'\n\n— '+m.from:m.body);emit('close')}
+async function load(){
+ items.value=(await db.materials.where('scope').equals(props.scope).sortBy('order'));
+ files.value=await db.attachments.where('scope').equals(props.scope).toArray();
+ notes.value=(await db.annotations.toArray()).map(a=>({id:a.id,path:a.path,text:a.note+' '+a.exact}));
+ const times=new Map((await db.library.toArray()).map(p=>[p.path,p.updatedAt] as const));
+ for(const f of await db.files.toArray())if(f.lastVersionId){
+  const v=await db.versions.get(f.lastVersionId);
+  if(v)times.set(f.path,v.ts);
+ }
+ recent.value=times;
+}
+onMounted(load);
+async function run(fn:()=>Promise<unknown>){busy.value=true;error.value='';try{await fn();await load()}catch(e){error.value=String(e)}finally{busy.value=false}}
+async function store(){
+ await run(()=>db.materials.put({...entry.value,name:entry.value.name.trim()}));
+ if(!error.value)fresh();
+}
+function remove(id:string,isFile:boolean){
+ Dialog.create({message:'Remove this item from the project?',cancel:true}).onOk(()=>run(()=>isFile?db.attachments.delete(id):db.materials.delete(id)));
+}
+async function addFile(f:File|null){if(f)await run(()=>attachment(props.scope,f))}
+async function saveFile(a:Attachment){download(a.file.name,new Uint8Array(await a.file.arrayBuffer()))}
+async function reorder(target:Material){
+ if(view.value!=='Corkboard')return;
+ const list=[...scenes.value],i=list.findIndex(m=>m.id===drag.value);
+ if(i<0)return;
+ const [card]=list.splice(i,1);list.splice(list.indexOf(target),0,card!);
+ await run(()=>db.materials.bulkPut(list.map((m,order)=>({...m,order}))));
+}
+async function importRefs(f:File|null,local=false){
+ if(!f&&!local)return;
+ await run(async()=>{
+  let entries:Material[];
+  if(local)entries=await zotero(props.scope);
+  else{
+   if(f!.size>2e6)throw Error('Use an export under 2 MB.');
+   const text=await f!.text();
+   if(/\.json$/i.test(f!.name)){
+    const data=JSON.parse(text);
+    entries=(Array.isArray(data)?data:data.items).slice(0,500).map((d:{title?:string;DOI?:string;url?:string;abstract?:string})=>({...blankMaterial(props.scope),name:String(d.title??'Reference'),from:String(d.DOI??d.url??''),body:String(d.abstract??d.title??'')}));
+   }else entries=(await import('@/services/citations')).bibliography(text,'apa',/\.ris$/i.test(f!.name)).map(e=>({...blankMaterial(props.scope),name:e.label,body:e.value}));
+  }
+  await db.materials.bulkPut(entries);
+ });
+}
+</script>

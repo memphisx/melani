@@ -78,6 +78,9 @@ export function toHtml(md: string, title: string, paper: PaperSize, fullWidth: b
 @page { size: ${p.w} ${p.h}; margin: ${style ? style.margin + 'mm' : '2cm'}; ${running} }
 body { font: 11pt/1.6 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #222; ${fullWidth ? '' : 'max-width: 100%;'} }
 ${style ? `body { font: ${style.size}pt/${style.line} "${style.font}"; margin: 0; } p { margin: 0 0 ${style.gap}pt; }` : ''}
+p { orphans:${style?.widows??2}; widows:${style?.widows??2}; ${style?.hyphenate?'hyphens:auto;':''} }
+${style?.dropCap?'section:first-of-type > p:first-of-type::first-letter,body > p:first-of-type::first-letter {float:left;font-size:3em;line-height:.9;margin-right:.1em}':''}
+${style?.smallCaps?'h1,h2,h3,h4,h5,h6 {font-variant-caps:small-caps}':''}
 h1 { font-size: 22pt; } h2 { font-size: 16pt; } h3 { font-size: 13pt; } h1, h2, h3 { page-break-after: avoid; }
 pre, code { font-family: Menlo, Consolas, monospace; font-size: 9.5pt; background: #f3f3f3; }
 pre { padding: 8px 10px; border-radius: 4px; white-space: pre-wrap; } code { padding: 1px 3px; } pre code { padding: 0; }

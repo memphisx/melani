@@ -1,4 +1,4 @@
-export const fonts = ['Arial', 'Georgia', 'Times New Roman', 'Verdana', 'Courier New'] as const;
+export const fonts = ['Arial', 'Georgia', 'Times New Roman', 'Verdana', 'Courier New','Melani Custom'] as const;
 export interface DocumentStyle {
   font: typeof fonts[number];
   size: number;
@@ -8,6 +8,7 @@ export interface DocumentStyle {
   header?: string;
   footer?: string;
   pageNumbers?: boolean;
+  hyphenate?:boolean;dropCap?:boolean;smallCaps?:boolean;widows?:number;
 }
 export const defaultStyle = (): DocumentStyle => ({ font: 'Arial', size: 11, margin: 20, line: 1.5, gap: 8 });
 
@@ -21,6 +22,10 @@ export function documentStyle(value?: DocumentStyle | null) {
     ...(typeof value.header === 'string' && value.header ? {header:value.header.slice(0,100)} : {}),
     ...(typeof value.footer === 'string' && value.footer ? {footer:value.footer.slice(0,100)} : {}),
     ...(value.pageNumbers === true ? {pageNumbers:true} : {}),
+    ...(value.hyphenate===true?{hyphenate:true}:{}),
+    ...(value.dropCap===true?{dropCap:true}:{}),
+    ...(value.smallCaps===true?{smallCaps:true}:{}),
+    ...(Number.isInteger(value.widows)?{widows:range(value.widows!,1,6,2)}:{}),
     font: fonts.includes(value.font) ? value.font : base.font,
     size: range(value.size, 8, 20, base.size),
     margin: range(value.margin, 5, 35, base.margin),

@@ -57,6 +57,7 @@
                   </div>
                 </q-item-section>
               </q-item>
+              <q-item><q-item-section><q-select dense label="Etesian app accent" :model-value="s.accent??'documents'" :options="accents" @update:model-value="s.accent=$event"/></q-item-section></q-item>
             </q-list>
           </template>
 
@@ -79,7 +80,12 @@
               </q-item>
               <template v-if="s.customStyle">
                 <q-item>
-                  <q-item-section><q-select v-model="s.documentStyle.font" dense :label="$t('Body font')" :options="fonts" /></q-item-section>
+                  <q-item-section><q-toggle dense label="Hyphenate" v-model="s.documentStyle.hyphenate"/><q-toggle dense label="Drop cap" v-model="s.documentStyle.dropCap"/>
+                  <q-toggle dense label="Small caps headings" v-model="s.documentStyle.smallCaps"/>
+                  <q-input dense type="number" min="1" max="6" label="Widow and orphan lines" v-model.number="s.documentStyle.widows"/></q-item-section>
+                  <q-item-section>
+                    <q-file dense label="Load local font" :model-value="null" accept=".woff2,.woff,.ttf,.otf" @update:model-value="installFont"/>
+                    <q-select v-model="s.documentStyle.font" dense :label="$t('Body font')" :options="fonts" /></q-item-section>
                   <q-item-section side><q-btn dense :label="$t('Reset style')" @click="s.documentStyle = defaultStyle()" /></q-item-section>
                 </q-item>
                 <q-item v-for="field in styleFields" :key="field.key">
@@ -284,7 +290,13 @@ const emit = defineEmits<{ 'update:modelValue': [boolean] }>();
 const $q = useQuasar();
 const settings = useSettingsStore();
 const ws = useWorkspaceStore();
+import {accents,localFont} from '@/services/appearance';
 const s = settings.s;
+async function installFont(file:File|null){
+ if(!file)return;
+ try{await localFont(file);s.documentStyle.font='Melani Custom'}
+ catch(e){$q.notify(String(e))}
+}
 
 const styleFields = [
   { key: 'size', label: 'Body size', min: 8, max: 20, step: 1, unit: 'pt' },

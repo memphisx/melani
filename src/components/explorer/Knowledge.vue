@@ -6,12 +6,13 @@
         <q-btn flat dense round icon="close" :aria-label="$t('Close workspace')" :disable="working" v-close-popup />
       </q-toolbar>
       <q-tabs v-model="tab" dense no-caps align="left" active-class="mm-active">
-        <q-tab v-for="name in ['Search', 'Replace', 'Collections', 'Links', 'Graph', 'Tasks', 'Templates', 'Book', 'Compare']" :key="name" :disable="working" :name="name" :label="$t(name)" />
+        <q-tab v-for="name in ['Search', 'Replace', 'Collections', 'Links', 'Graph', 'Tasks', 'Templates', 'Book', 'Compare', 'Home', 'Studio', 'Transfer']" :key="name" :disable="working" :name="name" :label="$t(name)" />
       </q-tabs>
       <q-separator />
       <q-linear-progress v-if="busy" indeterminate />
       <div v-if="error" class="q-pa-sm text-negative">{{ error }}</div>
-      <ComparePanel v-if="tab === 'Compare' && !busy" :pages="pages" @close="opened = false" />
+      <ProjectStudio v-if="tab==='Home'||tab==='Studio'||tab==='Transfer'" :key="scope()" :scope="scope()" :tab="tab" :pages="pages" :stars="starred" @open="open" @close="opened=false" />
+      <ComparePanel v-else-if="tab === 'Compare' && !busy" :pages="pages" @close="opened = false" />
       <div v-else-if="tab === 'Compare'" />
       <PublicationPanel v-else-if="tab === 'Book' && !busy" :pages="pages" :root="browserMode ? '' : ws.root || ''"
         v-model:working="working" @publish="value => emit('publish', value)" />
@@ -246,6 +247,7 @@ watch([remind,reminderKey,day], async ([enabled,,today],_,onCleanup)=>{
   } catch {if(!stale)Notify.create({message:translateNotice('Could not check task reminders.'),type:'warning'});}
 },{immediate:true});
 const pages = shallowRef<Page[]>([]);
+import ProjectStudio from './ProjectStudio.vue';
 import TemplateLibrary from '@/components/editor/TemplateLibrary.vue';
 const personal=ref(LocalStorage.getItem<{name:string;text:string}[]>('melani.personal.templates')??[]);
 watch(personal,(items)=>{

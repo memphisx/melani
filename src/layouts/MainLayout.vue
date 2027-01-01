@@ -390,6 +390,11 @@ async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slide
         if(choice==='include')content=result.content;
       }
     }
+    if(/{{(?:var|block):/.test(content)){
+      const {publishBlocks}=await import('@/services/studio');
+      const materials=await (await import('@/services/db')).db.materials.where('scope').equals(browserMode?'library':'project:'+(ws.root??'')).toArray();
+      content=publishBlocks(content,materials);
+    }
     if (kind !== 'slidesPdf' && kind !== 'pptx' && /[$]|(?:```|~~~) *(?:mermaid|latex|math)/i.test(content)) {
       const rendered = await (await import('@/services/publishVisuals')).publishVisuals(content);
       content = rendered.content;
@@ -432,6 +437,9 @@ async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slide
 }
 if (!settings.s.onboarded) ui.wizardOpen = true;
 
+import {accent,localFont} from '@/services/appearance';
+watch(()=>settings.s.accent,v=>accent(v??'documents'),{immediate:true});
+void localFont().catch(()=>{});
 watch(() => settings.s.dark, (d) => $q.dark.set(d), { immediate: true });
 function toggleDark() {
   settings.s.dark = !$q.dark.isActive;
