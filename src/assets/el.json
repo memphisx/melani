@@ -881,5 +881,6 @@
   "Check your Codex installation and sign in with ChatGPT.": "Ελέγξτε την εγκατάσταση του Codex και συνδεθείτε με ChatGPT.",
   "Signed in with ChatGPT through Codex. Plan limits apply.": "Συνδεθήκατε με ChatGPT μέσω Codex. Ισχύουν τα όρια του προγράμματός σας.",
   "Codex is using an API key. API charges apply. Sign in with ChatGPT to use your plan.": "Το Codex χρησιμοποιεί κλειδί API. Ισχύουν χρεώσεις API. Συνδεθείτε με ChatGPT για να χρησιμοποιήσετε το πρόγραμμά σας.",
-  "Could not verify the Codex sign-in method. Check your account before sending.": "Η μέθοδος σύνδεσης Codex δεν επαληθεύτηκε. Ελέγξτε τον λογαριασμό σας πριν την αποστολή."
+  "Could not verify the Codex sign-in method. Check your account before sending.": "Η μέθοδος σύνδεσης Codex δεν επαληθεύτηκε. Ελέγξτε τον λογαριασμό σας πριν την αποστολή.",
+  "Prose only": "Μόνο κείμενο"
 }

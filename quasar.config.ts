@@ -30,7 +30,12 @@ export default defineConfig(() => ({
     target: { browser: ['es2022', 'chrome130'], node: 'node24' },
     typescript: { strict: true, vueShim: true },
     vueRouterMode: 'hash',
-    alias: { 'src-shared': fileURLToPath(new URL('./src-shared', import.meta.url)) },
+    alias: {
+      'src-shared': fileURLToPath(new URL('./src-shared', import.meta.url)),
+      // Markdown also runs in the search worker, where the browser decoder's
+      // document.createElement is unavailable. Resolve the DOM-free export.
+      'decode-named-character-reference': createRequire(import.meta.url).resolve('decode-named-character-reference'),
+    },
   },
   // Fixed port: settings and history live in origin-scoped storage (localStorage/IndexedDB).
   devServer: { open: false, port: 9300, strictPort: true },

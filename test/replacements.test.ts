@@ -28,3 +28,15 @@ it('skips embedded image data and no-ops and rejects invalid or unbounded previe
   expect(() => preview('text', '^', 'x', { regex: true })).toThrow(/empty text/);
   expect(() => preview('a'.repeat(5001), 'a', 'b')).toThrow(/Too many/);
 });
+
+it('prose previews preserve metadata, code, link targets and images at exact UTF-16 offsets', () => {
+  const content = [
+    '---','title: Draft','---','🌊 Draft **draft** [Draft](https://example.org/Draft)',
+    '', '`Draft` ![Draft](Draft.png)', '', '~~~','Draft','~~~',
+  ].join('\r\n');
+  const changes = preview(content, 'draft', 'Book', {proseOnly:true});
+  expect(changes.map(c => c.line)).toEqual([4,4,4]);
+  expect(applyChanges(content, changes)).toBe(content.replace('Draft **draft** [Draft]', 'Book **Book** [Book]'));
+  expect(preview(content, 'draft.*Draft', 'X', {regex:true,proseOnly:true})).toHaveLength(0);
+  expect(preview(content, 'Draft', 'Book')).toHaveLength(9);
+});

@@ -530,4 +530,17 @@ test('Studio checks prose and previews references without private abstracts', as
   const report = page.locator('.q-expansion-item').filter({hasText:'Check project wording'});
   await expect(report).toContainText('Chapter.md (1)');
   await expect(report).toContainText('1 · Draft → Manuscript');
+  await button(page, 'Preview changes').click();
+  await expect(page.getByRole('checkbox',{name:'Prose only'})).toBeChecked();
+  await expect(page.locator('.replace-panel ins')).toHaveText(['Manuscript']);
+  await button(page, 'Apply to drafts').click();
+  await expect(button(page, 'Undo replacements')).toBeVisible();
+  await button(page, 'Close workspace').click();
+  await expect(page.locator('.ProseMirror p')).toHaveText(['Manuscript','Draft']);
+  await expect(page.locator('.q-dialog')).toHaveCount(0);
+  await command(page,'Workspace');
+  await page.getByRole('tab',{name:'Replace',exact:true}).click();
+  await button(page,'Undo replacements').click();
+  await button(page,'Close workspace').click();
+  await expect(page.locator('.ProseMirror p')).toHaveText(['Draft','Draft']);
 });

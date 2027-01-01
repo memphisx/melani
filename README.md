@@ -231,6 +231,12 @@ only open tabs, or quick notes. Open drafts take precedence over saved text.
 Search runs locally against Markdown source, including headings, links,
 templates and code blocks. Embedded image data is skipped.
 
+Enable **Prose only** to limit changes to literal text inside individual
+Markdown text spans. This skips front matter, code, image tags and link
+destinations. **Studio → Style guide → Preview changes** starts a prose
+preview using the saved rule. Select **Quick notes** separately to review
+notes.
+
 1. Enter the search and replacement text. Leave the replacement blank to
    delete matches. Literal search ignores case unless **Match case** is on.
 2. Choose **Preview changes**. Clear a checkbox to skip a document or a single

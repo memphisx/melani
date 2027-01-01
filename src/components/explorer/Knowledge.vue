@@ -19,7 +19,7 @@
           <q-item-section><q-item-label>{{location(p)}}</q-item-label><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{{viewText(p)}}</pre></q-item-section>
         </q-item></q-list>
       </div>
-      <ProjectStudio v-else-if="tab==='Home'||tab==='Studio'||tab==='Transfer'" :key="scope()" :scope="scope()" :tab="tab" :pages="pages" :stars="starred" @open="open" @close="opened=false" />
+      <ProjectStudio v-else-if="tab==='Home'||tab==='Studio'||tab==='Transfer'" :key="scope()" :scope="scope()" :tab="tab" :pages="pages" :stars="starred" :review-active="!!batch" @preview-rule="previewRule" @open="open" @close="opened=false" />
       <ComparePanel v-else-if="tab === 'Compare' && !busy" :pages="pages" @close="opened = false" />
       <div v-else-if="tab === 'Compare'" />
       <PublicationPanel v-else-if="tab === 'Book' && !busy" :pages="pages" :root="browserMode ? '' : ws.root || ''"
@@ -27,7 +27,7 @@
       <div v-else-if="tab === 'Book'" />
       <Collections v-else-if="tab === 'Collections'" :pages="pages" :location="location" :busy="busy"
         :root="ws.root || ''" :browser="browserMode" @open="open" />
-      <WorkspaceReplace v-else-if="tab === 'Replace'" v-model:working="working" v-model:batch="batch"
+      <WorkspaceReplace v-else-if="tab === 'Replace'" v-model:working="working" v-model:batch="batch" :rule="rule"
         :pages="pages" :busy="busy" :location="location" @open="open" @refresh="refresh" />
       <div v-else-if="tab === 'Templates'" class="col scroll q-pa-md">
         <TemplateLibrary v-model="personal" />
@@ -279,6 +279,13 @@ const availableTemplates = computed(() => [
 ]);
 const working = ref(false);
 const batch = shallowRef<Batch>();
+const rule = shallowRef<{ find: string; replacement: string }>();
+function previewRule(value: { find: string; replacement: string }) {
+  if (batch.value) return;
+  rule.value = value;
+  tab.value = 'Replace';
+}
+watch(tab, value => { if (value !== 'Replace') rule.value = undefined; });
 watch(() => ws.root, () => { batch.value = undefined; });
 function refresh(edits: Edit[]) {
   const changes = new Map(edits.map(edit => [edit.id, edit.after]));

@@ -213,6 +213,11 @@
                 <q-btn dense flat no-caps class="full-width" align="left" :label="label(m)" @click="entry = { ...m }" />
                 <div class="text-caption" style="overflow-wrap: anywhere">{{ m.body.slice(0, 180) }}</div>
                 <q-btn flat dense no-caps :label="$t('Insert')" :disable="!ui.activeEditor" @click="insert(m)" />
+                <q-btn v-if="m.kind === 'Style rule' && m.body.trim()" dense flat no-caps
+                  :disable="reviewActive || busy" :label="$t('Preview changes')"
+                  @click="emit('previewRule', { find: m.name, replacement: m.body })">
+                  <q-tooltip v-if="reviewActive">{{ $t('Finish review') }}</q-tooltip>
+                </q-btn>
                 <template v-if="view === 'Corkboard'">
                   <q-btn
                     dense
@@ -280,8 +285,8 @@ import {
 } from '@/services/studio';
 import { taskPlan } from '@/services/taskBoard';
 import Transfer from './Transfer.vue';
-const props = defineProps<{ scope: string; tab: string; pages: Page[]; stars: string[] }>();
-const emit = defineEmits<{ open: [page: Page]; close: [] }>();
+const props = defineProps<{ scope: string; tab: string; reviewActive: boolean; pages: Page[]; stars: string[] }>();
+const emit = defineEmits<{ open: [page: Page]; close: []; previewRule: [rule: { find: string; replacement: string }] }>();
 import { useWorkspaceStore } from '@/stores/workspace';
 import { useSettingsStore } from '@/stores/settings';
 const ws = useWorkspaceStore(),

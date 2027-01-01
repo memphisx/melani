@@ -1,5 +1,20 @@
+import { parseMarkdown } from './markdown';
+import type { Nodes } from 'mdast';
+
+// Only replace literal source spans inside one prose node. Decoded entities
+// and backslash escapes need a source map, so leave those nodes untouched.
+function* proseRanges(node: Nodes, content: string): Generator<[number, number]> {
+  if (node.type === 'text' && node.position) {
+    const start = node.position.start.offset!;
+    const end = node.position.end.offset!;
+    if (node.value === content.slice(start, end)) yield [start, end];
+  } else if ('children' in node) {
+    for (const child of node.children) yield* proseRanges(child, content);
+  }
+}
+
 export interface SearchDocument { id: string; content: string }
-export interface SearchOptions { find: string; replacement: string; regex: boolean; caseSensitive: boolean }
+export interface SearchOptions { find: string; replacement: string; regex: boolean; caseSensitive: boolean; proseOnly?: boolean }
 export interface Change { start: number; end: number; line: number; replacement: string }
 export interface MatchGroup { id: string; changes: Change[] }
 export interface Edit { id: string; before: string; after: string }
@@ -30,6 +45,8 @@ export function previewReplacements({ documents, options }: PreviewRequest): Mat
   let output = 0;
   for (const { id, content } of documents) {
     const changes: Change[] = [];
+    let ranges: Generator<[number, number]> | undefined;
+    let span: [number, number] | undefined;
     // Keep binary data out of the preview and never rewrite any part of an embedded image.
     const images = content.matchAll(/data:image\/[\w.+-]+;base64,[a-z0-9+/=]+/gi);
     let image = images.next().value;
@@ -40,6 +57,15 @@ export function previewReplacements({ documents, options }: PreviewRequest): Mat
       if (end === start) throw new Error('The expression matched empty text. Use a pattern that consumes at least one character.');
       while (image && image.index! + image[0].length <= start) image = images.next().value;
       if (image && image.index! < end) continue;
+      if (options.proseOnly) {
+        if (!ranges) {
+          ranges = proseRanges(parseMarkdown(content), content);
+          span = ranges.next().value;
+        }
+        while (span && span[1] <= start) span = ranges.next().value;
+        if (!span) break;
+        if (start < span[0] || end > span[1]) continue;
+      }
       const value = regex ? expand(replacement, match) : replacement;
       if (value === match[0]) continue;
       output += value.length;

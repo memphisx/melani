@@ -39,6 +39,7 @@
         </div>
         <div class="col-12 col-sm row items-center options">
           <q-checkbox v-model="caseSensitive" dense :label="$t('Match case')" />
+          <q-checkbox v-model="proseOnly" dense :label="$t('Prose only')" />
           <q-checkbox v-model="regex" dense :label="$t('Regular expression')" />
         </div>
         <div class="col-12 col-sm-auto row justify-end">
@@ -94,7 +95,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { browserMode } from '@/boot/host';
 import { useDocumentsStore, type Doc } from '@/stores/documents';
 import type { Page } from '@/services/knowledge';
@@ -105,13 +106,15 @@ type Item = Edit & { doc?: Doc; canSave?: boolean };
 export type Batch = { items: Item[]; notes: boolean };
 const batch = defineModel<Batch | undefined>('batch');
 const working = defineModel<boolean>('working', { required: true });
-const props = defineProps<{ pages: Page[]; busy: boolean; location: (p: Page) => string }>();
+const props = defineProps<{ pages: Page[]; rule?: { find: string; replacement: string } | undefined; busy: boolean; location: (p: Page) => string }>();
 const emit = defineEmits<{ open: [page: Page]; refresh: [edits: Edit[]] }>();
 const docs = useDocumentsStore();
 const scopes = [(browserMode ? 'Library' : 'Project') + ' and open tabs', 'Open tabs', 'Quick notes'];
 const scope = ref(scopes[0]!);
-const find = ref('');
-const replacement = ref('');
+const find = ref(props.rule?.find ?? '');
+const replacement = ref(props.rule?.replacement ?? '');
+const proseOnly = ref(!!props.rule);
+onMounted(() => { if (props.rule && !batch.value) preview(); });
 const regex = ref(false);
 const caseSensitive = ref(false);
 const error = ref('');
@@ -163,7 +166,7 @@ function clear() {
   limit.value = 100;
   error.value = '';
 }
-watch([find, replacement, regex, caseSensitive, scope, () => props.pages], clear);
+watch([find, replacement, proseOnly, regex, caseSensitive, scope, () => props.pages], clear);
 onBeforeUnmount(stop);
 function finish() {
   clear();
@@ -197,7 +200,7 @@ function preview() {
       error.value = 'Search timed out. Narrow the search or simplify the pattern.';
     }, 8000);
     job.postMessage({ documents, options: { find: find.value, replacement: replacement.value,
-      regex: regex.value, caseSensitive: caseSensitive.value } });
+      proseOnly: proseOnly.value, regex: regex.value, caseSensitive: caseSensitive.value } });
   } catch (e) { stop(); error.value = String(e); }
 }
 
