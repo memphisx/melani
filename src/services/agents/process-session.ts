@@ -34,7 +34,12 @@ export class ProcessSession {
       this.dispose();
       this.onExit(e.code, e.error);
     });
-    this.pid = await host.call('process:spawn', { cmd: resolved, args, ...(opts ? { opts } : {}) });
+    try {
+      this.pid = await host.call('process:spawn', { cmd: resolved, args, ...(opts ? { opts } : {}) });
+    } catch(error) {
+      this.dispose();
+      throw error;
+    }
   }
 
   write(data: string, end = false) {

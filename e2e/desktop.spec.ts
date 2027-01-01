@@ -374,3 +374,39 @@ test('workspace replacement reviews unopened files and stops saving on an extern
     await rm(root, { recursive: true, force: true, maxRetries: 3 });
   }
 });
+
+test('desktop distinguishes Claude sign-in from separately billed direct APIs',async()=>{
+  test.skip(process.platform==='win32','POSIX CLI fixture');
+  const root=await mkdtemp(join(tmpdir(),'mm-provider-'));
+  await writeFile(join(root,'claude'),'#!/bin/sh\n[ "$*" = "auth login" ] || exit 1\n',{mode:0o755});
+  const app=await _electron.launch({args:['--user-data-dir='+join(root,'profile'),resolve('dist/electron/UnPackaged')],
+    env:{...process.env,PATH:root+':'+process.env.PATH,ANTHROPIC_API_KEY:'fixture-only'}});
+  try{
+    const page=await app.firstWindow();
+    const button=(name:string)=>page.getByRole('button',{name,exact:true});
+    await button('Continue').click();
+    await page.getByText('Enable AI assistants',{exact:true}).click();
+    for(const name of ['Claude Code','Claude API','OpenAI API']){
+      const option=page.locator('.q-item').filter({has:page.getByText(name,{exact:true})}).getByRole('checkbox');
+      await option.click();
+      await expect(option).toBeChecked();
+    }
+    await button('Continue').click();
+    await button('Add').first().click();
+    await expect(page.getByText(/An Anthropic API key is set/)).toBeVisible();
+    await button('Sign in through Claude Code').click();
+    await expect(page.getByText(/Signed in through Claude Code/)).toBeVisible();
+    await button('Cancel').click();
+    await page.route('https://api.anthropic.com/v1/models',route=>route.fulfill({json:{data:[{id:'fixture-model'}]}}));
+    await button('Add').nth(1).click();
+    await expect(page.getByText(/Anthropic bills API use separately/).last()).toBeVisible();
+    await page.locator('input[type=password]').fill('session-test-key');
+    await button('Test connection').click();
+    await expect(page.getByText(/Connected\. 1 model/)).toBeVisible();
+    await button('Save').click();
+    await expect(page.getByText(/fixture-model/)).toBeVisible();
+    expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain('session-test-key');
+    await button('Add').nth(2).click();
+    await expect(page.getByText(/separately from ChatGPT/).last()).toBeVisible();
+  }finally{await app.close();await rm(root,{recursive:true,force:true});}
+});

@@ -1,15 +1,15 @@
 <template>
   <q-list bordered separator class="rounded-borders">
-    <q-item v-for="t in AGENT_TYPES" :key="t.type" tag="label" v-ripple>
+    <q-item v-for="t in AGENT_TYPES" :key="t.type" clickable @click="toggle(t.type,!s.enabledTypes.includes(t.type))">
       <q-item-section side top>
-        <q-checkbox :model-value="s.enabledTypes.includes(t.type)" @update:model-value="toggle(t.type, $event)" />
+        <q-checkbox @click.stop :aria-label="t.label" :model-value="s.enabledTypes.includes(t.type)" @update:model-value="toggle(t.type, $event)" />
       </q-item-section>
       <q-item-section avatar>
         <q-avatar size="32px" :color="t.color" text-color="white" :icon="t.icon" font-size="18px" />
       </q-item-section>
       <q-item-section>
         <q-item-label>{{ t.label }}</q-item-label>
-        <q-item-label caption>{{ t.description }}</q-item-label>
+        <q-item-label caption>{{ $t(t.description) }}</q-item-label>
       </q-item-section>
     </q-item>
   </q-list>

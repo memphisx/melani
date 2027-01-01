@@ -10,7 +10,7 @@
       </q-card-section>
       <q-card-actions align="right">
         <q-btn :label="$t('Cancel')" @click="close" />
-        <q-btn color="primary" :label="$t('Save')" :disable="!draft.name.trim()" @click="save" />
+        <q-btn color="primary" :label="$t('Save')" :disable="!draft.name.trim() || (direct(draft.type) && (!draft.apiKey.trim() || !draft.model.trim()))" @click="save" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -20,7 +20,7 @@
 import { computed, ref, watch } from 'vue';
 import AgentForm from './AgentForm.vue';
 import type { AgentProfile } from '@/services/agents/types';
-import { typeInfo } from '@/services/agents/types';
+import { direct, typeInfo } from '@/services/agents/types';
 import { useSettingsStore } from '@/stores/settings';
 import { useChatStore } from '@/stores/chat';
 
@@ -40,6 +40,7 @@ function close() {
 function save() {
   if (!draft.value) return;
   draft.value.name = draft.value.name.trim();
+  draft.value.configDir ??= '';
   settings.upsertAgent(draft.value);
   chat.invalidate(draft.value.id);
   close();

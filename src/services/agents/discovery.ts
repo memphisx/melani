@@ -1,4 +1,4 @@
-import type { AgentProfile } from './types';
+import { direct, directUrls, type AgentProfile } from './types';
 
 export interface TestResult {
   ok: boolean;
@@ -16,15 +16,21 @@ export function validServer(value: string): URL | null {
   }
 }
 
+export function apiHeaders(p:AgentProfile): Record<string,string>{
+  if(p.type==='ollama')return {};
+  if(p.type==='anthropic')return {'x-api-key':p.apiKey.trim(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+  return p.apiKey?{Authorization:'Bearer '+p.apiKey.trim()}:{};
+}
 export async function discoverModels(p: AgentProfile, signal?: AbortSignal): Promise<TestResult> {
   const ollama = p.type === 'ollama';
-  const url = validServer(p.url);
+  if(direct(p.type)&&!p.apiKey.trim())return {ok:false,message:'Enter your API key first.'};
+  const url = validServer(direct(p.type)?directUrls[p.type]:p.url);
   if (!url) return { ok: false, message: 'Enter an HTTP or HTTPS server address without credentials, query or fragment.' };
   const timeout = AbortSignal.timeout(10_000);
   url.pathname = url.pathname.replace(/\/+$/, '') + (ollama ? '/api/tags' : '/models');
   try {
     const response = await fetch(url.href, {
-      headers: !ollama && p.apiKey ? { Authorization: `Bearer ${p.apiKey}` } : {},
+      headers: apiHeaders(p), redirect:'error', credentials:'omit',
       signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
     });
     if (!response.ok) {

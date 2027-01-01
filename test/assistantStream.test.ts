@@ -43,3 +43,42 @@ it('ignores a late response containing a tool request after cancellation',async 
   expect(runTool).not.toHaveBeenCalled();
   expect(events).toEqual([{type:'done'}]);
 });
+
+it('uses native Claude Messages and returns a streamed tool result before continuing',async()=>{
+  const {AnthropicProvider}=await import('../src/services/agents/http-agents');
+  const {runTool}=await import('../src/services/mcp-tools');
+  vi.mocked(runTool).mockResolvedValue('draft');
+  const response=(events:unknown[])=>new Response([...events,{type:'message_stop'}].map(e=>'data: '+JSON.stringify(e)+'\n\n').join(''));
+  const request=vi.fn().mockResolvedValueOnce(response([
+    {type:'content_block_start',index:0,content_block:{type:'tool_use',name:'read',id:'one'}},
+    {type:'content_block_delta',index:0,delta:{partial_json:'{"id":'}},
+    {type:'content_block_delta',index:0,delta:{partial_json:'1}'}},
+    {type:'content_block_stop',index:0}
+  ])).mockResolvedValueOnce(response([{type:'content_block_delta',index:0,delta:{text:'Hello'}}]));
+  vi.stubGlobal('fetch',request);
+  const p={...newProfile('anthropic'),model:'example',apiKey:'fixture',url:'https://ignored.invalid'};
+  const events:ChatEvent[]=[];
+  await new AnthropicProvider(()=>p).send('Review',{cwd:null,history:[],systemPrompt:'test'},e=>events.push(e));
+  expect(request.mock.calls[0]![0]).toBe('https://api.anthropic.com/v1/messages');
+  expect(request.mock.calls[0]![1].headers['x-api-key']).toBe('fixture');
+  expect(JSON.parse(request.mock.calls[1]![1].body).messages.slice(-2)).toEqual([
+    {role:'assistant',content:[{type:'tool_use',id:'one',name:'read',input:{id:1}}]},
+    {role:'user',content:[{type:'tool_result',tool_use_id:'one',content:'draft'}]}
+  ]);
+  expect(events.slice(-2)).toEqual([{type:'text',text:'Hello'},{type:'done'}]);
+});
+it('does not send a direct API request without a session key',async()=>{
+  const request=vi.fn();
+  vi.stubGlobal('fetch',request);
+  const p={...newProfile('openai'),model:'example'};
+  const events:ChatEvent[]=[];
+  const provider=new HermesApiProvider(()=>p);
+  await provider.send('Hello',{cwd:null,history:[],systemPrompt:''},e=>events.push(e));
+  expect(request).not.toHaveBeenCalled();
+  expect(events[0]).toMatchObject({type:'error'});
+  p.apiKey='test';
+  request.mockResolvedValue(new Response('data: [DONE]\n'));
+  await provider.send('Hello',{cwd:null,history:[],systemPrompt:''},e=>events.push(e));
+  expect(request.mock.calls[0]![0]).toBe('https://api.openai.com/v1/chat/completions');
+  expect(request.mock.calls[0]![1].headers.Authorization).toBe('Bearer test');
+});

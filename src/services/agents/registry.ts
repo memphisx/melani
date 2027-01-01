@@ -1,7 +1,7 @@
 import { discoverModels, type TestResult } from './discovery';
 import type { AgentProfile, AgentProvider } from './types';
 import { ClaudeCodeProvider } from './claude-code';
-import { HermesApiProvider, OllamaProvider } from './http-agents';
+import { AnthropicProvider, HermesApiProvider, OllamaProvider } from './http-agents';
 import { HermesCliProvider } from './hermes-cli';
 import { ProcessSession } from './process-session';
 import { host } from '@/boot/host';
@@ -11,6 +11,8 @@ export function createProvider(profile: () => AgentProfile): AgentProvider {
     case 'claude': return new ClaudeCodeProvider(profile);
     case 'ollama': return new OllamaProvider(profile);
     case 'hermes-cli': return new HermesCliProvider(profile);
+    case 'anthropic': return new AnthropicProvider(profile);
+    case 'openai':
     case 'hermes-api': return new HermesApiProvider(profile);
   }
 }
@@ -44,6 +46,8 @@ export async function testAgent(p: AgentProfile, signal?: AbortSignal): Promise<
           ? { ok: true, message: `Found ${r.out.trim().split('\n')[0]} at ${bin}` }
           : { ok: false, message: r.out.trim().slice(0, 300) || `Exited with code ${r.code}` };
       }
+      case 'anthropic':
+      case 'openai':
       case 'ollama':
       case 'hermes-api':
         return discoverModels(p, signal);

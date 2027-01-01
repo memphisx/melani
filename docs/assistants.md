@@ -6,10 +6,26 @@ AI starts disabled. Open **Settings → Assistants**, enable the provider types 
 | --- | --- |
 | Ollama | Start the local server, enter its base URL and choose an installed model that supports tool calls. |
 | OpenAI-compatible API | Enter the API base URL, model ID and any required session key. Check whether the endpoint forwards requests. |
-| Claude Code | Install and authenticate the CLI separately. Set the command or binary path and optionally a profile-specific configuration directory. |
+| Claude Code | Install the official tool once. Choose **Sign in through Claude Code**. Advanced settings allow a custom installation or account directory. |
+| Claude API | Enter your Anthropic API key and choose a model. Uses the Messages API. |
+| OpenAI API | Enter your OpenAI API key and choose a model that supports Chat Completions and tools. |
 | Hermes CLI | Configure the CLI and its MCP server integration before using it. CLI permissions are managed outside Melani. |
 
 Use **Test connection** before sharing a document. HTTP model discovery does not send your document. An unlisted model can still work. Keys must be entered again after restarting.
+
+## Sign-in and costs
+
+**Already paying for Claude?** Choose **Claude Code → Add**. Use **Installation guide** if you need the official tool. Choose **Sign in through Claude Code** and sign in with the account tied to your eligible plan in your browser. If you already use Claude Code, check its active account before sending. The connection test checks the installation. Melani cannot verify your allowance or remaining balance.
+
+[Claude Code subscription limits](https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan) apply. Paid extra usage can incur charges. A computer with `ANTHROPIC_API_KEY` configured can use API billing even after subscription sign-in. Melani asks for confirmation when it detects this setting before starting a conversation. Cancel if you only want to use your plan. Other account settings inside Claude Code can also affect billing.
+
+**Prefer no installation?** Select **Claude API** or **OpenAI API**, choose **Add → Get an API key**, then enter the key in Melani. **Test connection** requests the model list. Select a chat model with tool support and save. After restarting, edit the profile to enter the key again.
+
+- Anthropic charges for [Claude API usage](https://platform.claude.com/docs/en/about-claude/pricing) separately. Any applicable API credits can offset those costs. Check the API account before relying on a plan allowance.
+- [OpenAI handles API billing separately from ChatGPT](https://help.openai.com/en/articles/9039756-managing-billing-for-chatgpt-and-the-api-platform). ChatGPT sign-in does not authorise API calls in Melani.
+- Hermes and custom servers use the provider configured by you or your administrator. Check its pricing and where it forwards data. Ollama running a local model uses your hardware. A remote or cloud model may incur fees.
+
+A single message can generate several requests as the assistant reads documents or uses tools. Read-only mode limits editing, and usage charges still apply. Check provider spending controls and usage dashboards before sharing a large project.
 
 ## Review a passage
 

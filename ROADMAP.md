@@ -170,7 +170,7 @@ with templates and permissioned WebAssembly transformations in dedicated workers
 
 ## Desktop writing assistants
 
-Ollama, OpenAI-compatible APIs, Claude Code and Hermes CLI use the existing
+Ollama, Claude API, OpenAI API, OpenAI-compatible servers, Claude Code and Hermes CLI use the existing
 project permissions. The assistant menu and note preview identify the model.
 The composer supports custom suggestions and editable annotation requests.
 Read-only editor tools enforce the same operation list for HTTP and MCP calls.

@@ -1,6 +1,6 @@
 import { validServer } from './discovery';
 
-export type AgentType = 'claude' | 'ollama' | 'hermes-cli' | 'hermes-api';
+export type AgentType = 'claude' | 'ollama' | 'hermes-cli' | 'hermes-api' | 'anthropic' | 'openai';
 
 /** A named, configured agent. Users may have several per type (work/personal, several servers…). */
 export interface AgentProfile {
@@ -31,21 +31,41 @@ export interface AgentTypeInfo {
 export const AGENT_TYPES: AgentTypeInfo[] = [
   {
     type: 'claude', label: 'Claude Code', icon: 'auto_awesome', color: 'deep-orange-5', locality: 'cloud',
-    description: 'Uses your locally installed Claude Code CLI and its subscription (personal, Team or Enterprise).',
+    description: 'Sign in through installed Claude Code with an eligible Claude plan. Limits apply. Paid extra usage or an existing API key can cause additional charges.',
+  },
+  {
+    type: 'anthropic', label: 'Claude API', icon: 'cloud', color: 'deep-orange-5', locality: 'cloud',
+    description: 'No installation. Anthropic bills API use separately from Claude subscriptions. Eligible API credits may apply. Usage beyond credits costs extra.',
+  },
+  {
+    type: 'openai', label: 'OpenAI API', icon: 'cloud', color: 'indigo-6', locality: 'cloud',
+    description: 'No installation. OpenAI bills API use separately from ChatGPT subscriptions. API calls consume credits or incur charges.',
   },
   {
     type: 'ollama', label: 'Ollama', icon: 'memory', color: 'grey-7', locality: 'local',
-    description: 'Models served by an Ollama server, on this machine or on your network.',
+    description: 'Local models run on your hardware. Cloud models or remote servers may send data off device and charge for usage.',
   },
   {
     type: 'hermes-cli', label: 'Hermes Agent (CLI)', icon: 'terminal', color: 'indigo-6', locality: 'cloud',
-    description: "Nous Research's Hermes Agent command-line tool.",
+    description: "Requires Hermes CLI. Its configured model provider may charge for requests.",
   },
   {
     type: 'hermes-api', label: 'Hermes / OpenAI-compatible API', icon: 'cloud', color: 'indigo-4', locality: 'cloud',
-    description: 'Any OpenAI-compatible endpoint, such as the Nous Portal API or a self-hosted server.',
+    description: 'Use your own server or API provider. Check its prices and data policy. A local server can forward requests to a paid service.',
   },
 ];
+export const directUrls = {anthropic:'https://api.anthropic.com/v1',openai:'https://api.openai.com/v1'};
+export function direct(type: AgentType): type is keyof typeof directUrls {
+  return type==='anthropic'||type==='openai';
+}
+export function billing(type:AgentType) {
+  switch(type){
+    case 'anthropic': return 'Claude API · separately billed';
+    case 'openai': return 'OpenAI API · separately billed';
+    case 'claude': return 'Claude Code · check plan and extra usage';
+    default: return 'Provider charges may apply';
+  }
+}
 export const typeInfo = (t: AgentType) => AGENT_TYPES.find((x) => x.type === t)!;
 
 // Only the configured endpoint is known. A local server may forward requests.
@@ -64,6 +84,8 @@ export function destination(p: AgentProfile) {
 
 export function newProfile(type: AgentType, name?: string): AgentProfile {
   const defaults: Record<AgentType, Partial<AgentProfile>> = {
+    anthropic:{url:directUrls.anthropic},
+    openai:{url:directUrls.openai},
     claude: { binary: 'claude' },
     ollama: { url: 'http://127.0.0.1:11434', model: 'llama3.1' },
     'hermes-cli': { binary: 'hermes' },

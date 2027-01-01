@@ -109,6 +109,10 @@ const handlers: { [C in Channel]?: Handler<C> } = {
   'process:spawn': procSvc.spawn,
   'process:stdin': procSvc.stdin,
   'process:kill': procSvc.kill,
+  'assistant:keyPage': ({type}) => shell.openExternal(type==='anthropic'
+    ? 'https://platform.claude.com/settings/keys' : 'https://platform.openai.com/api-keys'),
+  'claude:setup': () => shell.openExternal('https://code.claude.com/docs/en/setup'),
+  'claude:keyOverride': () => Boolean(process.env.ANTHROPIC_API_KEY),
   'process:which': procSvc.which,
   'mcp:start': mcpSvc.start,
   'mcp:stop': mcpSvc.stop,

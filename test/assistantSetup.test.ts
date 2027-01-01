@@ -11,7 +11,7 @@ it('lists Ollama models without sending an API key or prompt', async () => {
   vi.stubGlobal('fetch', fetch);
   const p = { ...newProfile('ollama'), apiKey: 'unused' };
   expect((await discoverModels(p)).models).toEqual(['a', 'z']);
-  expect(fetch).toHaveBeenCalledWith('http://127.0.0.1:11434/api/tags', { headers: {}, signal: expect.any(AbortSignal) });
+  expect(fetch).toHaveBeenCalledWith('http://127.0.0.1:11434/api/tags', { headers: {}, redirect:'error', credentials:'omit', signal: expect.any(AbortSignal) });
 });
 
 it('keeps the API base path and explains authentication failures', async () => {

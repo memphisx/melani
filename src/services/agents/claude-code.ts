@@ -1,4 +1,7 @@
 import type { AgentContext, AgentProvider, ChatEvent } from './types';
+import {Dialog} from 'quasar';
+import {host} from '@/boot/host';
+import {tr} from '../locale';
 import { ProcessSession } from './process-session';
 import { mcpCredential, revokeMcpCredential } from '../mcp-tools';
 import type { AgentProfile } from './types';
@@ -18,10 +21,25 @@ export class ClaudeCodeProvider implements AgentProvider {
   private emit: (e: ChatEvent) => void = () => undefined;
   private turnDone: (() => void) | null = null;
   private streamedText = false;
+  private generation=0;
+  private confirmedOverride=false;
   private stderr = '';
 
   async send(message: string, ctx: AgentContext, onEvent: (e: ChatEvent) => void) {
+    const generation=this.generation;
     this.emit = onEvent;
+    if(!this.proc?.running&&!this.confirmedOverride&&await host.call('claude:keyOverride')){
+      if(generation!==this.generation)return;
+      const approved=await new Promise<boolean>(resolve=>{
+        Dialog.create({title:tr('Check Claude billing'),
+          message:tr('An Anthropic API key is set on this computer. Claude Code may bill the API instead of your plan.'),
+          ok:tr('Continue'),cancel:tr('Cancel')}).onOk(()=>resolve(true)).onDismiss(()=>resolve(false));
+      });
+      if(generation!==this.generation)return;
+      if(!approved){onEvent({type:'error',message:tr('Cancelled before sending.')});return;}
+      this.confirmedOverride=true;
+    }
+    if(generation!==this.generation)return;
     if (!this.proc?.running) await this.spawn(ctx);
     this.streamedText = false;
     const done = new Promise<void>((r) => (this.turnDone = r));
@@ -125,11 +143,14 @@ export class ClaudeCodeProvider implements AgentProvider {
   }
 
   stop() {
+    this.generation++;
     // Killing ends the turn; the session resumes from sessionId on the next message.
     this.proc?.kill();
   }
 
   reset() {
+    this.generation++;
+    this.confirmedOverride=false;
     revokeMcpCredential(this.profile().id);
     this.proc?.kill();
     this.proc = null;

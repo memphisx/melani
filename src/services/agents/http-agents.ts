@@ -1,6 +1,7 @@
 import type { AgentContext, AgentProvider, ChatEvent } from './types';
 import { openAiTools, runTool } from '../mcp-tools';
-import type { AgentProfile } from './types';
+import {apiHeaders} from './discovery';
+import {direct, directUrls, type AgentProfile } from './types';
 
 const MAX_TOOL_ROUNDS = 12;
 
@@ -33,6 +34,8 @@ abstract class ToolLoopProvider implements AgentProvider {
       { role: 'user', content: message },
     ];
     try {
+      const p=this.profile();
+      if(direct(p.type)&&(!p.apiKey.trim()||!p.model.trim()))throw Error('Open Settings → Assistants to enter your session API key and choose a model.');
       for (let i = 0; i < MAX_TOOL_ROUNDS; i++) {
         const { text, calls, rawCalls } = await this.round(messages, signal, (t) => {
           if (!signal.aborted) onEvent({ type: 'text', text: t });
@@ -144,13 +147,14 @@ export class HermesApiProvider extends ToolLoopProvider {
 
   protected async round(messages: Msg[], signal: AbortSignal, onText: (t: string) => void) {
     const s = this.profile();
-    const res = await fetch(`${s.url.trim().replace(/\/+$/, '')}/chat/completions`, {
+    const base=s.type==='openai'?directUrls.openai:s.url.trim().replace(/\/+$/, '');
+    const res = await fetch(`${base}/chat/completions`, {
       method: 'POST',
       signal,
       headers: {
         'Content-Type': 'application/json',
-        ...(s.apiKey ? { Authorization: `Bearer ${s.apiKey}` } : {}),
-      },
+        ...apiHeaders(s),
+      },redirect:'error',credentials:'omit',
       body: JSON.stringify({ model: s.model, messages, tools: openAiTools(), stream: true }),
     });
     let text = '';
@@ -186,5 +190,54 @@ function safeJson(s: string): Record<string, unknown> {
     return s ? (JSON.parse(s) as Record<string, unknown>) : {};
   } catch {
     return {};
+  }
+}
+
+// Anthropic requires one user turn containing all tool results from the preceding response.
+export class AnthropicProvider extends ToolLoopProvider {
+  protected toolMessage(call:ToolCall,output:string):Msg{
+    return {role:'tool',tool_call_id:call.id,content:output};
+  }
+  protected async round(messages:Msg[],signal:AbortSignal,onText:(text:string)=>void){
+    const p=this.profile();
+    const turns:{role:string;content:unknown[]}[]=[];
+    for(const m of messages){
+      if(m.role==='system')continue;
+      if(m.role==='tool'){
+        if(turns.at(-1)?.role!=='user')turns.push({role:'user',content:[]});
+        turns.at(-1)!.content.push({type:'tool_result',tool_use_id:m.tool_call_id,content:m.content});
+      }else{
+        const content:unknown[]=m.content?[{type:'text',text:m.content}]:[];
+        if(m.role==='assistant')content.push(...(m.tool_calls??[]));
+        if(content.length)turns.push({role:m.role,content});
+      }
+    }
+    const tools=openAiTools().map(({function:f})=>({name:f.name,description:f.description,input_schema:f.parameters}));
+    const res=await fetch(directUrls.anthropic+'/messages',{
+      method:'POST',signal,redirect:'error',credentials:'omit',
+      headers:{'Content-Type':'application/json',...apiHeaders(p)},
+      body:JSON.stringify({model:p.model,system:messages[0]?.content||undefined,messages:turns,tools,stream:true,max_tokens:4096})
+    });
+    const calls:ToolCall[]=[];
+    const pending=new Map<number,{id:string;name:string;json:string}>();
+    let text='',finished=false;
+    for await(const record of ndjson(res,true)){
+      const event=record as {type:string;index:number;content_block?:{type:string;name:string;id:string};delta?:{text?:string;partial_json?:string;stop_reason?:string}};
+      const block=event.content_block;
+      if(event.type==='content_block_start'&&block?.type==='tool_use')pending.set(event.index,{id:block.id,name:block.name,json:''});
+      const call=pending.get(event.index);
+      if(event.type==='content_block_delta'){
+        if(event.delta?.text){text+=event.delta.text;onText(event.delta.text);}
+        if(call)call.json+=event.delta?.partial_json??'';
+      }
+      if(event.type==='content_block_stop'&&call){
+        calls.push({id:call.id,name:call.name,args:JSON.parse(call.json||'{}')});
+        pending.delete(event.index);
+      }
+      if(event.delta?.stop_reason==='max_tokens')throw Error('Claude reached the response limit. Try a shorter passage.');
+      if(event.type==='message_stop')finished=true;
+    }
+    if(!finished||pending.size)throw Error('Incomplete Claude response. No pending edits were applied.');
+    return {text,calls,rawCalls:calls.map(c=>({type:'tool_use',name:c.name,id:c.id,input:c.args}))};
   }
 }

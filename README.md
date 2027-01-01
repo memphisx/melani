@@ -548,6 +548,8 @@ with matching filenames stay independent. Library backups include parent choices
 
 ### Choosing a desktop assistant model
 
+For an eligible **Claude subscription**, select **Claude Code**, install the official tool once and choose **Sign in through Claude Code**. For a connection without a CLI, choose **Claude API** or **OpenAI API**. These use separately billed API accounts. Check [sign-in and costs](docs/assistants.md#sign-in-and-costs) before sending a request.
+
 In **Settings → Assistants**, add or edit an Ollama or OpenAI-compatible
 profile. Enter the server address and choose **Test connection**. Melani
 requests the model list without sending a document or chat message. Choose
@@ -725,6 +727,7 @@ To port to another host (e.g. KlainMainLang with a WebKit SPA), implement `HostB
 - **Assistants are named profiles.** You can add several per type, for example *Claude — Personal* and *Claude — Work* (each with its own `CLAUDE_CONFIG_DIR`), or one Ollama server per machine. Manage them in Settings → Assistants. Each one has *Test connection* and shows whether its data stays on this machine or leaves it.
   - **Claude Code**: runs the local `claude` CLI with stream-json input and output, keeps one process per conversation, and uses the editor's MCP server. Melani disables Claude’s built-in `Edit` and `Write` tools. Review the CLI’s own permissions separately.
   - **Ollama**: `/api/chat` with streaming and tool calling. Tools run in-process.
+  - **Claude API** and **OpenAI API** use the provider directly with a session key, streaming and editor tools.
   - **Hermes / OpenAI-compatible API**: streaming tool calls.
   - **Hermes Agent CLI**: `hermes chat -q`, with the MCP URL and token passed in env vars.
 - **Projects are connected to assistants.** The first time you use AI in a project (or on loose files), you pick which assistant that project's documents may go to. Picking an assistant the project isn't connected to shows a warning, because some documents may only be allowed on specific subscriptions (local only, or a company Enterprise account). You can then *also allow* it, *only allow* it, or keep the current one. Settings → Assistants → Project connections lists every project's connected and default assistants.

@@ -1,6 +1,7 @@
 import { Dialog } from 'quasar';
 import type { AgentProfile } from './types';
-import { destination, profileLocality, typeInfo } from './types';
+import {tr} from '../locale';
+import { billing,destination, profileLocality, typeInfo } from './types';
 
 const where = (a: AgentProfile) =>
   profileLocality(a) === 'local' ? 'goes to a local server that may forward requests' : `is sent to ${typeInfo(a.type).label} (“${a.name}”)`;
@@ -20,7 +21,7 @@ export function askConnect(project: string | null, agents: AgentProfile[]): Prom
         type: 'radio',
         model: agents[0]?.id ?? '',
         items: agents.map((a) => ({
-          label: `${a.name} — ${typeInfo(a.type).label} · ${destination(a)}`,
+          label: `${a.name} — ${typeInfo(a.type).label} · ${destination(a)} · ${tr(billing(a.type))}`,
           value: a.id,
         })),
       },
@@ -43,7 +44,7 @@ export function confirmSwitch(project: string | null, from: AgentProfile[], to: 
       html: true,
       message:
         `<p>${esc(projectLabel(project))} is connected to <b>${from.map((a) => esc(a.name)).join(', ') || 'no assistant'}</b>.</p>` +
-        `<p>If you continue, content from this project ${esc(where(to))}.</p>` +
+        `<p>If you continue, content from this project ${esc(where(to))}.</p><p>${esc(tr(typeInfo(to.type).description))}</p>` +
         '<p class="text-warning"><b>Some documents may only be allowed on specific subscriptions</b> ' +
         '(for example local only, or only through a company-managed Enterprise account). ' +
         'Check before you continue.</p>',

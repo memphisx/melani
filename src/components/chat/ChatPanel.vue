@@ -102,6 +102,7 @@
         <q-separator />
         <div class="q-pa-sm">
           <div v-if="chat.current" class="text-caption mm-text-2 ellipsis">{{ destination(chat.current) }}{{ chat.current.model ? ' · ' + chat.current.model : '' }}</div>
+          <div v-if="chat.current" class="text-caption">{{ $t(billing(chat.current.type)) }}</div>
           <q-toggle dense v-model="settings.s.readOnlyTools" :label="$t('Read-only editor tools')" :disable="chat.busy" class="q-my-sm" />
           <div v-if="settings.s.readOnlyTools" class="text-caption mm-text-2">Applies to all Melani assistants. External CLI permissions are separate.</div>
           <q-btn v-if="docs.canUndoAssistant" flat dense no-caps icon="undo" :label="$t('Undo last assistant edit')" :disable="chat.busy" @click="docs.undoAssistant" />
@@ -128,7 +129,7 @@
 
 <script setup lang="ts">
 import AssistantOptions from "./AssistantOptions.vue";
-import { destination } from '@/services/agents/types';
+import { billing,destination } from '@/services/agents/types';
 import { storeToRefs } from 'pinia';
 import NoteContext from './NoteContext.vue';
 import type { NoteExcerpt } from '@/services/related';
