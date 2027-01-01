@@ -20,5 +20,6 @@ export interface EditorHandle {
   insertReference(label: string, body?: string): boolean;
   insertImage(markdown: string): void;
   /** insert inline Markdown at a window point (a drop), or at the cursor */
+  insertBlock(markdown: string): void;
   insertAt(markdown: string, at?: { x: number; y: number }): void;
 }

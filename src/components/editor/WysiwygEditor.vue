@@ -249,6 +249,14 @@ const handle: EditorHandle = {
       src: item.url, alt: item.alt, title: imageTitle(item.style),
     }));
   },
+  insertBlock(md) {
+    if (!editor || props.readonly) return;
+    editor.action(ctx => {
+      const view = ctx.get(editorViewCtx);
+      insertPos(md, view.state.selection.head, false)(ctx);
+      view.focus();
+    });
+  },
   insertAt(md, at) {
     if (!editor || props.readonly) return;
     editor.action((ctx) => {

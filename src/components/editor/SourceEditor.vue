@@ -203,11 +203,15 @@ function linePrefix(prefix: string, strip = /^(#{1,6}\s|>\s|[-*+]\s(\[[ x]\]\s)?
   view.dispatch({ changes });
 }
 
-function insertBlock(text: string) {
+function insertBlock(md: string) {
   if (!view) return;
-  const pos = view.state.selection.main.to;
-  const line = view.state.doc.lineAt(pos);
-  view.dispatch({ changes: { from: line.to, insert: `\n\n${text}\n` } });
+  const doc = view.state.doc;
+  const line = doc.lineAt(view.state.selection.main.to);
+  const before = line.length ? '\n\n' : line.number > 1 ? '\n' : '';
+  const after = line.to < doc.length ? '\n' : '';
+  const insert = before + md + after;
+  view.dispatch({ changes: { from: line.to, insert }, selection: { anchor: line.to + insert.length } });
+  view.focus();
 }
 
 const handle: EditorHandle = {
@@ -222,6 +226,7 @@ const handle: EditorHandle = {
   insertImage(md) {
     if (view) view.dispatch(view.state.replaceSelection(md));
   },
+  insertBlock,
   insertAt(md, at) {
     if (!view) return;
     const pos = (at && view.posAtCoords(at)) ?? view.state.selection.main.head;

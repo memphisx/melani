@@ -154,3 +154,16 @@ export function reviewStyle(text: string, materials: Material[]) {
   scan(parseMarkdown(text));
   return hits;
 }
+
+export function sourceLabel(source: Material | null) {
+  return source ? [source.name, source.from].filter(Boolean).join(' — ') : '';
+}
+
+// Store the attribution as text so a quotation remains usable after a source
+// is removed, renamed or transferred without its original database ID.
+export function quotationMarkdown(quote: Material) {
+  const credit = [quote.from.trim(), quote.to.trim()].filter(Boolean).join(', ');
+  const body = quote.body.replace(/\r\n?/g, '\n').split('\n')
+    .map(line => line ? '> ' + line : '>').join('\n');
+  return credit ? body + '\n\n— ' + credit : body;
+}

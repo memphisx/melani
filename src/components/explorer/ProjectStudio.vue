@@ -166,7 +166,26 @@
               :options="pages.map((p) => p.name)"
               v-model="entry.from"
             />
-            <q-input v-else dense :label="$t('Source, character or reference')" v-model="entry.from" maxlength="500" />
+            <q-input v-else dense :label="$t('Source, character or reference')" v-model="entry.from" maxlength="500">
+              <template v-if="entry.kind === 'Quotation'" #append>
+                <q-btn flat dense round icon="menu_book" :aria-label="$t('Choose a saved source')">
+                  <q-tooltip>{{ $t('Choose a saved source') }}</q-tooltip>
+                  <q-menu class="mm-overlay-menu" @before-show="sourceQuery = ''">
+                    <q-list dense style="width: min(360px, 85vw)">
+                      <q-item><q-item-section>
+                        <q-input dense autofocus :label="$t('Search sources')" v-model="sourceQuery" />
+                      </q-item-section></q-item>
+                      <q-item v-if="!sourceOptions.length">{{ $t('No matches') }}</q-item>
+                      <q-item v-for="source in sourceOptions" :key="source.id" clickable v-close-popup
+                        @click="entry.from = sourceLabel(source)">
+                        <q-item-section style="overflow-wrap:anywhere">{{ sourceLabel(source) }}</q-item-section>
+                      </q-item>
+                    </q-list>
+                  </q-menu>
+                </q-btn>
+              </template>
+            </q-input>
+            <q-input v-if="entry.kind === 'Quotation'" dense :label="$t('Page or section')" v-model="entry.to" maxlength="120" />
             <q-input
               type="textarea"
               rows="7"
@@ -212,6 +231,9 @@
                 </div>
                 <q-btn dense flat no-caps class="full-width" align="left" :label="label(m)" @click="entry = { ...m }" />
                 <div class="text-caption" style="overflow-wrap: anywhere">{{ m.body.slice(0, 180) }}</div>
+                <div v-if="m.kind === 'Quotation'" class="text-caption" style="overflow-wrap:anywhere">
+                  {{ [m.from, m.to].filter(Boolean).join(', ') }}
+                </div>
                 <q-btn flat dense no-caps :label="$t('Insert')" :disable="!ui.activeEditor" @click="insert(m)" />
                 <q-btn v-if="m.kind === 'Style rule' && m.body.trim()" dense flat no-caps
                   :disable="reviewActive || busy" :label="$t('Preview changes')"
@@ -276,6 +298,8 @@ import {
   styleIssues,
   reviewStyle,
   referenceDraft,
+  quotationMarkdown,
+  sourceLabel,
   distinctSources,
   attachment,
   zotero,
@@ -365,7 +389,10 @@ const filtered = computed(() =>
     )
     .sort((a, b) => (view.value === 'Timeline' ? a.day.localeCompare(b.day) : a.order - b.order)),
 );
-const sourceLabel = (m: Material | null) => m ? [m.name, m.from].filter(Boolean).join(' — ') : '';
+const sourceQuery = ref('');
+const sourceOptions = computed(() => items.value
+  .filter(m => m.kind === 'Source' && sourceLabel(m).toLowerCase().includes(sourceQuery.value.trim().toLowerCase()))
+  .sort((a, b) => a.name.localeCompare(b.name)));
 const sources = computed(() => {
   const matches = new Set(filtered.value);
   const selected = new Set(chosen.value ?? []);
@@ -395,13 +422,8 @@ function draft(content: string) {
   emit('close');
 }
 function insert(m: Material) {
-  ui.activeEditor?.insertAt(
-    ['Block', 'Variable'].includes(m.kind)
-      ? token(m)
-      : m.kind === 'Quotation'
-        ? '> ' + m.body + '\n\n— ' + m.from
-        : m.body,
-  );
+  if (m.kind === 'Quotation') ui.activeEditor?.insertBlock(quotationMarkdown(m));
+  else ui.activeEditor?.insertAt(['Block', 'Variable'].includes(m.kind) ? token(m) : m.body);
   emit('close');
 }
 async function load() {

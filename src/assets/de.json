@@ -882,5 +882,8 @@
   "Signed in with ChatGPT through Codex. Plan limits apply.": "Über Codex mit ChatGPT angemeldet. Tariflimits gelten.",
   "Codex is using an API key. API charges apply. Sign in with ChatGPT to use your plan.": "Codex verwendet einen kostenpflichtigen API-Schlüssel. Melde dich mit ChatGPT an, um deinen Tarif zu nutzen.",
   "Could not verify the Codex sign-in method. Check your account before sending.": "Codex-Anmeldung nicht bestätigt. Prüfe dein Konto vor dem Senden.",
-  "Prose only": "Nur Fließtext"
+  "Prose only": "Nur Fließtext",
+  "Choose a saved source": "Gespeicherte Quelle auswählen",
+  "Search sources": "Quellen durchsuchen",
+  "Page or section": "Seite oder Abschnitt"
 }

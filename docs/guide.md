@@ -107,6 +107,8 @@ Open **Workspace → Home** to see writing progress, upcoming tasks and favourit
 
 Under **Studio → Research**, open **Bibliography preview**. By default it includes every source matching the search. Select entries under **Sources to include** to keep a shortlist as you search. Clear the selection to return to all matches. Choose **New draft** to create a separate Markdown bibliography. This leaves the manuscript untouched.
 
+To quote a source, choose **Quotation** under **Entry type**. Use the book icon beside the source field to search saved titles and references, or type a credit. Add a page or section if needed. **Insert** adds the quotation after the current block in Document view or after the current line in Source view. The editable credit is a copy, so renaming a source later leaves earlier quotations unchanged. Private source notes stay out of the credit.
+
 Under **Studio → Style guide**, save a phrase to avoid and its preferred wording. Expand **Check project wording** to review matching drafts and line numbers. Select a document to open it. The report skips front matter and code samples.
 
 Choose **Preview changes** on a saved style rule to open **Replace** with **Prose only** checked. Review the highlighted suggestions, deselect unwanted changes, then choose **Apply to drafts**. Use **Undo replacements** to reverse the group before finishing review. Quick notes have a separate search scope. A report may contain more matches than the preview because the preview skips unchanged matches, text crossing formatting boundaries and spans containing decoded escapes or entities.

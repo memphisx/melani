@@ -221,7 +221,7 @@ const docs = useDocumentsStore();
 const ui = useUiStore();
 function insertBlock(text:string){
   if(!docs.active || !ui.activeEditor)return;
-  ui.activeEditor.insertAt('\n\n'+text.trim()+'\n\n');
+  ui.activeEditor.insertBlock(text.trim());
   opened.value=false;
 }
 const ws = useWorkspaceStore();
