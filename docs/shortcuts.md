@@ -6,6 +6,9 @@ Use Command on macOS and Ctrl elsewhere for **Mod**. Some combinations may be re
 | --- | --- | --- |
 | F1 or Mod+Shift+P | Search commands | Main editor |
 | Up / Down, Enter | Choose and run a command | Command palette |
+| Enter or Down | Move to the next visible row | Worksheet cell |
+| Shift+Enter or Up | Move to the previous visible row | Worksheet cell |
+| Tab, then Enter or Space | Activate Move scene earlier or Move scene later | Studio corkboard |
 | Tab | Cancel shortcut recording and move focus | Shortcut editor |
 | Mod+S | Save the document or focused related note | Editor |
 | Mod+O | Open or import a file | Editor |

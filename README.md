@@ -351,7 +351,7 @@ Android. Desktop can save slide PDFs directly. Browsers and Android use the prin
 Check the preview and split crowded slides before exporting.
 
 PowerPoint import extracts titles, text, speaker notes and supported embedded
-images into Markdown. **Insert slide image** embeds a PNG, JPEG or GIF up to 8 MiB in the Markdown file.
+images into Markdown. **Slide design → Embed slide video** adds one local MP4 or WebM per slide, up to 16 MiB. PowerPoint export includes the video. Playback depends on the viewer and codec. During recording, play the video in the presenter preview to capture the moving image. **Insert slide image** embeds a PNG, JPEG or GIF up to 8 MiB in the Markdown file.
 Linked images appear as labels. Simple bar charts export as editable PowerPoint charts with embedded data. Melani exports diagrams as PNGs with their
 source in picture metadata and records design choices on the accent shape.
 Reimport can recover these while the metadata remains intact. Complex layouts,
@@ -513,7 +513,7 @@ Use the browser or Android library backup to transfer quick notes on those platf
 
 ## Research, planning and capture
 
-Open **Workspace → Home** to search drafts and indexed research together. Use **Studio** for sources, characters, timelines and scenes. **Transfer** moves selected work between installations or imports other writing projects. See the [workflow guide](docs/guide.md#studio-and-project-transfer) for supported formats and limits.
+Open **Workspace → Home** to search drafts and indexed research together. Use **Studio** for sources, characters, timelines and scenes. **Transfer** moves selected work between installations or imports other writing projects. Add extra attachments or opt in to sharing version history, review discussions and annotations. The project ZIP is unencrypted. See the [workflow guide](docs/guide.md#studio-and-project-transfer) for supported formats and limits.
 
 Press **F1 → Capture and share** for dictation, read-aloud, handwriting or a direct device transfer. **F1 → Manage extensions** includes [local automation rules](docs/extensions.md#local-automations). A desktop installation can use a [portable profile](docs/recovery.md#portable-desktop-profile).
 
@@ -628,7 +628,7 @@ Workspace → Compare shows two Markdown texts and their differences. Create nam
 
 ## Interface language
 
-Choose English, Ελληνικά or Deutsch during setup or in **Settings → Appearance**. Greek covers setup, navigation, command search and common controls. Some tools and messages still use English. This preference is independent of spelling and OCR language.
+Choose English, Ελληνικά or Deutsch during setup or in **Settings → Appearance**. Greek and German cover setup, navigation, command search, capture, worksheet controls, review actions, Studio and project transfer. Some tools and messages still use English. This preference is independent of spelling and OCR language.
 
 ## Project search by meaning
 

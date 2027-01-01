@@ -69,3 +69,18 @@ Word import follows inherited heading styles and reads footnotes and spanning ta
 ## Direct device transfer
 
 The default browser test exchanges a multi-chunk file over a browser test channel and compares every byte. To exercise real WebRTC on a host that permits direct connections, run `MELANI_LIVE_RTC=1 npx playwright test e2e/local-tools.spec.ts -g 'local transfer'` after building the web app. For separate devices, use **Capture and share → Local transfer** on both devices, exchange codes privately and compare the downloaded file with the original. Client isolation, local network permissions and multicast DNS restrictions can prevent a connection. Melani has no relay fallback.
+
+## Optional model checks
+
+Use an isolated Playwright profile with the built web app. These checks download actual public weights and can consume hundreds of MB or more. Run one model at a time.
+
+```sh
+MELANI_LIVE_MODEL=whisper-tiny npx playwright test e2e/local-tools.spec.ts -g 'real model'
+MELANI_LIVE_MODEL=Qwen2.5-0.5B-Instruct npx playwright test e2e/local-tools.spec.ts -g 'real model'
+```
+
+The test starts a second worker after disabling browser networking. It uses synthetic silence or a short greeting prompt. No user documents or account credentials are needed. The larger writing model can be selected with `Qwen2.5-1.5B-Instruct` on machines with sufficient RAM.
+
+## Presentation video
+
+The Chromium check generates a short silent WebM clip, verifies the clip survives PPTX export and reimport, then decodes the recorded presentation and checks the slide pixels. Unit tests check MP4 and WebM package relationships. Verify actual codec playback and soundtrack support separately in the target viewer.
