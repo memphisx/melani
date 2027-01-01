@@ -1,5 +1,10 @@
 import { db } from './db';
-export interface PageNote { file:string; page:number; text:string; bookmark?:boolean; highlights?:{quote:string;comment:string;pin?:[number,number]}[] }
+export type Point=[number,number];
+export type Mark={kind:'Highlight'|'Underline'|'StrikeOut'|'Ink';points:Point[]};
+export function validMark(mark:Mark){
+ return !!mark&&['Highlight','Underline','StrikeOut','Ink'].includes(mark.kind)&&Array.isArray(mark.points)&&mark.points.length>=2&&mark.points.length<=2048&&mark.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+}
+export interface PageNote { file:string; page:number; text:string; bookmark?:boolean; highlights?:{quote:string;comment:string;pin?:[number,number];mark?:Mark}[] }
 export function savePageNote(note:PageNote, expected:string | PageNote) {
   return db.transaction('rw',db.pageNotes,async () => {
     const key:[string,number] = [note.file,note.page];

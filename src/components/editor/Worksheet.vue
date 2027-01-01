@@ -10,11 +10,16 @@
       </q-toolbar>
       <div class="q-px-md scroll">
         <div class="row items-center q-gutter-xs">
+          <q-select dense class="col" label="Sheet" emit-value map-options :options="tabs.map((t,value)=>({label:t.name,value}))" :model-value="index" @update:model-value="activate"/>
+          <q-btn round dense flat icon="add" aria-label="Add worksheet" :disable="tabs.length>=32" @click="addSheet"/>
+          <q-btn dense flat v-for="format in formats" :key="format" :label="format" @click="saveBook(format)"/>
+        </div>
+        <div class="row items-center q-gutter-xs">
           <q-file
             dense
             class="col"
             :model-value="null"
-            accept=".csv,.json"
+            accept=".csv,.json,.xlsx,.ods"
             :label="$t('Open CSV or sheet')"
             @update:model-value="load"
           />
@@ -82,6 +87,12 @@
           <span class="text-caption">Column {{ column(c) }} · {{ data.widths[c] }} px</span>
           <q-slider class="col" dense v-model="data.widths[c]" :aria-label="$t('Column width')" :min="72" :max="480" />
         </div>
+        <div class="row q-gutter-sm">
+          <q-input class="col" dense clearable label="Filter rows" v-model="filter"/>
+          <q-select dense class="col" label="Sort by active column" v-model="sort" :options="['Original','Ascending','Descending']"/>
+          <q-select dense label="Chart" v-model="chart" :options="['None','Bars','Lines']"/>
+        </div>
+        <template v-if="chart!=='None'"><div class="text-caption">First column labels, up to four series and 16 rows. Sorting and filters affect the view only.</div><DataChart :rows="visible.map(i=>values[i]!)" :kind="chart"/></template>
         <div class="scroll q-mb-sm" style="max-height: 35vh">
           <table class="worksheet" :style="{ width: 40 + data.widths.reduce((a, b) => a + b, 0) + 'px' }">
             <colgroup>
@@ -95,7 +106,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(row, i) in values" :key="i">
+              <tr v-for="i in visible" :key="i">
                 <th>{{ i + 1 }}</th>
                 <td
                   v-for="j in columns(data, i)"
@@ -105,7 +116,7 @@
                 >
                   <input
                     :aria-label="cell(i, j)"
-                    :value="i === r && j === c ? data.rows[i]![j] : row[j]"
+                    :value="i === r && j === c ? data.rows[i]![j] : values[i]![j]"
                     maxlength="16000"
                     @focus="
                       r = i;
@@ -148,6 +159,8 @@
   </EditorPopup>
 </template>
 <script setup lang="ts">
+import DataChart from './DataChart.vue';
+import type {Tab} from '@/services/workbook';
 import { computed, ref, watch } from 'vue';
 import EditorPopup from './EditorPopup.vue';
 import { useDocumentsStore } from '@/stores/documents';
@@ -203,7 +216,23 @@ function run(fn: () => void) {
     error.value = String(e);
   }
 }
+const formats=['xlsx','ods'] as const;
+const tabs=ref<Tab[]>([{name:'Sheet1',data:data.value}]),index=ref(0),filter=ref(''),sort=ref('Original'),chart=ref('None');
+const visible=computed(()=>{
+ const rows=values.value.map((_,i)=>i).slice(1).filter(i=>values.value[i]!.join(' ').toLowerCase().includes((filter.value||'').toLowerCase()));
+ if(sort.value!=='Original')rows.sort((a,b)=>values.value[a]![c.value]!.localeCompare(values.value[b]![c.value]!,undefined,{numeric:true})*(sort.value==='Ascending'?1:-1));
+ return [0,...rows];
+});
+function activate(i:number){index.value=i;filter.value='';sort.value='Original';reset(tabs.value[i]!.data)}
+function addSheet(){
+ let j=tabs.value.length+1;while(tabs.value.some(t=>t.name.toLowerCase()==='sheet'+j))j++;
+ tabs.value.push({name:'Sheet'+j,data:sheet([['','',''],['','',''],['','','']])});activate(tabs.value.length-1);
+}
+async function saveBook(format:'xlsx'|'ods'){
+ try{download('workbook.'+format,(await import('@/services/workbook')).saveWorkbook(tabs.value,format))}catch(e){error.value=String(e)}
+}
 function reset(s: Sheet) {
+  tabs.value[index.value]!.data=s;
   r.value = c.value = 0;
   data.value = s;
 }
@@ -214,6 +243,9 @@ async function load(file: File | null) {
     return;
   }
   try {
+    if(/\.(xlsx|ods)$/i.test(file.name)){
+      tabs.value=(await import('@/services/workbook')).openWorkbook(await file.arrayBuffer());activate(0);return;
+    }
     reset(importSheet(await file.text(), /\.json$/i.test(file.name)));
   } catch (e) {
     error.value = String(e);

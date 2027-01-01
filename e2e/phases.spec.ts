@@ -307,7 +307,7 @@ test('Greek interface persists without translating document content', async ({pa
 test('worksheet calculates and previews merged letters without editing the source',async({page})=>{
   await start(page,'Hello {{Name}}, total {{Total}}');
   await command(page,'Worksheet');
-  await page.locator('input[type=file][accept=".csv,.json"]').setInputFiles({name:'data.csv',mimeType:'text/csv',buffer:Buffer.from('Name,Price,Total\nDana,12,=B2*2')});
+  await page.locator('input[type=file][accept*=".csv"]').setInputFiles({name:'data.csv',mimeType:'text/csv',buffer:Buffer.from('Name,Price,Total\nDana,12,=B2*2')});
   await expect(page.getByLabel('C2',{exact:true})).toHaveValue('24');
   await button(page,'Mail merge').click();
   await expect(page.getByText('Hello Dana, total 24',{exact:true})).toBeVisible();

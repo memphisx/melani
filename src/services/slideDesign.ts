@@ -31,12 +31,16 @@ export const templates = {
   Closing: designMarker('Sage', 'Centred') + '\n\n# Questions?\n\nThank you',
 };
 
-export type Graphic = { kind: 'bars' | 'flow'; rows: string[]; range?: [number,number] };
+export type Graphic = { kind: 'bars' | 'flow' | 'lines' | 'columns'; rows: string[]; range?: [number,number] };
 export function graphic(kind: string, value: string): Graphic | undefined {
-  if (kind !== 'bars' && kind !== 'flow') return;
+  if (kind !== 'bars' && kind !== 'flow' && kind!=='lines' && kind!=='columns') return;
   const rows = value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   if (!rows.length || rows.length > 8 || rows.some(s => s.length > 60 || /^~~~/.test(s))) return;
   if (kind === 'bars' && rows.some(row => !/^.+:\s*\d+(?:\.\d+)?$/.test(row))) return;
+  if(kind==='lines'||kind==='columns'){
+    const length=rows[0]!.split(',').length;
+    if(rows.some(row=>!/^.+:\s*\d+(?:\.\d+)?(?:\s*,\s*\d+(?:\.\d+)?){0,3}$/.test(row)||row.split(',').length!==length))return;
+  }
   return { kind, rows };
 }
 
@@ -49,6 +53,22 @@ export function graphicImage(g: Graphic, theme: Theme) {
   const { accent, ink, background } = paletteFor(theme);
   const interval = 540 / g.rows.length;
   const labels = g.rows.map(s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+  if(g.kind==='lines'||g.kind==='columns'){
+    const series=g.rows.map(row=>row.slice(row.lastIndexOf(':')+1).split(',').map(Number));
+    const high=Math.max(1,...series.flat()),step=900/g.rows.length;
+    const colors=[accent,'4386bc','d18028','8f6fb5'];
+    const x=(i:number)=>30+(i+.5)*step;
+    const y=(n:number)=>462-n/high*410;
+    const width=step*.75/series[0]!.length;
+    const shapes=series[0]!.map((_,j)=>{
+      const points=series.map((row,i)=>x(i)+','+y(row[j]!)).join(' ');
+      return '<g fill="#'+colors[j]+'">'+(g.kind==='lines'?'<polyline fill="none" stroke="#'+colors[j]+'" stroke-width="5" points="'+points+'"/>':'')+
+      series.map((row,i)=>g.kind==='lines'?'<circle cx="'+x(i)+'" cy="'+y(row[j]!)+'" r="8"/>':
+        '<rect x="'+(x(i)-step*.375+j*width)+'" y="'+y(row[j]!)+'" width="'+width+'" height="'+(462-y(row[j]!))+'"/>').join('')+'</g>';
+    }).join('');
+    const names=labels.map((s,i)=>'<text x="'+x(i)+'" y="500" text-anchor="middle" font-size="'+Math.min(24,step*1.5/s.length)+'" fill="#'+ink+'">'+s+'</text>').join('');
+    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540">'+shapes+names+'</svg>');
+  }
   const values = g.rows.map(row => Number(row.slice(row.lastIndexOf(':') + 1)));
   const max = Math.max(...values) || 1;
   const content = labels.map((label, i) => {

@@ -371,6 +371,25 @@ async function exportDoc(kind: 'pdf' | 'docx' | 'odt' | 'html' | 'pptx' | 'slide
   const pageLayout = settings.s.pageLayout;
   const style = project?.book.style ?? (settings.s.customStyle ? { ...settings.s.documentStyle } : undefined);
   try {
+    if(content.includes('![[')&&kind!=='slidesPdf'&&kind!=='pptx'){
+      const root=ws.root;
+      const {workspacePages}=await import('@/composables/wiki');
+      const {indexEntry}=await import('@/services/knowledge');
+      const {expandEmbeds}=await import('@/services/embeds');
+      const {pages,partial}=await workspacePages(()=>root!==ws.root);
+      if(root!==ws.root)return;
+      const result=expandEmbeds(indexEntry({id:'id' in d?d.id:'compiled',name:d.name,content}),pages);
+      if(result.included.length||result.issues.length){
+        const choice=await new Promise<string>(resolve=>$q.dialog({
+          title:'Embedded documents',
+          message:['Include text from these sources? Check notes before publishing.',result.included.join(', '),
+          partial?'Some sources could not be indexed.':'',result.issues.length?'References kept · '+result.issues.join(', '):''].filter(Boolean).join(' '),
+          ok:'Include text',cancel:'Keep references'
+        }).onOk(()=>resolve('include')).onCancel(()=>resolve('keep')).onDismiss(()=>resolve('stop')));
+        if(choice==='stop')return;
+        if(choice==='include')content=result.content;
+      }
+    }
     if (kind !== 'slidesPdf' && kind !== 'pptx' && /[$]|(?:```|~~~) *(?:mermaid|latex|math)/i.test(content)) {
       const rendered = await (await import('@/services/publishVisuals')).publishVisuals(content);
       content = rendered.content;

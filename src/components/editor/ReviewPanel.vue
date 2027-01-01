@@ -22,12 +22,17 @@
         <div v-if="review.baseline === null" class="text-caption mm-text-2">Start tracking before editing. Changes are compared with the accepted text.</div>
         <template v-else>
           <div class="text-caption" role="status">{{ diff.length }} pending {{ diff.length === 1 ? 'change' : 'changes' }} · Saving writes the current draft.</div>
+          <div v-if="diff.length>1" class="row items-center">
+            <q-btn flat round dense icon="arrow_upward" aria-label="Previous change" :disable="!index" @click="jump(-1)"/>
+            <span>{{index+1}} / {{diff.length}}</span>
+            <q-btn flat round dense icon="arrow_downward" aria-label="Next change" :disable="index>=diff.length-1" @click="jump(1)"/>
+          </div>
           <div v-if="diff.length > batch" class="row items-center justify-between">
             <q-btn dense round flat icon="chevron_left" :aria-label="$t('Previous changes')" :disable="offset === 0 || busy" @click="offset -= batch" />
             <span class="text-caption" aria-live="polite">{{ offset+1 }}–{{ Math.min(offset+batch,diff.length) }} of {{ diff.length }}</span>
             <q-btn dense round flat icon="chevron_right" :aria-label="$t('Next changes')" :disable="offset+batch >= diff.length || busy" @click="offset += batch" />
           </div>
-          <div v-for="(change,i) in diff.slice(offset,offset+batch)" :key="i" class="q-py-sm" role="group" :aria-label="'Change '+(offset+i+1)+' of '+diff.length">
+          <div v-for="(change,i) in diff.slice(offset,offset+batch)" :key="i" class="q-py-sm" :data-edit="i+offset" tabindex="-1" role="group" :aria-label="'Change '+(offset+i+1)+' of '+diff.length">
             <div class="text-caption">Line {{ doc.content.slice(0,change.newStart).split('\n').length }}</div>
             <div style="white-space:pre-wrap;overflow-wrap:anywhere"><del v-if="change.removed" class="text-negative">{{ change.removed }}</del><ins v-if="change.added" class="mm-accent-text">{{ change.added }}</ins></div>
             <q-btn flat dense no-caps :label="$t('Accept')" :disable="busy" @click="decision(change,true)" />
@@ -56,6 +61,7 @@
       <template v-else>
         <p class="text-caption">Includes the current Markdown, accepted text, comments, reviewer names, dates and decisions. Check both versions for private content before sharing.</p>
         <q-btn flat no-caps icon="ios_share" :label="$t('Export review')" @click="download(doc.name + '.review.json',packageReview(review, doc.content))" />
+        <q-file dense clearable multiple :model-value="null" label="Combine tracked review packages" accept=".json" @update:model-value="combine"/>
         <q-file dense clearable v-model="file" :label="$t('Review package')" accept=".json" />
         <q-btn flat no-caps :label="$t('Open as new draft')" :disable="!file || busy" @click="receive" />
       </template>
@@ -82,13 +88,36 @@ const tab = ref('Changes'), message = ref(''), busy = ref(false);
 const replies = ref<Record<string,string>>({});
 const file = ref<File | null>(null);
 const diff = computed(() => review.value?.baseline != null && doc.value ? changes(review.value.baseline, doc.value.content) : []);
+import {nextTick} from 'vue';
+import {consolidate} from '@/services/review';
+const index=ref(0);
+async function jump(delta:number){
+ index.value=Math.max(0,Math.min(diff.value.length-1,index.value+delta));
+ offset.value=Math.floor(index.value/batch)*batch;
+ await nextTick();
+ const node=document.querySelector<HTMLElement>('[data-edit="'+index.value+'"]');
+ node?.focus();node?.scrollIntoView({block:'nearest'});
+}
+async function combine(files:File[]|null){
+ if(!files?.length)return;
+ try{
+  const {content,threads,baseline,decisions,conflicts}=consolidate(await Promise.all(files.map(async f=>readReview(await f.text()))));
+  docs.newUntitled();
+  const id=docs.activeId!;
+  docs.update(id,content);
+  const next=await saveReview({...emptyReview(id),threads,baseline,decisions});
+  if(docs.activeId===id){review.value=next;tab.value='Changes'}
+  if(conflicts)$q.notify({type:'warning',message:'Resolve '+conflicts+' overlapping edits marked <<<<<<< in the new draft.'});
+ }catch(e){fail(e)}
+}
 const batch = 100;
 const offset = ref(0);
 watch(() => diff.value.length, length => {
+  index.value=Math.max(0,Math.min(index.value,length-1));
   offset.value = Math.min(offset.value, Math.floor(Math.max(0,length-1)/batch)*batch);
 });
 watch(() => docs.activeId, async id => {
-  offset.value = 0;
+  index.value=0;offset.value = 0;
   review.value = undefined;
   message.value = '';
   replies.value = {};

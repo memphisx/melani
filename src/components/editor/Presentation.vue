@@ -130,6 +130,10 @@
                 <q-select v-for="element in elements" :key="element" dense :label="'Animation · '+element"
                   :model-value="options.overrides[element]??'Default'" :options="['Default',...animations]"
                   @update:model-value="override(element,$event)" />
+                <q-input v-for="element in elements" :key="'delay'+element" dense type="number" min="0" max="60" step=".1" :label="'Start seconds · '+element"
+                  :model-value="options.delays?.[element]" @change="setDelay(element,$event)"/>
+                <q-file dense label="Embed slide video · up to 16 MiB" accept="video/mp4,video/webm" :model-value="null" @update:model-value="attachVideo"/>
+                <q-btn v-if="options.video" dense flat label="Remove video" @click="playback({video:''})"/>
                 <q-file dense :label="$t('Embed slide audio')" accept="audio/mpeg,audio/ogg,audio/wav,audio/mp4,audio/webm" :model-value="null" @update:model-value="attach" />
                 <audio v-if="options.audio" :src="options.audio" controls style="max-width:100%" />
                 <q-btn v-if="options.audio" flat dense :label="$t('Remove audio')" @click="playback({audio:''})" />
@@ -208,6 +212,19 @@ function override(key:string,animation:Animation|'Default'){
   const overrides={...options.value.overrides};
   if(animation==='Default')delete overrides[key];else overrides[key]=animation;
   playback({overrides});
+}
+function setDelay(element:string,value:string|number){
+ const delays={...options.value.delays};
+ if(value==='')delete delays[element];
+ else if(Number.isFinite(Number(value)))delays[element]=Math.max(0,Math.min(60,Number(value)));
+ playback({delays});
+}
+function attachVideo(file:File|null){
+ if(!file)return;
+ if(file.size>16777216||!/^video\/(mp4|webm)$/.test(file.type))return $q.notify('Choose MP4 or WebM up to 16 MiB.');
+ const original=slide.value,reader=new FileReader();
+ reader.onload=()=>{if(slide.value===original)playback({video:String(reader.result)})};
+ reader.readAsDataURL(file);
 }
 function attach(file:File|null){
   if(!file)return;

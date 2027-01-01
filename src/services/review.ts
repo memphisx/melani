@@ -81,3 +81,32 @@ export function readReview(text: string) {
   }) as Thread[];
   return { content: data.content as string, decisions, baseline: data.baseline as string | null, threads };
 }
+
+import {mergeParts} from './merge';
+export function consolidate(packages:ReturnType<typeof readReview>[]){
+ const baseline=packages[0]?.baseline;
+ if(baseline==null||packages.length<2||packages.some(p=>p.baseline!==baseline))throw Error('Choose at least two tracked reviews with the same accepted baseline.');
+ let content=baseline,conflicts=0;
+ const threads=new Map<string,Thread>(),decisions=new Map<string,Decision>();
+ for(const p of packages){
+  content=mergeParts(content,baseline,p.content).map(part=>{
+    if(part.text!==null)return part.text;
+    conflicts++;
+    return ['<<<<<<< Earlier reviews',part.options[0],'=======',part.options[2],'>>>>>>> Incoming review',''].join('\n');
+  }).join('');
+  for(const t of p.threads){
+   const key=JSON.stringify([t.start,t.exact,t.prefix,t.suffix,t.messages[0],t.credits?.[0]]);
+   const previous=threads.get(key);
+   if(!previous){threads.set(key,structuredClone(t));continue}
+   previous.resolved&&=t.resolved;
+   for(const [i,text] of t.messages.entries()){
+    const credit=t.credits?.[i]??null;
+    if(previous.messages.some((m,j)=>m===text&&JSON.stringify(previous.credits?.[j]??null)===JSON.stringify(credit)))continue;
+    previous.credits??=previous.messages.map(()=>null);
+    previous.messages.push(text);previous.credits.push(credit);
+   }
+  }
+  for(const d of p.decisions)decisions.set(JSON.stringify(d),d);
+ }
+ return {content,baseline,threads:[...threads.values()],decisions:[...decisions.values()].sort((a,b)=>a.time-b.time),conflicts};
+}

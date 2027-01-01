@@ -46,9 +46,9 @@
   <q-expansion-item dense :label="$t('Chart editor')">
     <div class="q-pa-sm">
       <q-select dense :label="$t('Graphic')" v-model="chart" :options="options" emit-value map-options />
-      <q-select dense :label="$t('Chart type')" v-model="kind" :options="['bars', 'flow']" />
+      <q-select dense :label="$t('Chart type')" v-model="kind" :options="['bars', 'flow', 'lines', 'columns']" />
       <q-input dense autogrow :label="$t('One row per line')" v-model="rows" />
-      <div class="text-caption">Up to eight rows. For bars use Label: 42. For a flow use one step per line.</div>
+      <div class="text-caption">Up to eight rows. For bars use Label: 42. For a flow use one step per line. For lines or columns enter up to four series, e.g. June: 3, 5, 9.</div>
       <q-btn dense flat no-caps class="mm-accent-text" :label="$t('Apply chart')" :disable="!valid" @click="apply" />
     </div>
   </q-expansion-item>

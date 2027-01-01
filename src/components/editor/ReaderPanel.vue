@@ -28,6 +28,14 @@
         @keydown.home.prevent="show(1)" @keydown.end.prevent="show(total)">
         <div class="relative-position" :style="{width:100*zoom+'%'}">
           <canvas ref="canvas" role="img" :aria-label="'Page '+page" style="display:block;width:100%" :class="{'cursor-pointer':placing}" @click="place" />
+          <svg class="absolute-full" width="100%" height="100%" viewBox="0 0 1 1" preserveAspectRatio="none"
+            :style="drawing?{touchAction:'none',cursor:'crosshair'}:{pointerEvents:'none'}"
+            @pointerdown="begin" @pointermove="move" @pointerup="finish" @pointercancel="stroke=[]">
+            <template v-for="(mark,j) in marks" :key="j">
+              <polyline v-if="mark.kind==='Ink'" fill="none" stroke="#1959b3" stroke-width=".004" :points="mark.points.map(p=>p.join(',')).join(' ')"/>
+              <rect v-else :x="bounds(mark).x" :y="bounds(mark).y" :width="bounds(mark).width" :height="bounds(mark).height" :fill="mark.kind==='Highlight'?'#ffcc0066':'#1959b3'"/>
+            </template>
+          </svg>
           <template v-for="(entry,i) in highlights" :key="i">
             <q-btn v-if="entry.pin" round dense color="primary" size="sm" icon="comment" class="absolute" :aria-label="'Comment '+(i+1)"
               :style="{left:entry.pin[0]*100+'%',top:entry.pin[1]*100+'%',transform:'translate(-50%,-50%)'}"
@@ -37,8 +45,9 @@
       </div>
       <div class="text-caption mm-text-2" role="status">{{ ready ? 'Page '+page+' of '+total+', zoom '+zoom*100+'%' : '' }}</div>
       <template v-if="ready">
+        <q-select v-if="task" dense label="Draw on page" :options="['Off','Highlight','Underline','StrikeOut','Ink']" v-model="mode" @update:model-value="placing=false"/>
         <div v-if="task" class="row">
-          <q-btn dense flat icon="add_comment" no-caps :aria-pressed="placing" :disable="busy" :label="placing?'Click the page to comment':'Pin comment'" @click="placing=!placing" />
+          <q-btn dense flat icon="add_comment" no-caps :aria-pressed="placing" :disable="busy" :label="placing?'Click the page to comment':'Pin comment'" @click="mode='Off';placing=!placing" />
           <q-btn dense flat no-caps icon="download" :label="$t('Annotated PDF')" :disable="busy" @click="exportPdf" />
         </div>
         <q-input v-model="note" dense autogrow :label="$t('Page note')" :disable="busy" @update:model-value="queueSave" />
@@ -70,7 +79,7 @@
 </template>
 <script setup lang="ts">
 import { download } from '@/services/browser';
-import { nextTick, onBeforeUnmount, ref, shallowRef, reactive } from 'vue';
+import { computed,nextTick, onBeforeUnmount, ref, shallowRef, reactive } from 'vue';
 import { useQuasar, type QInput } from 'quasar';
 import { db } from '@/services/db';
 import { useDocumentsStore } from '@/stores/documents';
@@ -91,6 +100,38 @@ const bookmark = ref(false), bookmarks = ref<number[]>([]);
 const highlights = ref<NonNullable<PageNote['highlights']>>([]);
 const pageText = ref<QInput>();
 let key = '', previous:PageNote, alive = true;
+import type {Point,Mark} from '@/services/pageNotes';
+const mode=ref<Mark['kind']|'Off'>('Off'),stroke=ref<Point[]>([]);
+const drawing=computed(()=>mode.value!=='Off'&&!busy.value&&!!task);
+const marks=computed(()=>[
+ ...highlights.value.flatMap(h=>h.mark?[h.mark]:[]),
+ ...(mode.value!=='Off'&&stroke.value.length?[{kind:mode.value,points:stroke.value}]:[])
+]);
+function bounds(mark:Mark){
+ const [x,y]=mark.points[0]!,[u,v]=mark.points.at(-1)!;
+ return {x:Math.min(x,u),y:mark.kind==='Underline'?Math.max(y,v):mark.kind==='StrikeOut'?(y+v)/2:Math.min(y,v),width:Math.abs(x-u),height:mark.kind==='Highlight'?Math.abs(y-v):.004};
+}
+function point(e:PointerEvent):Point{
+ const box=canvas.value!.getBoundingClientRect();
+ const clamp=(n:number)=>Math.max(0,Math.min(1,n));
+ return [clamp((e.clientX-box.left)/box.width),clamp((e.clientY-box.top)/box.height)];
+}
+function begin(e:PointerEvent){
+ if(!drawing.value||!e.isPrimary)return;
+ (e.currentTarget as Element).setPointerCapture(e.pointerId);stroke.value=[point(e)];
+}
+function move(e:PointerEvent){
+ if(!e.isPrimary||!stroke.value.length||stroke.value.length>=2047)return;
+ if(mode.value!=='Ink')stroke.value.length=1;
+ stroke.value.push(point(e));
+}
+function finish(e:PointerEvent){
+ if(!e.isPrimary||!stroke.value.length||mode.value==='Off')return;
+ const points=[...stroke.value,point(e)];stroke.value=[];
+ if(!drawing.value)return;
+ highlights.value.push({quote:mode.value,comment:'',mark:{kind:mode.value,points}});
+ queueSave();
+}
 const placing=ref(false);
 function focusComment(i:number){
   void nextTick(()=>viewport.value?.parentElement?.querySelector<HTMLTextAreaElement>('[data-comment="'+i+'"] textarea, textarea[data-comment="'+i+'"]')?.focus());
@@ -124,7 +165,7 @@ let saving = Promise.resolve();
 onBeforeUnmount(() => { alive = false; void task?.destroy(); });
 function queueSave() {
   const entry:PageNote = { file:key, page:page.value, text:note.value, bookmark:bookmark.value,
-    highlights:highlights.value.map(h => ({...h})) };
+    highlights:JSON.parse(JSON.stringify(highlights.value)) };
   noteState.value = 'Saving…';
   saving = saving.then(async () => {
     await savePageNote(entry,previous);

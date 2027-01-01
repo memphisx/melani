@@ -33,6 +33,7 @@
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
+    "@e965/xlsx": "0.20.3",
     "@etesian-design/quasar": "^0.20.1",
     "@etesian-design/tokens": "^0.20.1",
     "@etesian-design/vue": "^0.20.1",

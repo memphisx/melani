@@ -7,6 +7,8 @@ export interface Playback {
   objects: Animation;
   overrides: Record<string, Animation>;
   audio: string;
+  video?:string;
+  delays?:Record<string,number>;
 }
 export function initialPlayback(): Playback {
   return { motion: 'None', objects: 'None', overrides: {}, audio: '' };
@@ -29,7 +31,9 @@ export function readPlayback(raw: string): Playback | undefined {
       if (!/^(title|body|image\d+)$/.test(key) || !animations.includes(v as Animation)) return;
       overrides[key] = v as Animation;
     }
-    return { motion: value.motion, objects: value.objects, overrides, audio: value.audio };
+    if(value.video!==undefined&&(typeof value.video!=='string'||value.video.length>24000000||(value.video&&!/^data:video\/(mp4|webm);base64,[a-zA-Z0-9+/]+=*$/.test(value.video))))return;
+    if(value.delays&&Object.entries(value.delays).some(([k,v])=>!/^(title|body|image\d+)$/.test(k)||typeof v!=='number'||!Number.isFinite(v)||v<0||v>60))return;
+    return { ...(value.delays?{delays:value.delays}:{}),...(value.video?{video:value.video}:{}),motion: value.motion, objects: value.objects, overrides, audio: value.audio };
   } catch {
     return;
   }

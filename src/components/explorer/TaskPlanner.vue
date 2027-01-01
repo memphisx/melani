@@ -6,6 +6,10 @@
       <div class="text-subtitle2" style="overflow-wrap:anywhere">{{ current.plan.title || 'Untitled task' }}</div>
       <div class="text-caption ellipsis">{{ current.page.name }}</div>
       <div class="row q-col-gutter-sm">
+        <q-input dense class="col-6" label="Task ID" maxlength="48" v-model.trim="draft.key"/>
+        <q-select dense class="col-6" label="Parent task" clearable :options="keys" v-model="draft.parent"/>
+        <q-select dense class="col-8" label="Depends on" multiple :options="keys" :model-value="draft.after??[]" @update:model-value="draft.after=$event"/>
+        <q-toggle dense label="Milestone" v-model="draft.milestone"/>
         <q-select v-model="draft.column" class="col-12 col-sm" dense :label="$t('Task status')" :options="columns" />
         <q-select dense clearable v-model="draft.repeat" class="col-12 col-sm" :label="$t('Repeat')" :options="['daily','weekly','monthly']" />
         <q-input v-model="draft.scheduled"  class="col-6 col-sm" dense stack-label type="date" :label="$t('Scheduled')" />
@@ -25,9 +29,14 @@
       <q-list separator>
         <q-item v-for="entry in dated" :key="entry.card.id" clickable :disable="working" @click="edit(entry.card)">
           <q-item-section>
-            <q-item-label>{{entry.card.plan.title}}</q-item-label>
+            <q-item-label>{{entry.card.plan.milestone?'◆ ':''}}{{entry.card.plan.parent?entry.card.plan.parent+' › ':''}}{{entry.card.plan.title}} {{critical.has(entry.card.plan)?' · Critical path':''}}</q-item-label>
             <q-item-label caption>{{entry.start}} – {{entry.end}} · {{entry.card.page.name}}</q-item-label>
-            <div v-if="view==='Gantt'" style="height:10px" class="q-mt-sm">
+            <div v-if="entry.card.plan.after?.length" class="text-caption">After {{entry.card.plan.after.join(', ')}}</div>
+            <div v-if="view==='Gantt'" @click.stop>
+              <q-btn round dense flat icon="chevron_left" aria-label="Move one day earlier" @click="apply(entry.card,moveDates(entry.card.plan,-1))"/>
+              <q-btn round dense flat icon="chevron_right" aria-label="Move one day later" @click="apply(entry.card,moveDates(entry.card.plan,1))"/>
+            </div>
+            <div v-if="view==='Gantt'" style="height:16px;touch-action:none;cursor:ew-resize" @pointerdown="startMove" @pointerup="dropDate(entry.card,$event)" @click.stop class="q-mt-sm">
               <div class="bg-primary rounded-borders" :style="{height:'100%',minWidth:'3px',marginLeft:(entry.a-range.start)/range.duration*100+'%',width:(entry.b-entry.a+1)/range.duration*100+'%',opacity:entry.card.task.checked?.4:1}"/>
             </div>
           </q-item-section>
@@ -105,6 +114,15 @@ const current = shallowRef<Card | null>(null);
 const draft = ref<Plan>({ column: 'To do', scheduled: '', due: '', title: '' });
 const dragged = shallowRef<Card | null>(null);
 const cards = computed(() => props.tasks.map(({ task, page }) => ({ page, task, plan: taskPlan(task), id: page.id + ':' + task.offset })));
+import {criticalTasks,moveDates,validatePlan} from '@/services/taskBoard';
+const keys=computed(()=>cards.value.filter(c=>c.id!==current.value?.id).flatMap(c=>c.plan.key?[c.plan.key]:[]));
+const critical=computed(()=>criticalTasks(cards.value.map(c=>c.plan)));
+let origin=0;
+function startMove(e:PointerEvent){origin=e.clientX;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)}
+function dropDate(card:Card,e:PointerEvent){
+ const days=Math.round((e.clientX-origin)*range.value.duration/(e.currentTarget as HTMLElement).clientWidth);
+ if(days)void apply(card,moveDates(card.plan,days));
+}
 const dated=computed(()=>cards.value.flatMap(card=>{
  const start=card.plan.scheduled||card.plan.due,end=card.plan.due||start;
  if(!start||!end)return [];
@@ -145,6 +163,9 @@ async function apply({ page, task }: Card, plan: Plan) {
   working.value = true;
   error.value = '';
   try {
+    const plans=cards.value.map(c=>c.page.id===page.id&&c.task.offset===task.offset?plan:c.plan);
+    validatePlan(plans,plan);
+    if(plan.column==='Done'&&plans.some(p=>p.key&&plan.after?.includes(p.key)&&p.column!=='Done'))throw Error('Complete dependencies first.');
     const after = changeTask(page.content, task, plan);
     if (after !== page.content) {
       const edits = [{ id: page.id, before: page.content, after }];

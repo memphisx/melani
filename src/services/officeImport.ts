@@ -379,7 +379,7 @@ function importSlides(xml: (path: string) => Document | undefined, parts: Record
       const props = all(picture, 'cNvPr')[0];
       if (attr(props, 'name') === 'Melani graphic') {
         try {
-          const match = /^~~~(bars|flow)\n([\s\S]+)\n~~~$/.exec(decodeURIComponent(attr(props, 'descr')));
+          const match = /^~~~(bars|flow|lines|columns)\n([\s\S]+)\n~~~$/.exec(decodeURIComponent(attr(props, 'descr')));
           const diagram = match && graphic(match[1]!, match[2]!);
           if (diagram && !diagram.rows.some(line => /^~{3,}$/.test(line))) {
             content.push(graphicSource(diagram));

@@ -25,6 +25,7 @@
       <q-select dense clearable class="col" :label="$t('Sort by')" v-model="filter.sort" :options="['Filename',...fields]" />
     </div>
     <q-expansion-item v-if="filter.view==='Table'" dense :label="$t('Calculate and group')">
+      <div class="text-caption">For linked documents use SUM(project -> hours), AVG, COUNT, MIN or MAX. Combine with numeric properties such as {rate}.</div>
       <q-input dense v-model="filter.formula" :label="$t('Calculated column')" maxlength="250" placeholder="{price} * {quantity}" />
       <div class="row q-col-gutter-sm">
         <q-select dense clearable class="col" v-model="filter.group" :label="$t('Group by')" :options="fields" />
@@ -86,7 +87,7 @@ const saved = ref<Collection[]>([]);
 const error = ref('');
 const limit = ref(60);
 const storageKey = computed(() => 'melani.collections.' + (props.browser ? 'browser' : 'desktop:' + props.root));
-import {calculated,summaryValues} from '@/services/collectionMath';
+import {rollupFormula,summaryValues} from '@/services/collectionMath';
 function relation(page:Page,key:string){
   const field=page.fields.find(f=>f.type==='Relation'&&f.key===key);
   if(field){
@@ -94,7 +95,7 @@ function relation(page:Page,key:string){
     if(matches.length===1)return matches[0];
   }
 }
-const value = (p:Page,key:string) => key==='Calculated'&&filter.value.formula?calculated(p,filter.value.formula): p.fields.find(f=>f.key===key)?.value ?? '';
+const value = (p:Page,key:string) => key==='Calculated'&&filter.value.formula?rollupFormula(p,props.pages,filter.value.formula): p.fields.find(f=>f.key===key)?.value ?? '';
 const count = (c:Collection) => props.pages.filter(p=>inCollection(p,c,props.root)).length;
 const results = computed(() => {
   const rows = props.pages.filter(p => inCollection(p, filter.value, props.root));
