@@ -1,33 +1,45 @@
 <template>
   <div class="q-gutter-sm">
-    <div class="text-subtitle1">Portable project</div>
+    <div class="text-subtitle1">{{ $t('Portable project') }}</div>
     <div class="text-caption">
-      Select Markdown documents. The ZIP also includes all Studio entries, attachments and saved searches, book.yaml and
-      collection layouts in this workspace. It is unencrypted. Review private material before sharing.
+      {{
+        $t(
+          'Select Markdown documents. The ZIP also includes all Studio entries, attachments and saved searches, book.yaml and collection layouts in this workspace. It is unencrypted. Review private material before sharing.',
+        )
+      }}
     </div>
-    <q-checkbox dense v-model="history" label="Include version history, review discussions and annotations" />
-    <div v-if="history" class="text-caption">Earlier revisions can contain deleted or private text.</div>
+    <q-file
+      dense
+      multiple
+      clearable
+      use-chips
+      v-model="extraFiles"
+      :disable="busy"
+      :label="$t('Additional files for Studio')"
+    />
+    <q-checkbox dense v-model="history" :label="$t('Include version history, review discussions and annotations')" />
+    <div v-if="history" class="text-caption">{{ $t('Earlier revisions can contain deleted or private text.') }}</div>
     <q-select
       dense
       multiple
       use-chips
       emit-value
       map-options
-      label="Included documents"
+      :label="$t('Included documents')"
       :options="pages.map((p) => ({ label: p.name, value: p.id }))"
       v-model="chosen"
     />
-    <q-btn flat dense no-caps label="Select all visible documents" @click="chosen = pages.map((p) => p.id)" />
-    <q-btn flat dense no-caps icon="archive" label="Download project" @click="archive" :disable="busy" />
+    <q-btn flat dense no-caps :label="$t('Select all visible documents')" @click="chosen = pages.map((p) => p.id)" />
+    <q-btn flat dense no-caps icon="archive" :label="$t('Download project')" @click="archive" :disable="busy" />
     <q-separator />
-    <div class="text-subtitle1">Import copies</div>
+    <div class="text-subtitle1">{{ $t('Import copies') }}</div>
     <div class="text-caption">
       Melani project ZIP, Obsidian vault ZIP, Notion Markdown or HTML ZIP, Evernote ENEX or zipped Scrivener project.
       Rich text is converted to simple Markdown. Keep the original.
     </div>
     <q-file
       dense
-      label="Preview import"
+      :label="$t('Preview import')"
       :model-value="null"
       accept=".zip,.enex,.rtf,.html,.md"
       @update:model-value="preview"
@@ -38,9 +50,14 @@
         {{ bundle.documents.length }} documents · {{ bundle.materials.length }} Studio entries ·
         {{ bundle.attachments.length }} attachments · {{ bundle.views.length }} collections
       </div>
-      <div v-if="bundle.documents.some(d=>d.details)" class="text-caption">
-        Includes history and review data for {{bundle.documents.filter(d=>d.details).length}} documents.
+      <div v-if="bundle.documents.some((d) => d.details)" class="text-caption">
+        Includes history and review data for {{ bundle.documents.filter((d) => d.details).length }} documents.
       </div>
+      <q-expansion-item v-if="bundle.attachments.length" dense :label="$t('Included attachments')">
+        <div v-for="asset in bundle.attachments" :key="asset.id" class="q-px-md">
+          {{ asset.file.name }} · {{ asset.file.size }} B
+        </div>
+      </q-expansion-item>
       <q-list separator
         ><q-item v-for="d in bundle.documents.slice(0, 50)" :key="d.path" dense
           ><q-item-section
@@ -54,7 +71,7 @@
         flat
         no-caps
         :disable="busy"
-        :label="browserMode ? 'Import into library' : 'Import into new folder'"
+        :label="$t(browserMode ? 'Import into library' : 'Import into new folder')"
         @click="restore"
       />
     </template>
@@ -78,8 +95,9 @@ const ws = useWorkspaceStore();
 const bundle = shallowRef<Bundle>(),
   status = ref(''),
   busy = ref(false);
-import {checkHistory, restoreDetails, type Details} from '@/services/libraryBackup';
-const history=ref(false);
+import { checkHistory, restoreDetails, type Details } from '@/services/libraryBackup';
+const history = ref(false);
+const extraFiles = shallowRef<File[] | null>(null);
 const chosen = ref<string[]>([]);
 async function run(fn: () => Promise<void>) {
   status.value = '';
@@ -102,7 +120,10 @@ async function archive() {
         props.scope,
         props.pages.filter((p) => chosen.value.includes(p.id)),
         props.materials,
-        props.attachments,
+        [
+          ...props.attachments,
+          ...(extraFiles.value ?? []).map((file) => ({ id: crypto.randomUUID(), scope: props.scope, file, text: '' })),
+        ],
         book,
         history.value,
       ),
@@ -114,8 +135,15 @@ async function preview(file: File | null) {
   if (!file) return;
   await run(async () => {
     if (file.size > 134217728) throw Error('Select an archive under 128 MiB.');
-    const result=unpack(file.name, new Uint8Array(await file.arrayBuffer()), props.scope);
-    await checkHistory(result.documents.map(({path,text,details})=>({name:path,content:text,group:0,...(details?{details}:{})})));
+    const result = unpack(file.name, new Uint8Array(await file.arrayBuffer()), props.scope);
+    await checkHistory(
+      result.documents.map(({ path, text, details }) => ({
+        name: path,
+        content: text,
+        group: 0,
+        ...(details ? { details } : {}),
+      })),
+    );
     bundle.value = result;
   });
 }
@@ -145,15 +173,21 @@ async function restore() {
         await host.call('fs:writeFile', { path: p.id, content: p.content, expected: null });
       }
     }
-    const metadata=new Map<string,Details>();
-    input.documents.forEach((d,i)=>{if(d.details)metadata.set(pages[i]!.id,d.details)});
-    await db.transaction('rw', [db.library, db.materials, db.attachments, db.files, db.versions, db.annotations, db.reviews], async () => {
-      await restoreDetails(metadata,browserMode?null:root);
-      if (browserMode)
-        await db.library.bulkAdd(pages.map((p) => ({ path: p.id, content: p.content, updatedAt: Date.now() })));
-      await db.materials.bulkAdd(input.materials.map((m) => ({ ...m, scope })));
-      await db.attachments.bulkAdd(input.attachments.map((m) => ({ ...m, scope })));
+    const metadata = new Map<string, Details>();
+    input.documents.forEach((d, i) => {
+      if (d.details) metadata.set(pages[i]!.id, d.details);
     });
+    await db.transaction(
+      'rw',
+      [db.library, db.materials, db.attachments, db.files, db.versions, db.annotations, db.reviews],
+      async () => {
+        await restoreDetails(metadata, browserMode ? null : root);
+        if (browserMode)
+          await db.library.bulkAdd(pages.map((p) => ({ path: p.id, content: p.content, updatedAt: Date.now() })));
+        await db.materials.bulkAdd(input.materials.map((m) => ({ ...m, scope })));
+        await db.attachments.bulkAdd(input.attachments.map((m) => ({ ...m, scope })));
+      },
+    );
     if (browserMode && input.book) download('book.yaml', input.book);
     bundle.value = undefined;
     try {

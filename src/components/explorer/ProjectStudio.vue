@@ -16,7 +16,7 @@
         dense
         clearable
         v-model="query"
-        label="Search documents, sources, attachments and annotations"
+        :label="$t('Search documents, sources, attachments and annotations')"
         maxlength="240"
       />
       <div v-if="tab === 'Home'" class="q-py-md">
@@ -71,13 +71,20 @@
       </div>
       <template v-if="tab === 'Studio'">
         <div class="row items-center q-gutter-sm q-mt-sm">
-          <q-select dense label="View" :options="views" v-model="view" class="col" />
-          <q-btn dense flat icon="add" label="New entry" @click="fresh" />
+          <q-select
+            dense
+            :label="$t('View')"
+            :option-label="(value) => (value ? $t(value) : value)"
+            :options="views"
+            v-model="view"
+            class="col"
+          />
+          <q-btn dense flat icon="add" :label="$t('New entry')" @click="fresh" />
           <q-btn
             dense
             flat
             icon="description"
-            label="Compile scenes"
+            :label="$t('Compile scenes')"
             v-if="view === 'Corkboard'"
             :disable="!scenes.length"
             @click="draft(scenes.map((m) => '## ' + m.name + '\n\n' + m.body).join('\n\n'))"
@@ -88,7 +95,7 @@
             class="col"
             dense
             :model-value="null"
-            label="Import Zotero export, BibTeX or RIS"
+            :label="$t('Import Zotero export, BibTeX or RIS')"
             accept=".bib,.ris,.json"
             @update:model-value="importRefs"
           />
@@ -96,52 +103,66 @@
             v-if="!browserMode"
             dense
             flat
-            label="Read local Zotero library"
+            :label="$t('Read local Zotero library')"
             :disable="busy"
             @click="importRefs(null, true)"
           />
-          <q-file class="col" dense :model-value="null" label="Add attachment" @update:model-value="addFile" />
+          <q-file class="col" dense :model-value="null" :label="$t('Add attachment')" @update:model-value="addFile" />
         </div>
         <div class="row q-col-gutter-md q-mt-sm">
           <div class="col-12 col-sm-5">
-            <q-select dense label="Entry type" v-model="entry.kind" :options="kinds" />
-            <q-input dense label="Title, token name or phrase to avoid" maxlength="240" v-model="entry.name" />
+            <q-select
+              dense
+              :label="$t('Entry type')"
+              v-model="entry.kind"
+              :option-label="(value) => (value ? $t(value) : value)"
+              :options="kinds"
+            />
+            <q-input dense :label="$t('Title, token name or phrase to avoid')" maxlength="240" v-model="entry.name" />
             <q-input
               v-if="entry.kind === 'Event' || entry.kind === 'Scene'"
               dense
               stack-label
-              label="Story date"
+              :label="$t('Story date')"
               type="date"
               v-model="entry.day"
             />
             <q-select
               v-if="entry.kind === 'Scene'"
               dense
-              label="Status"
+              :label="$t('Status')"
               v-model="entry.status"
+              :option-label="(value) => (value ? $t(value) : value)"
               :options="['Planned', 'Draft', 'Review', 'Final']"
             />
             <template v-if="entry.kind === 'Relationship'">
-              <q-select dense label="From" v-model="entry.from" :options="names" />
-              <q-select dense label="To" v-model="entry.to" :options="names" />
+              <q-select dense :label="$t('From')" v-model="entry.from" :options="names" />
+              <q-select dense :label="$t('To')" v-model="entry.to" :options="names" />
             </template>
             <q-select
               v-else-if="entry.kind === 'Translation'"
               dense
-              label="Original document"
+              :label="$t('Original document')"
               :options="pages.map((p) => p.name)"
               v-model="entry.from"
             />
-            <q-input v-else dense label="Source, character or reference" v-model="entry.from" maxlength="500" />
+            <q-input v-else dense :label="$t('Source, character or reference')" v-model="entry.from" maxlength="500" />
             <q-input
               type="textarea"
               rows="7"
               dense
               v-model="entry.body"
-              :label="entry.kind === 'Style rule' ? 'Preferred wording' : 'Markdown or quotation'"
+              :label="$t(entry.kind === 'Style rule' ? 'Preferred wording' : 'Markdown or quotation')"
             />
-            <q-btn dense flat color="primary" label="Save entry" :disable="!entry.name.trim() || busy" @click="store" />
-            <q-btn dense flat label="New draft" :disable="!entry.body" @click="draft(entry.body)" />
+            <q-btn
+              dense
+              flat
+              color="primary"
+              :label="$t('Save entry')"
+              :disable="!entry.name.trim() || busy"
+              @click="store"
+            />
+            <q-btn dense flat :label="$t('New draft')" :disable="!entry.body" @click="draft(entry.body)" />
             <div class="text-caption" v-if="entry.kind === 'Variable' || entry.kind === 'Block'">
               Insert {{ token(entry) }} into your document. Export substitutes the saved text.
             </div>
@@ -166,11 +187,33 @@
                 @dragover.prevent
                 @drop.prevent="reorder(m)"
               >
-                <div class="text-caption">{{ m.day }} {{ m.kind }} {{ m.kind === 'Scene' ? '· ' + m.status : '' }}</div>
+                <div class="text-caption">
+                  {{ m.day }} {{ $t(m.kind) }} {{ m.kind === 'Scene' ? '· ' + $t(m.status || '') : '' }}
+                </div>
                 <q-btn dense flat no-caps class="full-width" align="left" :label="label(m)" @click="entry = { ...m }" />
                 <div class="text-caption" style="overflow-wrap: anywhere">{{ m.body.slice(0, 180) }}</div>
-                <q-btn flat dense no-caps label="Insert" :disable="!ui.activeEditor" @click="insert(m)" />
-                <q-btn dense flat round icon="delete" aria-label="Delete entry" @click="remove(m.id, false)" />
+                <q-btn flat dense no-caps :label="$t('Insert')" :disable="!ui.activeEditor" @click="insert(m)" />
+                <template v-if="view === 'Corkboard'">
+                  <q-btn
+                    dense
+                    flat
+                    round
+                    icon="arrow_upward"
+                    :aria-label="$t('Move scene earlier') + ' · ' + m.name"
+                    :disable="busy || m.id === scenes[0]?.id"
+                    @click="moveScene(m, -1)"
+                  />
+                  <q-btn
+                    dense
+                    flat
+                    round
+                    icon="arrow_downward"
+                    :aria-label="$t('Move scene later') + ' · ' + m.name"
+                    :disable="busy || m.id === scenes.at(-1)?.id"
+                    @click="moveScene(m, 1)"
+                  />
+                </template>
+                <q-btn dense flat round icon="delete" :aria-label="$t('Delete entry')" @click="remove(m.id, false)" />
               </q-card>
             </div>
           </div>
@@ -184,10 +227,10 @@
           >{{ a.file.name }}<q-item-label caption>{{ snippet(a.text) }}</q-item-label></q-item-section
         >
         <q-item-section side
-          ><q-btn dense flat round icon="download" aria-label="Download attachment" @click="saveFile(a)"
+          ><q-btn dense flat round icon="download" :aria-label="$t('Download attachment')" @click="saveFile(a)"
         /></q-item-section>
         <q-item-section side
-          ><q-btn dense flat round icon="delete" aria-label="Remove attachment" @click="remove(a.id, true)"
+          ><q-btn dense flat round icon="delete" :aria-label="$t('Remove attachment')" @click="remove(a.id, true)"
         /></q-item-section>
       </q-item>
     </template>
@@ -357,13 +400,19 @@ async function addFile(f: File | null) {
 async function saveFile(a: Attachment) {
   download(a.file.name, new Uint8Array(await a.file.arrayBuffer()));
 }
-async function reorder(target: Material) {
+function moveScene(scene: Material, direction: number) {
+  const index = scenes.value.findIndex((item) => item.id === scene.id);
+  if (index >= 0) void reorder(scene, scene.id, index + direction);
+}
+async function reorder(target: Material, id = drag.value, destination?: number) {
   if (view.value !== 'Corkboard') return;
   const list = [...scenes.value],
-    i = list.findIndex((m) => m.id === drag.value);
-  if (i < 0) return;
+    i = list.findIndex((m) => m.id === id);
+  const j = destination ?? list.findIndex((m) => m.id === target.id);
+  drag.value = '';
+  if (i < 0 || j < 0 || i === j || j >= list.length || busy.value) return;
   const [card] = list.splice(i, 1);
-  list.splice(list.indexOf(target), 0, card!);
+  list.splice(j, 0, card!);
   await run(() => db.materials.bulkPut(list.map((m, order) => ({ ...m, order }))));
 }
 async function importRefs(f: File | null, local = false) {

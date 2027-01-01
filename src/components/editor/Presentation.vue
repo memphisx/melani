@@ -132,8 +132,8 @@
                   @update:model-value="override(element,$event)" />
                 <q-input v-for="element in elements" :key="'delay'+element" dense type="number" min="0" max="60" step=".1" :label="'Start seconds · '+element"
                   :model-value="options.delays?.[element]" @change="setDelay(element,$event)"/>
-                <q-file dense label="Embed slide video · up to 16 MiB" accept="video/mp4,video/webm" :model-value="null" @update:model-value="attachVideo"/>
-                <q-btn v-if="options.video" dense flat label="Remove video" @click="playback({video:''})"/>
+                <q-file dense :label="$t('Embed slide video · up to 16 MiB')" accept="video/mp4,video/webm" :model-value="null" @update:model-value="attachVideo"/>
+                <q-btn v-if="options.video" dense flat :label="$t('Remove video')" @click="playback({video:''})"/>
                 <q-file dense :label="$t('Embed slide audio')" accept="audio/mpeg,audio/ogg,audio/wav,audio/mp4,audio/webm" :model-value="null" @update:model-value="attach" />
                 <audio v-if="options.audio" :src="options.audio" controls style="max-width:100%" />
                 <q-btn v-if="options.audio" flat dense :label="$t('Remove audio')" @click="playback({audio:''})" />

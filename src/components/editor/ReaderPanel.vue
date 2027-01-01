@@ -6,7 +6,7 @@
     </q-toolbar>
     <q-separator />
     <div class="col scroll q-pa-md">
-      <q-file v-if="androidMode" dense label="Scan with camera" :disable="busy" :model-value="null" accept="image/*" capture="environment" @update:model-value="load"/>
+      <q-file v-if="androidMode" dense :label="$t('Scan with camera')" :disable="busy" :model-value="null" accept="image/*" capture="environment" @update:model-value="load"/>
       <q-file autofocus dense :model-value="file" :disable="busy" :label="$t('Open PDF or image')" accept=".pdf,.png,.jpg,.jpeg,.webp" @update:model-value="load" />
       <div v-if="!file" class="text-caption mm-text-2 q-mt-sm">Choose a PDF, PNG, JPEG or WebP up to 32 MiB. Text recognition runs locally in English or Greek.</div>
       <div v-if="error" role="alert" class="text-negative q-my-sm">{{ error }}</div>
@@ -46,7 +46,7 @@
       </div>
       <div class="text-caption mm-text-2" role="status">{{ ready ? 'Page '+page+' of '+total+', zoom '+zoom*100+'%' : '' }}</div>
       <template v-if="ready">
-        <q-select v-if="task" dense label="Draw on page" :options="['Off','Highlight','Underline','StrikeOut','Ink']" v-model="mode" @update:model-value="placing=false"/>
+        <q-select v-if="task" dense :label="$t('Draw on page')" :option-label="value => value ? $t(value) : value" :options="['Off','Highlight','Underline','StrikeOut','Ink']" v-model="mode" @update:model-value="placing=false"/>
         <div v-if="task" class="row">
           <q-btn dense flat icon="add_comment" no-caps :aria-pressed="placing" :disable="busy" :label="placing?'Click the page to comment':'Pin comment'" @click="mode='Off';placing=!placing" />
           <q-btn dense flat no-caps icon="download" :label="$t('Annotated PDF')" :disable="busy" @click="exportPdf" />

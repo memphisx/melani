@@ -6,10 +6,10 @@
       <div class="text-subtitle2" style="overflow-wrap:anywhere">{{ current.plan.title || 'Untitled task' }}</div>
       <div class="text-caption ellipsis">{{ current.page.name }}</div>
       <div class="row q-col-gutter-sm">
-        <q-input dense class="col-6" label="Task ID" maxlength="48" v-model.trim="draft.key"/>
-        <q-select dense class="col-6" label="Parent task" clearable :options="keys" v-model="draft.parent"/>
-        <q-select dense class="col-8" label="Depends on" multiple :options="keys" :model-value="draft.after??[]" @update:model-value="draft.after=$event"/>
-        <q-toggle dense label="Milestone" v-model="draft.milestone"/>
+        <q-input dense class="col-6" :label="$t('Task ID')" maxlength="48" v-model.trim="draft.key"/>
+        <q-select dense class="col-6" :label="$t('Parent task')" clearable :options="keys" v-model="draft.parent"/>
+        <q-select dense class="col-8" :label="$t('Depends on')" multiple :options="keys" :model-value="draft.after??[]" @update:model-value="draft.after=$event"/>
+        <q-toggle dense :label="$t('Milestone')" v-model="draft.milestone"/>
         <q-select v-model="draft.column" class="col-12 col-sm" dense :label="$t('Task status')" :options="columns" />
         <q-select dense clearable v-model="draft.repeat" class="col-12 col-sm" :label="$t('Repeat')" :options="['daily','weekly','monthly']" />
         <q-input v-model="draft.scheduled"  class="col-6 col-sm" dense stack-label type="date" :label="$t('Scheduled')" />
@@ -33,8 +33,8 @@
             <q-item-label caption>{{entry.start}} – {{entry.end}} · {{entry.card.page.name}}</q-item-label>
             <div v-if="entry.card.plan.after?.length" class="text-caption">After {{entry.card.plan.after.join(', ')}}</div>
             <div v-if="view==='Gantt'" @click.stop>
-              <q-btn round dense flat icon="chevron_left" aria-label="Move one day earlier" @click="apply(entry.card,moveDates(entry.card.plan,-1))"/>
-              <q-btn round dense flat icon="chevron_right" aria-label="Move one day later" @click="apply(entry.card,moveDates(entry.card.plan,1))"/>
+              <q-btn round dense flat icon="chevron_left" :aria-label="$t('Move one day earlier')" @click="apply(entry.card,moveDates(entry.card.plan,-1))"/>
+              <q-btn round dense flat icon="chevron_right" :aria-label="$t('Move one day later')" @click="apply(entry.card,moveDates(entry.card.plan,1))"/>
             </div>
             <div v-if="view==='Gantt'" style="height:16px;touch-action:none;cursor:ew-resize" @pointerdown="startMove" @pointerup="dropDate(entry.card,$event)" @click.stop class="q-mt-sm">
               <div class="bg-primary rounded-borders" :style="{height:'100%',minWidth:'3px',marginLeft:(entry.a-range.start)/range.duration*100+'%',width:(entry.b-entry.a+1)/range.duration*100+'%',opacity:entry.card.task.checked?.4:1}"/>

@@ -382,3 +382,80 @@ test('extension replacements require preview approval and rules can be removed',
   await button(page,'Replace document').click();
   await expect(page.locator('.ProseMirror:visible')).toContainText('Final draft');
 });
+
+test('keyboard users can move a scene on the corkboard and preserve the order',async({page})=>{
+  await start(page);
+  await command(page,'Workspace');
+  await page.getByRole('tab',{name:'Studio',exact:true}).click();
+  await page.getByLabel('View',{exact:true}).click();
+  await page.getByRole('option',{name:'Corkboard'}).click();
+  for(const title of ['Arrival','Departure']){
+    await page.getByLabel('Title, token name or phrase to avoid').fill(title);
+    await button(page,'Save entry').click();
+    await expect(button(page,title)).toBeVisible();
+    await expect(page.getByLabel('Title, token name or phrase to avoid')).toHaveValue('');
+  }
+  const move=button(page,'Move scene earlier · Departure');
+  await expect(move).toBeEnabled();
+  await move.press('Enter');
+  await expect(button(page,'Move scene earlier · Arrival')).toBeEnabled();
+  await expect(button(page,'Move scene earlier · Departure')).toBeDisabled();
+  await page.getByRole('tab',{name:'Home',exact:true}).click();
+  await page.getByRole('tab',{name:'Studio',exact:true}).click();
+  await page.getByLabel('View',{exact:true}).click();
+  await page.getByRole('option',{name:'Corkboard'}).click();
+  await expect(button(page,'Move scene later · Arrival')).toBeDisabled();
+  await expect(button(page,'Move scene earlier · Arrival')).toBeEnabled();
+});
+
+test('German capture controls use translated names for assistive technology',async({page})=>{
+  await page.goto('/');
+  await page.getByLabel('Language',{exact:true}).click();
+  await page.getByRole('option',{name:'Deutsch'}).click();
+  await button(page,'Weiter').click();
+  await button(page,'Schreiben beginnen').click();
+  await expect(page.getByRole('main').getByRole('button',{name:'Neue Datei'})).toBeVisible();
+  await page.keyboard.press('F1');
+  const input=page.getByLabel('Befehl suchen');
+  await input.fill('Erfassen und teilen');
+  await input.press('Enter');
+  await page.getByRole('tab',{name:'Handschrift'}).click();
+  await expect(page.getByLabel('Schreibfläche')).toBeVisible();
+  await button(page,'Erfassung schließen').click();
+});
+
+test('portable archives keep history opt-in and include chosen extra files',async({page})=>{
+  await start(page);
+  await command(page,'Workspace');
+  await page.getByRole('tab',{name:'Transfer',exact:true}).click();
+  await button(page,'Select all visible documents').click();
+  const exportZip=async()=>{
+    const download=page.waitForEvent('download');
+    await button(page,'Download project').click();
+    return unzipSync(await readFile(await (await download).path()));
+  };
+  const plain=await exportZip();
+  expect(JSON.parse(strFromU8(plain['melani.json']!)).details).toBeUndefined();
+  await page.getByText('Include version history, review discussions and annotations',{exact:true}).click();
+  await page.locator('.q-dialog input[type=file][multiple]').setInputFiles({name:'notes.csv',mimeType:'text/csv',buffer:Buffer.from('a,b')});
+  const zip=await exportZip();
+  expect(strFromU8(zip['Attachments/0-notes.csv']!)).toBe('a,b');
+  expect(JSON.parse(strFromU8(zip['melani.json']!)).details['Documents/Chapter.md'].revisions.length).toBeGreaterThan(0);
+});
+
+test('worksheet moves between visible cells with Enter and vertical arrows',async({page})=>{
+  await start(page);
+  await command(page,'Worksheet');
+  const at=(id:string)=>page.getByLabel(id,{exact:true});
+  await at('A1').fill('10');
+  await at('A1').press('Enter');
+  await expect(at('A2')).toBeFocused();
+  await at('A2').fill('=ROUND($A$1/3,1)');
+  await at('A2').press('ArrowDown');
+  await expect(at('A3')).toBeFocused();
+  await expect(at('A2')).toHaveValue('3.3');
+  await at('A3').press('Shift+Enter');
+  await expect(at('A2')).toBeFocused();
+  await at('A2').press('ArrowUp');
+  await expect(at('A1')).toBeFocused();
+});

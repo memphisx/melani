@@ -3,7 +3,7 @@ import { blankMaterial, kinds, type Attachment, type Material } from './studio';
 import type { Page, Collection } from './knowledge';
 import { exportCanvas, importCanvas, type Board } from './canvasLayout';
 import { LocalStorage } from 'quasar';
-import {parseDetails, detailsFor, type Details} from './libraryBackup';
+import { parseDetails, detailsFor, type Details } from './libraryBackup';
 export interface Imported {
   details?: Details;
   path: string;
@@ -53,6 +53,8 @@ export async function pack(
   }
   const details: Record<string, Details> = Object.create(null);
   const assets = [];
+  if (attachments.length + pages.length + 2 > 5000 || attachments.reduce((sum, a) => sum + a.file.size, 0) > 134217728)
+    throw Error('Archive exceeds 128 MiB or 5,000 entries.');
   for (const [i, a] of attachments.entries()) {
     const key = 'Attachments/' + i + '-' + cleanPath(a.file.name);
     parts[key] = new Uint8Array(await a.file.arrayBuffer());
@@ -72,7 +74,7 @@ export async function pack(
   parts['melani.json'] = strToU8(
     JSON.stringify({
       format: 1,
-      ...(includeHistory ? {details} : {}),
+      ...(includeHistory ? { details } : {}),
       searches,
       materials: materials.map(({ id, scope, ...v }) => v),
       views,
@@ -147,13 +149,14 @@ export function unpack(name: string, bytes: Uint8Array, scope: string): Bundle {
       })
     : { [name]: bytes };
   const native = parts['melani.json'];
-  let details:Record<string,Details>|undefined;
+  let details: Record<string, Details> | undefined;
   if (native) {
     const meta = JSON.parse(strFromU8(native));
     if (meta.format !== 1 || !Array.isArray(meta.materials) || !Array.isArray(meta.views))
       throw Error('Unsupported project format.');
     if (meta.details !== undefined) {
-      if(!meta.details || typeof meta.details!=='object' || Array.isArray(meta.details)) throw Error('Invalid project history.');
+      if (!meta.details || typeof meta.details !== 'object' || Array.isArray(meta.details))
+        throw Error('Invalid project history.');
       details = meta.details;
     }
     if (parts['book.yaml']) bundle.book = strFromU8(parts['book.yaml']);
@@ -211,7 +214,7 @@ export function unpack(name: string, bytes: Uint8Array, scope: string): Bundle {
     if (native) {
       if (path.startsWith('Documents/')) {
         add(path.slice(10), strFromU8(data));
-        if(details && Object.hasOwn(details,path)) bundle.documents.at(-1)!.details=parseDetails(details[path]!);
+        if (details && Object.hasOwn(details, path)) bundle.documents.at(-1)!.details = parseDetails(details[path]!);
       }
       continue;
     }

@@ -1,17 +1,19 @@
 <template>
-  <q-expansion-item icon="bolt" label="Local automations" class="q-mb-md">
+  <q-expansion-item icon="bolt" :label="$t('Local automations')" class="q-mb-md">
     <div class="q-pa-sm">
-      <div class="text-caption">Rules apply across this profile. Leave filters empty to match all documents.</div>
+      <div class="text-caption">
+        {{ $t('Rules apply across this profile. Leave filters empty to match all documents.') }}
+      </div>
       <q-list separator>
         <q-item v-for="(rule, i) in rules" :key="i">
           <q-item-section side
             ><q-toggle
               :model-value="rule.enabled"
-              aria-label="Enable rule"
+              :aria-label="$t('Enable rule')"
               @update:model-value="(enabled) => saveRules(rules.map((r, j) => (i === j ? { ...r, enabled } : r)))"
           /></q-item-section>
           <q-item-section
-            >{{ rule.event }} · {{ rule.action
+            >{{ $t(rule.event) }} · {{ $t(rule.action)
             }}<q-item-label caption>{{
               [rule.filename, rule.contains, rule.message].filter(Boolean).join(' · ')
             }}</q-item-label></q-item-section
@@ -22,34 +24,36 @@
               round
               dense
               icon="delete"
-              aria-label="Delete rule"
+              :aria-label="$t('Delete rule')"
               @click="saveRules(rules.filter((_, j) => i !== j))"
           /></q-item-section> </q-item
       ></q-list>
       <q-select
         dense
-        label="When"
+        :label="$t('When')"
         v-model="draft.event"
+        :option-label="(value) => (value ? $t(value) : value)"
         :options="[...events]"
         @update:model-value="draft.action = actions[0]"
       />
-      <q-input dense clearable v-model="draft.filename" label="Filename contains" />
-      <q-input dense clearable v-model="draft.contains" label="Document contains" />
+      <q-input dense clearable v-model="draft.filename" :label="$t('Filename contains')" />
+      <q-input dense clearable v-model="draft.contains" :label="$t('Document contains')" />
       <q-select
         dense
-        label="Then"
+        :label="$t('Then')"
         v-model="draft.action"
+        :option-label="(value) => (value ? $t(value) : value)"
         :options="draft.event === 'Saved' ? [...actions] : actions.slice(0, 2)"
       />
-      <q-input v-if="draft.action === 'Reminder'" dense label="Reminder text" v-model="draft.message" />
+      <q-input v-if="draft.action === 'Reminder'" dense :label="$t('Reminder text')" v-model="draft.message" />
       <p v-if="draft.action === actions[2]" class="text-caption">
-        Each matching save creates a separate, unencrypted local note containing the entire document.
+        {{ $t('Each matching save creates a separate, unencrypted local note containing the entire document.') }}
       </p>
       <q-btn
         flat
         no-caps
         icon="add"
-        label="Add rule"
+        :label="$t('Add rule')"
         :disable="rules.length >= 30 || (draft.action === 'Reminder' && !draft.message.trim())"
         @click="add"
       /></div

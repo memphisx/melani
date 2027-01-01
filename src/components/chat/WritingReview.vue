@@ -1,31 +1,41 @@
 <template>
-  <q-expansion-item dense label="Writing review" icon="rate_review">
+  <q-expansion-item dense :label="$t('Writing review')" icon="rate_review">
     <p class="text-caption">
-      Review the text below before sending. Each checked assistant receives the same source, project memory and image.
-      Each step can incur a separate charge. Reviews cannot edit documents.
+      {{
+        $t(
+          'Review the text below before sending. Each checked assistant receives the same source, project memory and image. Each step can incur a separate charge. Reviews cannot edit documents.',
+        )
+      }}
     </p>
     <q-select
       dense
-      label="Writing action"
+      :label="$t('Writing action')"
+      :option-label="(value) => (value ? $t(value) : value)"
       :options="Object.keys(actions)"
       :model-value="action"
       @update:model-value="choose"
     />
-    <q-btn dense flat no-caps label="Use selection" @click="source = ui.activeEditor?.getSelection()?.text ?? ''" />
-    <q-btn dense flat no-caps label="Use draft" @click="source = docs.active?.content ?? ''" />
+    <q-btn
+      dense
+      flat
+      no-caps
+      :label="$t('Use selection')"
+      @click="source = ui.activeEditor?.getSelection()?.text ?? ''"
+    />
+    <q-btn dense flat no-caps :label="$t('Use draft')" @click="source = docs.active?.content ?? ''" />
     <q-select
       dense
       clearable
-      label="Compare with another open draft"
+      :label="$t('Compare with another open draft')"
       emit-value
       map-options
       v-model="comparison"
       :options="docs.docs.filter((d) => d.id !== docs.activeId).map((d) => ({ label: d.name, value: d.id }))"
     />
-    <q-input dense type="textarea" rows="4" v-model="source" label="Text to review" />
-    <q-input dense autogrow label="Steps · one instruction per line" v-model="steps" maxlength="3000" />
-    <q-input dense label="Workflow name" v-model="name" maxlength="80" />
-    <q-btn dense flat no-caps label="Save workflow" :disable="!name.trim() || !steps.trim()" @click="save" />
+    <q-input dense type="textarea" rows="4" v-model="source" :label="$t('Text to review')" />
+    <q-input dense autogrow :label="$t('Steps · one instruction per line')" v-model="steps" maxlength="3000" />
+    <q-input dense :label="$t('Workflow name')" v-model="name" maxlength="80" />
+    <q-btn dense flat no-caps :label="$t('Save workflow')" :disable="!name.trim() || !steps.trim()" @click="save" />
     <div class="row" v-for="(item, i) in recipes" :key="item.name">
       <q-btn
         dense
@@ -36,7 +46,7 @@
           name = item.name;
           steps = item.steps;
         "
-      /><q-btn flat round dense icon="delete" aria-label="Remove workflow" @click="recipes.splice(i, 1)" />
+      /><q-btn flat round dense icon="delete" :aria-label="$t('Remove workflow')" @click="recipes.splice(i, 1)" />
     </div>
     <q-input
       dense
@@ -44,13 +54,13 @@
       rows="2"
       v-model="memory"
       maxlength="4000"
-      label="Project memory for reviews · stored locally"
+      :label="$t('Project memory for reviews · stored locally')"
     />
     <q-file
       clearable
       dense
       v-model="file"
-      label="Optional image · vision models only"
+      :label="$t('Optional image · vision models only')"
       accept="image/png,image/jpeg,image/webp"
       :max-file-size="4194304"
     />
@@ -68,12 +78,12 @@
       flat
       dense
       no-caps
-      label="Send for review"
+      :label="$t('Send for review')"
       icon="send"
       @click="run"
       :disable="!selected.length || !lines.length || lines.length > 8 || (!source.trim() && !file) || chat.busy"
     />
-    <q-btn v-else flat dense label="Stop" @click="stop" />
+    <q-btn v-else flat dense :label="$t('Stop')" @click="stop" />
     <div role="status">{{ status }}</div>
     <div v-for="(r, i) in replies" :key="i" class="q-my-sm">
       <b>{{ r.name }}</b>
@@ -82,7 +92,7 @@
         dense
         flat
         no-caps
-        label="New draft"
+        :label="$t('New draft')"
         :disable="busy"
         @click="
           docs.newUntitled();
@@ -93,7 +103,7 @@
         dense
         flat
         no-caps
-        label="Remember"
+        :label="$t('Remember')"
         :disable="busy || memory.length + r.text.length + 1 > 4000"
         @click="memory = (memory + '\n' + r.text).trim()"
       />

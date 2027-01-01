@@ -1,27 +1,30 @@
 <template>
-  <EditorPopup v-model="open" label="Capture and share" target=".mm-winbar__actions" maximized @hide="cleanup">
+  <EditorPopup v-model="open" :label="$t('Capture and share')" target=".mm-winbar__actions" maximized @hide="cleanup">
     <q-card class="column no-wrap" style="width: min(96vw, 620px); max-height: 90vh">
       <q-toolbar
-        ><q-toolbar-title>Capture and share</q-toolbar-title
-        ><q-btn flat round dense icon="close" aria-label="Close capture" v-close-popup
+        ><q-toolbar-title>{{ $t('Capture and share') }}</q-toolbar-title
+        ><q-btn flat round dense icon="close" :aria-label="$t('Close capture')" v-close-popup
       /></q-toolbar>
       <q-tabs v-model="tab" dense no-caps align="left">
-        <q-tab v-for="t in ['Voice', 'Handwriting', 'Local transfer']" :key="t" :name="t" :label="t" />
+        <q-tab v-for="t in ['Voice', 'Handwriting', 'Local transfer']" :key="t" :name="t" :label="$t(t)" />
       </q-tabs>
       <div class="col scroll q-pa-md">
         <PeerTransfer v-if="tab === 'Local transfer'" />
         <template v-else>
           <template v-if="tab === 'Voice'">
             <div class="text-caption">
-              Dictation runs on this device using Whisper Tiny. The first download comes from Hugging Face. Record up to
-              five minutes at a time.
+              {{
+                $t(
+                  'Dictation runs on this device using Whisper Tiny. The first download comes from Hugging Face. Record up to five minutes at a time.',
+                )
+              }}
             </div>
             <q-btn
               flat
               dense
               no-caps
               icon="download"
-              label="Download dictation model"
+              :label="$t('Download dictation model')"
               @click="prepare"
               :disable="busy || recording"
             />
@@ -31,33 +34,48 @@
               dense
               no-caps
               icon="mic"
-              label="Dictate"
+              :label="$t('Dictate')"
               :disable="!ready || busy"
               @click="record"
             />
-            <q-btn v-else flat dense no-caps icon="stop" label="Stop and transcribe" @click="recorder?.stop()" />
+            <q-btn v-else flat dense no-caps icon="stop" :label="$t('Stop and transcribe')" @click="recorder?.stop()" />
             <q-file
               dense
               :model-value="null"
-              label="Transcribe local audio"
+              :label="$t('Transcribe local audio')"
               accept="audio/*"
               :disable="!ready || busy || recording"
               @update:model-value="audio"
             />
-            <q-btn v-if="busy" dense flat no-caps label="Cancel" @click="controller?.abort()" />
+            <q-btn v-if="busy" dense flat no-caps :label="$t('Cancel')" @click="controller?.abort()" />
             <q-separator class="q-my-md" />
-            <q-select dense label="Offline reading voice" :options="voices.map((v) => v.name)" v-model="voice" />
-            <q-btn flat dense no-caps icon="volume_up" label="Read aloud" @click="read" :disable="!voice || !text" />
-            <q-btn flat dense no-caps label="Stop reading" @click="stopReading" />
-            <q-btn flat dense no-caps label="Load draft" :disable="!docs.active" @click="text = docs.active!.content" />
-            <q-input v-model="text" dense type="textarea" rows="6" label="Transcript or reading text" />
+            <q-select dense :label="$t('Offline reading voice')" :options="voices.map((v) => v.name)" v-model="voice" />
+            <q-btn
+              flat
+              dense
+              no-caps
+              icon="volume_up"
+              :label="$t('Read aloud')"
+              @click="read"
+              :disable="!voice || !text"
+            />
+            <q-btn flat dense no-caps :label="$t('Stop reading')" @click="stopReading" />
+            <q-btn
+              flat
+              dense
+              no-caps
+              :label="$t('Load draft')"
+              :disable="!docs.active"
+              @click="text = docs.active!.content"
+            />
+            <q-input v-model="text" dense type="textarea" rows="6" :label="$t('Transcript or reading text')" />
           </template>
           <template v-else>
             <canvas
               ref="paper"
               width="1400"
               height="800"
-              aria-label="Handwriting area"
+              :aria-label="$t('Handwriting area')"
               style="width: 100%; touch-action: none; background: white; border: 1px solid var(--hd-c-border)"
               @pointerdown="begin"
               @pointermove="draw"
@@ -68,24 +86,24 @@
               dense
               flat
               no-caps
-              label="Undo stroke"
+              :label="$t('Undo stroke')"
               @click="
                 strokes.pop();
                 paint();
               "
             />
-            <q-btn dense flat no-caps label="Download PNG" @click="png" />
+            <q-btn dense flat no-caps :label="$t('Download PNG')" @click="png" />
           </template>
           <q-btn
             dense
             flat
             no-caps
             icon="sticky_note_2"
-            label="Save as quick note"
+            :label="$t('Save as quick note')"
             :disable="!contentAvailable"
             @click="note"
           />
-          <q-btn dense flat no-caps icon="add" label="New draft" :disable="!contentAvailable" @click="draft" />
+          <q-btn dense flat no-caps icon="add" :label="$t('New draft')" :disable="!contentAvailable" @click="draft" />
           <div role="status" class="text-caption">{{ status }}</div>
         </template>
       </div>
@@ -164,6 +182,7 @@ async function audio(file: Blob | null) {
     text.value = (text.value + ' ' + result).trim();
     status.value = 'Transcript ready';
   } catch (e) {
+    ready.value = !!localStorage.getItem(key);
     status.value = String(e);
   } finally {
     busy.value = false;

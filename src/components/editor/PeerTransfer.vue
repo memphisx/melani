@@ -1,31 +1,48 @@
 <template>
   <div class="q-gutter-sm">
     <div class="text-caption">
-      Keep both devices on the same network. Exchange codes only with the intended person. They include local connection
-      details. No relay or hosted account is used.
+      {{
+        $t(
+          'Keep both devices on the same network. Exchange codes only with the intended person. They include local connection details. No relay or hosted account is used.',
+        )
+      }}
     </div>
-    <q-btn flat dense no-caps label="Create offer" @click="connect('send')" :disable="!!pc" />
-    <q-input dense v-model="remote" type="textarea" rows="2" label="Paste the other device’s code" maxlength="64000" />
-    <q-btn dense flat no-caps label="Answer offer" :disable="!!pc || !remote" @click="connect('receive')" />
-    <q-btn dense flat no-caps label="Accept answer" :disable="role !== 'send' || !remote || ready" @click="accept" />
+    <q-btn flat dense no-caps :label="$t('Create offer')" @click="connect('send')" :disable="!!pc" />
+    <q-input
+      dense
+      v-model="remote"
+      type="textarea"
+      rows="2"
+      :label="$t('Paste the other device’s code')"
+      maxlength="64000"
+    />
+    <q-btn dense flat no-caps :label="$t('Answer offer')" :disable="!!pc || !remote" @click="connect('receive')" />
+    <q-btn
+      dense
+      flat
+      no-caps
+      :label="$t('Accept answer')"
+      :disable="role !== 'send' || !remote || ready"
+      @click="accept"
+    />
     <q-input
       v-if="code"
       dense
       readonly
-      label="Your code"
+      :label="$t('Your code')"
       type="textarea"
       rows="2"
       :model-value="code"
       @focus="($event.target as HTMLTextAreaElement).select()"
     />
-    <q-btn v-if="code" dense flat no-caps icon="content_copy" label="Copy code" @click="copy" />
+    <q-btn v-if="code" dense flat no-caps icon="content_copy" :label="$t('Copy code')" @click="copy" />
     <div v-if="ready && role === 'send'">
-      <q-file dense v-model="file" label="File to send · up to 16 MiB" />
-      <q-btn flat dense no-caps label="Send file" :disable="sent || !file" @click="send" />
+      <q-file dense v-model="file" :label="$t('File to send · up to 16 MiB')" />
+      <q-btn flat dense no-caps :label="$t('Send file')" :disable="sent || !file" @click="send" />
     </div>
     <q-btn v-if="received" flat dense no-caps icon="download" :label="'Download ' + received.name" @click="save" />
     <div role="status">{{ status }}</div>
-    <q-btn dense flat no-caps label="Disconnect" v-if="pc" @click="close" />
+    <q-btn dense flat no-caps :label="$t('Disconnect')" v-if="pc" @click="close" />
   </div>
 </template>
 <script setup lang="ts">
