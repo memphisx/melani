@@ -121,9 +121,13 @@
           />
           <q-file class="col" dense :model-value="null" :label="$t('Add attachment')" @update:model-value="addFile" />
         </div>
-        <q-expansion-item v-if="view === 'Research' && references" dense :label="$t('Bibliography preview')">
+        <q-expansion-item v-if="view === 'Research' && sources.length" dense :label="$t('Bibliography preview')">
+          <q-select dense multiple clearable emit-value map-options use-chips
+            v-model="chosen" :options="sources" option-value="id"
+            :option-label="sourceLabel" :label="$t('Sources to include')" />
+          <div class="text-caption">{{ chosen?.length ? $t('Selected sources only') : $t('All matching sources') }}</div>
           <div style="white-space: pre-wrap; max-height: 12rem; overflow: auto">{{ references }}</div>
-          <q-btn dense flat icon="article" :label="$t('New draft')" @click="draft(references)" />
+          <q-btn dense flat icon="article" :disable="!references" :label="$t('New draft')" @click="draft(references)" />
         </q-expansion-item>
         <div class="row q-col-gutter-md q-mt-sm">
           <div class="col-12 col-sm-5">
@@ -356,7 +360,19 @@ const filtered = computed(() =>
     )
     .sort((a, b) => (view.value === 'Timeline' ? a.day.localeCompare(b.day) : a.order - b.order)),
 );
-const references = computed(() => referenceDraft(filtered.value));
+const sourceLabel = (m: Material | null) => m ? [m.name, m.from].filter(Boolean).join(' — ') : '';
+const sources = computed(() => {
+  const matches = new Set(filtered.value);
+  const selected = new Set(chosen.value ?? []);
+  return items.value.filter(m => m.kind === 'Source' && (matches.has(m) || selected.has(m.id)));
+});
+const chosen = ref<string[] | null>([]);
+const references = computed(() => {
+  const selected = new Set(chosen.value ?? []);
+  return referenceDraft(selected.size
+    ? items.value.filter(m => selected.has(m.id))
+    : sources.value);
+});
 const report = computed(() => props.pages
   .map(page => ({ page, hits: reviewStyle(page.content, items.value) }))
   .filter(result => result.hits.length));
@@ -385,6 +401,8 @@ function insert(m: Material) {
 }
 async function load() {
   items.value = await db.materials.where('scope').equals(props.scope).sortBy('order');
+  const ids = new Set(items.value.filter(m => m.kind === 'Source').map(m => m.id));
+  chosen.value = chosen.value?.filter(id => ids.has(id)) ?? [];
   files.value = await db.attachments.where('scope').equals(props.scope).toArray();
   notes.value = (await db.annotations.toArray()).map((a) => ({ id: a.id, path: a.path, text: a.note + ' ' + a.exact }));
   const times = new Map((await db.library.toArray()).map((p) => [p.path, p.updatedAt] as const));

@@ -513,7 +513,7 @@ Use the browser or Android library backup to transfer quick notes on those platf
 
 ## Research, planning and capture
 
-In **Studio → Research**, search your sources and open **Bibliography preview** to create a separate Markdown draft. BibTeX and RIS imports include APA entries. Other sources contribute their titles and references, leaving private abstracts and quotations out. Reimporting identical entries skips duplicates. **Style guide → Check project wording** lists matching documents with the first five line references per document. It checks literal phrases in prose, skipping front matter and code.
+In **Studio → Research**, search your sources and open **Bibliography preview** to create a separate Markdown draft. Choose individual entries under **Sources to include**, or clear the selection to use every matching source. BibTeX and RIS imports include APA entries. Other sources contribute their titles and references, leaving private abstracts and quotations out. Reimporting identical entries skips duplicates. **Style guide → Check project wording** lists matching documents with the first five line references per document. It checks literal phrases in prose, skipping front matter and code.
 
 Open **Workspace → Home** to search drafts and indexed research together. Use **Studio** for sources, characters, timelines and scenes. **Transfer** moves selected work between installations or imports other writing projects. Add extra attachments or opt in to sharing version history, review discussions and annotations. The project ZIP is unencrypted. See the [workflow guide](docs/guide.md#studio-and-project-transfer) for supported formats and limits.
 
@@ -557,6 +557,8 @@ with matching filenames stay independent. Library backups include parent choices
 ### Choosing an assistant
 
 Start with the [connection, costs and privacy guide](docs/assistants.md). Choose **On this device** for local inference after a model download. Use **Writing review** to compare responses, save multi-step instructions or check a draft against a reference.
+
+On desktop, choose **Settings → Assistants → OpenAI API → Add → OpenAI connection → Sign in with ChatGPT**. This uses the official Codex installation. Choose **Test connection** if you already use Codex. ChatGPT plan limits apply. For separately billed API usage, keep **OpenAI API** selected.
 
 For Claude without a CLI, choose **Claude API → Add** and select Anthropic or **Claude via OpenRouter** before entering the matching API key. Both routes have separate usage billing. See the [assistant guide](docs/assistants.md).
 
