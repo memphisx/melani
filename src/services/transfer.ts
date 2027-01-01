@@ -3,7 +3,9 @@ import { blankMaterial, kinds, type Attachment, type Material } from './studio';
 import type { Page, Collection } from './knowledge';
 import { exportCanvas, importCanvas, type Board } from './canvasLayout';
 import { LocalStorage } from 'quasar';
+import {parseDetails, detailsFor, type Details} from './libraryBackup';
 export interface Imported {
+  details?: Details;
   path: string;
   text: string;
 }
@@ -39,6 +41,7 @@ export async function pack(
   materials: Material[],
   attachments: Attachment[],
   book?: string,
+  includeHistory = false,
 ) {
   const parts: Record<string, Uint8Array> = Object.create(null);
   const root = scope.slice(8).replaceAll('\\', '/');
@@ -48,6 +51,7 @@ export async function pack(
     const board = LocalStorage.getItem<Board>(storage(scope) + '.canvas.' + v.name);
     if (board) boards[v.name] = exportCanvas(board);
   }
+  const details: Record<string, Details> = Object.create(null);
   const assets = [];
   for (const [i, a] of attachments.entries()) {
     const key = 'Attachments/' + i + '-' + cleanPath(a.file.name);
@@ -61,12 +65,14 @@ export async function pack(
     if (parts[key]) key = 'Documents/' + i + '-' + cleanPath(p.name);
     if (parts[key]) throw Error('Duplicate document name');
     parts[key] = strToU8(p.content);
+    if (includeHistory) details[key] = await detailsFor(p.id);
   }
   if (book) parts['book.yaml'] = strToU8(book);
   const searches = LocalStorage.getItem<string[]>('melani.bookmarks.queries:' + scope) ?? [];
   parts['melani.json'] = strToU8(
     JSON.stringify({
       format: 1,
+      ...(includeHistory ? {details} : {}),
       searches,
       materials: materials.map(({ id, scope, ...v }) => v),
       views,
@@ -141,10 +147,15 @@ export function unpack(name: string, bytes: Uint8Array, scope: string): Bundle {
       })
     : { [name]: bytes };
   const native = parts['melani.json'];
+  let details:Record<string,Details>|undefined;
   if (native) {
     const meta = JSON.parse(strFromU8(native));
     if (meta.format !== 1 || !Array.isArray(meta.materials) || !Array.isArray(meta.views))
       throw Error('Unsupported project format.');
+    if (meta.details !== undefined) {
+      if(!meta.details || typeof meta.details!=='object' || Array.isArray(meta.details)) throw Error('Invalid project history.');
+      details = meta.details;
+    }
     if (parts['book.yaml']) bundle.book = strFromU8(parts['book.yaml']);
     if (Array.isArray(meta.searches)) bundle.searches = meta.searches.filter((v: unknown) => typeof v === 'string');
     for (const m of meta.materials) {
@@ -198,7 +209,10 @@ export function unpack(name: string, bytes: Uint8Array, scope: string): Bundle {
     }
   for (const [path, data] of Object.entries(parts)) {
     if (native) {
-      if (path.startsWith('Documents/')) add(path.slice(10), strFromU8(data));
+      if (path.startsWith('Documents/')) {
+        add(path.slice(10), strFromU8(data));
+        if(details && Object.hasOwn(details,path)) bundle.documents.at(-1)!.details=parseDetails(details[path]!);
+      }
       continue;
     }
     if (path.split('/').some((p) => p.startsWith('.'))) continue;

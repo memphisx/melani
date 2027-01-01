@@ -12,7 +12,7 @@ type Revision = Pick<VersionRecord, 'ts' | 'source' | 'label' | 'hash'> & { cont
 type Comment = Omit<AnnotationRecord, 'id' | 'path'>;
 type SavedReview = Pick<Review,'baseline'|'threads'|'versions'|'decisions'>;
 type Extras = { words:string[]; pages:PageNote[] };
-type Details = { review?:SavedReview; revisions: Revision[]; annotations: Comment[] };
+export type Details = { review?:SavedReview; revisions: Revision[]; annotations: Comment[] };
 type Entry = { name: string; content: string } & (
   { group: number; parentName?: string | null; pinned?: never; details?: Details } | { pinned: boolean; group?: never; day?: string }
 );
@@ -56,7 +56,7 @@ function extras(data:Extras):Extras {
   return { words:data.words, pages };
 }
 
-function parseDetails(details: Details): Details {
+export function parseDetails(details: Details): Details {
   if (!Array.isArray(details?.revisions) || !Array.isArray(details.annotations)) throw new Error('Missing backup details.');
   const revisions = details.revisions.map(v => {
     if (!v || !timestamp(v.ts) || typeof v.content !== 'string' || typeof v.hash !== 'string' ||
@@ -67,7 +67,7 @@ function parseDetails(details: Details): Details {
   return { revisions, annotations: details.annotations.map(comment), ...(details.review ? {review:reviewCopy(details.review)} : {}) };
 }
 
-async function detailsFor(path: string): Promise<Details> {
+export async function detailsFor(path: string): Promise<Details> {
   const annotations = (await db.annotations.where('path').equals(path).toArray()).map(comment);
   const revisions: Revision[] = [];
   const file = await db.files.where('path').equals(path).first();
@@ -84,7 +84,7 @@ async function detailsFor(path: string): Promise<Details> {
 }
 
 // Run Web Crypto outside IndexedDB transactions so a slow digest cannot auto-commit a write.
-async function checkHistory(entries: Entry[]) {
+export async function checkHistory(entries: Entry[]) {
   for (const entry of entries) {
     if (entry.pinned !== undefined) continue;
     for (const v of entry.details?.revisions ?? []) {
@@ -208,16 +208,21 @@ export async function restoreLibrary(entries: ReturnType<typeof parseBackup>) {
         await db.pageNotes.put({...current, text, highlights, bookmark:!!(current.bookmark || note.bookmark)});
       }
     }
-    for (const [path, { revisions, annotations, review }] of metadata) {
-      if (review) await db.reviews.add({...emptyReview(path),...review,revision:1});
-      await db.annotations.bulkAdd(annotations.map(a => ({ ...a, id: crypto.randomUUID(), path })));
-      const last = revisions.at(-1);
-      if (!last) continue;
-      const fileId = await db.files.add({ path, project: null, lastHash: last.hash, updatedAt: last.ts, deletedAt: null });
-      const lastVersionId = await db.versions.bulkAdd(revisions.map(v => ({
-        ...v, fileId, size: v.content.length, patch: null, baseId: null,
-      })));
-      await db.files.update(fileId, { lastVersionId });
-    }
+    await restoreDetails(metadata, null);
   });
+}
+
+// Called inside the same transaction as the destination documents.
+export async function restoreDetails(metadata: Map<string, Details>, project: string | null) {
+  for (const [path, { revisions, annotations, review }] of metadata) {
+    if (review) await db.reviews.add({...emptyReview(path),...review,revision:1});
+    await db.annotations.bulkAdd(annotations.map(a => ({ ...a, id: crypto.randomUUID(), path })));
+    const last = revisions.at(-1);
+    if (!last) continue;
+    const fileId = await db.files.add({ path, project, lastHash: last.hash, updatedAt: last.ts, deletedAt: null });
+    const lastVersionId = await db.versions.bulkAdd(revisions.map(v => ({
+      ...v, fileId, size: v.content.length, patch: null, baseId: null,
+    })));
+    await db.files.update(fileId, { lastVersionId });
+  }
 }

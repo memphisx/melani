@@ -5,6 +5,8 @@
       Select Markdown documents. The ZIP also includes all Studio entries, attachments and saved searches, book.yaml and
       collection layouts in this workspace. It is unencrypted. Review private material before sharing.
     </div>
+    <q-checkbox dense v-model="history" label="Include version history, review discussions and annotations" />
+    <div v-if="history" class="text-caption">Earlier revisions can contain deleted or private text.</div>
     <q-select
       dense
       multiple
@@ -35,6 +37,9 @@
       <div>
         {{ bundle.documents.length }} documents · {{ bundle.materials.length }} Studio entries ·
         {{ bundle.attachments.length }} attachments · {{ bundle.views.length }} collections
+      </div>
+      <div v-if="bundle.documents.some(d=>d.details)" class="text-caption">
+        Includes history and review data for {{bundle.documents.filter(d=>d.details).length}} documents.
       </div>
       <q-list separator
         ><q-item v-for="d in bundle.documents.slice(0, 50)" :key="d.path" dense
@@ -73,6 +78,8 @@ const ws = useWorkspaceStore();
 const bundle = shallowRef<Bundle>(),
   status = ref(''),
   busy = ref(false);
+import {checkHistory, restoreDetails, type Details} from '@/services/libraryBackup';
+const history=ref(false);
 const chosen = ref<string[]>([]);
 async function run(fn: () => Promise<void>) {
   status.value = '';
@@ -97,6 +104,7 @@ async function archive() {
         props.materials,
         props.attachments,
         book,
+        history.value,
       ),
     );
   });
@@ -106,7 +114,9 @@ async function preview(file: File | null) {
   if (!file) return;
   await run(async () => {
     if (file.size > 134217728) throw Error('Select an archive under 128 MiB.');
-    bundle.value = unpack(file.name, new Uint8Array(await file.arrayBuffer()), props.scope);
+    const result=unpack(file.name, new Uint8Array(await file.arrayBuffer()), props.scope);
+    await checkHistory(result.documents.map(({path,text,details})=>({name:path,content:text,group:0,...(details?{details}:{})})));
+    bundle.value = result;
   });
 }
 async function restore() {
@@ -135,7 +145,10 @@ async function restore() {
         await host.call('fs:writeFile', { path: p.id, content: p.content, expected: null });
       }
     }
-    await db.transaction('rw', db.library, db.materials, db.attachments, async () => {
+    const metadata=new Map<string,Details>();
+    input.documents.forEach((d,i)=>{if(d.details)metadata.set(pages[i]!.id,d.details)});
+    await db.transaction('rw', [db.library, db.materials, db.attachments, db.files, db.versions, db.annotations, db.reviews], async () => {
+      await restoreDetails(metadata,browserMode?null:root);
       if (browserMode)
         await db.library.bulkAdd(pages.map((p) => ({ path: p.id, content: p.content, updatedAt: Date.now() })));
       await db.materials.bulkAdd(input.materials.map((m) => ({ ...m, scope })));

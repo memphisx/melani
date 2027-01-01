@@ -143,3 +143,27 @@ it('moves private review data to fresh IDs and merges reader notes and personal 
   expect(restored.threads[0]?.messages).toEqual(['Question']);
   expect(restored.versions[0]?.body).toBe('New draft');
 });
+
+it('round trips optional portable history and discussion under a new project path',async()=>{
+  const {detailsFor,checkHistory,restoreDetails}=await import('@/services/libraryBackup');
+  const {unpack}=await import('@/services/transfer');
+  const {zipSync,strToU8}=await import('fflate');
+  const {emptyReview}=await import('@/services/review');
+  const source='private/author/story.md';
+  await snapshot(source,'Early','user');
+  await snapshot(source,'Final','user');
+  await db.reviews.add({...emptyReview(source),baseline:'Early',threads:[{id:'th',exact:'Final',start:0,prefix:'',suffix:'',messages:['Check this'],resolved:false}]});
+  const key='Documents/story.md';
+  const details=await detailsFor(source);
+  expect(JSON.stringify(details)).not.toContain(source);
+  const bundle=unpack('book.zip',zipSync({[key]:strToU8('Final'),'melani.json':strToU8(JSON.stringify({format:1,materials:[],assets:[],views:[],details:{[key]:details}}))}),'library');
+  const copy=bundle.documents[0]!.details!;
+  const dest='new/story.md';
+  const verify=()=>checkHistory([{group:0,name:dest,content:'Final',details:copy}]);
+  await verify();
+  await db.transaction('rw',[db.files,db.versions,db.annotations,db.reviews],()=>restoreDetails(new Map([[dest,copy]]),'new'));
+  expect((await db.reviews.get(dest))?.threads[0]?.messages).toEqual(['Check this']);
+  expect(await listVersions(dest)).toHaveLength(2);
+  copy.revisions[0]!.content='Damaged';
+  await expect(verify()).rejects.toThrow(/Damaged/);
+});
