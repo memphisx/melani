@@ -79,7 +79,7 @@ MELANI_LIVE_MODEL=whisper-tiny npx playwright test e2e/local-tools.spec.ts -g 'r
 MELANI_LIVE_MODEL=Qwen2.5-0.5B-Instruct npx playwright test e2e/local-tools.spec.ts -g 'real model'
 ```
 
-The test starts a second worker after disabling browser networking. It uses synthetic silence or a short greeting prompt. No user documents or account credentials are needed. The larger writing model can be selected with `Qwen2.5-1.5B-Instruct` on machines with sufficient RAM.
+The test installs the offline editor, disables browser networking and reloads the app before starting a second worker. It uses synthetic silence or a short greeting prompt. No user documents or account credentials are needed. The larger writing model can be selected with `Qwen2.5-1.5B-Instruct` on machines with sufficient RAM.
 
 ## Presentation video
 

@@ -186,8 +186,14 @@ if (process.env.MELANI_LIVE_MODEL) {
           }),
         { name, script, install },
       );
+    await button(page, 'Continue').click();
+    await button(page, 'Start writing').click();
+    await button(page, 'Browser library').last().click();
+    await button(page, 'Enable offline use').click();
+    await expect(page.getByText('Ready offline')).toBeVisible({timeout:30000});
     await run(true);
     await page.context().setOffline(true);
+    await page.reload();
     const answer = await run(false);
     if (name !== 'whisper-tiny') expect(answer.trim()).toBeTruthy();
   });
