@@ -96,3 +96,23 @@ it('combines linked totals with numeric fields', () => {
   );
   expect(rollupFormula(pages[0]!, pages, 'SUM(project -> hours)*{rate}')).toBe('60');
 });
+
+it('preserves numeric formats, literal strings, booleans and mixed references through XLSX', async () => {
+  const { read, write, utils } = await import('@e965/xlsx');
+  const book = utils.book_new();
+  const cells = utils.aoa_to_sheet([
+    ['123', true, 0.25, '=1+2'],
+    ['', 3],
+  ]);
+  cells.C1.z = '0.00%';
+  utils.book_append_sheet(book, cells, 'Summary');
+  const tabs = openWorkbook(write(book, { type: 'array', bookType: 'xlsx' }));
+  tabs[0]!.data.rows[1]![0] = '=ROUND(SUM($C$1,B$2,ABS(-1.25)),1)';
+  const output = read(saveWorkbook(tabs, 'xlsx'), { type: 'array', cellNF: true }).Sheets.Summary!;
+  expect(output.A1.t).toBe('s');
+  expect(output.B1.t).toBe('b');
+  expect(output.C1.z).toBe('0.00%');
+  expect(output.D1.f).toBeUndefined();
+  expect(output.A2.v).toBe(4.5);
+  expect(output.A2.f).toContain('$C$1');
+});

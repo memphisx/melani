@@ -10,8 +10,8 @@
       </q-toolbar>
       <div class="q-px-md scroll">
         <div class="row items-center q-gutter-xs">
-          <q-select dense class="col" label="Sheet" emit-value map-options :options="tabs.map((t,value)=>({label:t.name,value}))" :model-value="index" @update:model-value="activate"/>
-          <q-btn round dense flat icon="add" aria-label="Add worksheet" :disable="tabs.length>=32" @click="addSheet"/>
+          <q-select dense class="col" :label="$t('Sheet')" emit-value map-options :options="tabs.map((t,value)=>({label:t.name,value}))" :model-value="index" @update:model-value="activate"/>
+          <q-btn round dense flat icon="add" :aria-label="$t('Add worksheet')" :disable="tabs.length>=32" @click="addSheet"/>
           <q-btn dense flat v-for="format in formats" :key="format" :label="format" @click="saveBook(format)"/>
         </div>
         <div class="row items-center q-gutter-xs">
@@ -40,10 +40,7 @@
             @click="download('sheet.json', JSON.stringify({ format: 'melani-sheet-1', ...data }))"
           />
         </div>
-        <div class="text-caption q-mt-sm">
-          Use =B2*C2 or =SUM(B2:B5). Save a sheet to retain formulas and layout. Opening another sheet replaces this
-          one.
-        </div>
+        <div class="text-caption q-mt-sm">{{ $t('Use =B2*C2 or =SUM(B2:B5). Save a sheet to retain formulas and layout. Opening another sheet replaces this one.') }}</div>
         <div class="row items-center q-gutter-xs">
           <q-input
             dense
@@ -88,9 +85,9 @@
           <q-slider class="col" dense v-model="data.widths[c]" :aria-label="$t('Column width')" :min="72" :max="480" />
         </div>
         <div class="row q-gutter-sm">
-          <q-input class="col" dense clearable label="Filter rows" v-model="filter"/>
-          <q-select dense class="col" label="Sort by active column" v-model="sort" :options="['Original','Ascending','Descending']"/>
-          <q-select dense label="Chart" v-model="chart" :options="['None','Bars','Lines']"/>
+          <q-input class="col" dense clearable :label="$t('Filter rows')" v-model="filter"/>
+          <q-select dense class="col" :label="$t('Sort by active column')" v-model="sort" :option-label="$t" :options="['Original','Ascending','Descending']"/>
+          <q-select dense :label="$t('Chart')" v-model="chart" :option-label="$t" :options="['None','Bars','Lines']"/>
         </div>
         <template v-if="chart!=='None'"><div class="text-caption">First column labels, up to four series and 16 rows. Sorting and filters affect the view only.</div><DataChart :rows="visible.map(i=>values[i]!)" :kind="chart"/></template>
         <div class="scroll q-mb-sm" style="max-height: 35vh">
@@ -116,6 +113,7 @@
                 >
                   <input
                     :aria-label="cell(i, j)"
+                    @keydown="moveCell($event,i,j)"
                     :value="i === r && j === c ? data.rows[i]![j] : values[i]![j]"
                     maxlength="16000"
                     @focus="
@@ -223,6 +221,20 @@ const visible=computed(()=>{
  if(sort.value!=='Original')rows.sort((a,b)=>values.value[a]![c.value]!.localeCompare(values.value[b]![c.value]!,undefined,{numeric:true})*(sort.value==='Ascending'?1:-1));
  return [0,...rows];
 });
+function moveCell(event:KeyboardEvent,row:number,col:number) {
+  if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+  const direction=event.key==='ArrowUp'||(event.key==='Enter'&&event.shiftKey)?-1:
+    event.key==='ArrowDown'||event.key==='Enter'?1:0;
+  if(!direction)return;
+  event.preventDefault();
+  event.stopPropagation();
+  const target=visible.value[visible.value.indexOf(row)+direction];
+  if(target===undefined)return;
+  const start=columns(data.value,target).filter(n=>n<=col).at(-1);
+  if(start===undefined)return;
+  const table=(event.currentTarget as HTMLInputElement).closest('table');
+  table?.querySelector<HTMLInputElement>('input[aria-label="'+cell(target,start)+'"]')?.focus();
+}
 function activate(i:number){index.value=i;filter.value='';sort.value='Original';reset(tabs.value[i]!.data)}
 function addSheet(){
  let j=tabs.value.length+1;while(tabs.value.some(t=>t.name.toLowerCase()==='sheet'+j))j++;
@@ -232,7 +244,9 @@ async function saveBook(format:'xlsx'|'ods'){
  try{download('workbook.'+format,(await import('@/services/workbook')).saveWorkbook(tabs.value,format))}catch(e){error.value=String(e)}
 }
 function reset(s: Sheet) {
-  tabs.value[index.value]!.data=s;
+  const tab=tabs.value[index.value]!;
+  if(tab.data!==s)delete tab.originals;
+  tab.data=s;
   r.value = c.value = 0;
   data.value = s;
 }

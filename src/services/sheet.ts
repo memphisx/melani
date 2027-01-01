@@ -92,10 +92,11 @@ export function calculate(rows: string[][]) {
         return n;
       }
       function ref() {
-        const addr = /^[A-Z][1-9]\d{0,2}0?/.exec(src.slice(pos))?.[0];
+        const addr = /^\$?[A-Z]\$?[1-9]\d{0,3}/.exec(src.slice(pos))?.[0];
         if (!addr) throw Error('Address');
         pos += addr.length;
-        return [Number(addr.slice(1)) - 1, addr.charCodeAt(0) - 65] as const;
+        const relative = addr.replaceAll('$', '');
+        return [Number(relative.slice(1)) - 1, relative.charCodeAt(0) - 65] as const;
       }
       function take(ch: string) {
         if (src[pos] !== ch) return false;
@@ -109,22 +110,44 @@ export function calculate(rows: string[][]) {
           if (!take(')')) throw Error();
           return n;
         }
-        const m = /^(SUM|AVG|AVERAGE|MIN|MAX|COUNT)\(/.exec(src.slice(pos));
+        const m = /^(SUM|AVG|AVERAGE|MIN|MAX|COUNT|ROUND|ABS)\(/.exec(src.slice(pos));
         if (m) {
           pos += m[0].length;
-          const [a, b] = ref();
-          if (!take(':')) throw Error();
-          const [z, y] = ref();
-          if (!take(')') || z < a || y < b || z >= rows.length || y >= rows[0]!.length) throw Error();
+          if (m[1] === 'ABS') {
+            const n = sum();
+            if (!take(')')) throw Error();
+            return Math.abs(n);
+          }
+          if (m[1] === 'ROUND') {
+            const n = sum();
+            if (!take(',')) throw Error();
+            const places = Math.trunc(sum());
+            if (!take(')') || Math.abs(places) > 100) throw Error();
+            const scale = 10 ** places;
+            const magnitude = Math.abs(n) * scale;
+            return (Math.sign(n) * Math.round(magnitude + Number.EPSILON * magnitude)) / scale;
+          }
           const values: number[] = [];
-          for (let i = a; i <= z; i++)
-            for (let j = b; j <= y; j++) {
-              if (++work > 500000) throw Error();
-              if (rows[i]![j]!.trim()) values.push(number(i, j));
+          do {
+            if (!/^\$?[A-Z]\$?[1-9]\d{0,3}:/.test(src.slice(pos))) {
+              values.push(sum());
+              continue;
             }
+            const [a, b] = ref();
+            pos++;
+            const [z, y] = ref();
+            if (z < a || y < b || z >= rows.length || y >= rows[0]!.length) throw Error();
+            for (let i = a; i <= z; i++)
+              for (let j = b; j <= y; j++) {
+                if (++work > 500000) throw Error();
+                const value = rows[i]![j]!.trim();
+                if (value && (value.startsWith('=') || Number.isFinite(Number(value)))) values.push(number(i, j));
+              }
+          } while (take(','));
+          if (!take(')')) throw Error();
           if (m[1] === 'COUNT') return values.length;
-          if (m[1] === 'MAX') return Math.max(...values);
-          if (m[1] === 'MIN') return Math.min(...values);
+          if (m[1] === 'MAX') return values.length ? values.reduce((a, b) => Math.max(a, b)) : 0;
+          if (m[1] === 'MIN') return values.length ? values.reduce((a, b) => Math.min(a, b)) : 0;
           const total = values.reduce((a, b) => a + b, 0);
           return m[1] === 'SUM' ? total : total / values.length;
         }
