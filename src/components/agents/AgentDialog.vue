@@ -6,13 +6,16 @@
         <div class="text-h6">{{ isNew ? 'Add' : 'Edit' }} {{ info.label }}</div>
       </q-card-section>
       <q-card-section>
-        <AgentForm v-model="draft" />
+        <q-select v-if="isNew && target?.type==='anthropic'" dense outlined emit-value map-options
+          :label="$t('Claude provider')" :model-value="draft.type" :options="routes"
+          :disable="saving || !!draft.apiKey || !!draft.model" @update:model-value="selectRoute" />
+        <AgentForm :key="draft.id" v-model="draft" />
         <q-toggle v-if="direct(draft.type)&&canProtect" dense v-model="remember" label="Remember key using device key storage" />
         <div v-if="problem" class="text-negative" role="alert">{{problem}}</div>
       </q-card-section>
       <q-card-actions align="right">
         <q-btn :label="$t('Cancel')" @click="close" />
-        <q-btn color="primary" :label="$t('Save')" :disable="saving || !draft.name.trim() || (direct(draft.type) && (!draft.apiKey.trim() || !draft.model.trim()))" @click="save" />
+        <q-btn color="primary" :label="$t('Save')" :disable="saving || !acceptsModel(draft, draft.model) || !draft.name.trim() || (direct(draft.type) && (!draft.apiKey.trim() || !draft.model.trim()))" @click="save" />
       </q-card-actions>
     </q-card>
   </q-dialog>
@@ -22,7 +25,7 @@
 import { computed, ref, watch } from 'vue';
 import AgentForm from './AgentForm.vue';
 import type { AgentProfile } from '@/services/agents/types';
-import { direct, typeInfo } from '@/services/agents/types';
+import { acceptsModel, direct, newProfile, typeInfo } from '@/services/agents/types';
 import { useSettingsStore } from '@/stores/settings';
 import { useChatStore } from '@/stores/chat';
 
@@ -43,6 +46,17 @@ watch(target, (t) => {
   if(draft.value?.sealedKey)void unlock(draft.value).catch(()=>{if(target.value===t)problem.value='Could not unlock the saved key. Enter it again.'});
 }, { immediate: true });
 
+const routes = [
+  {label:'Anthropic', value:'anthropic'},
+  {label:'Claude via OpenRouter', value:'openrouter'},
+];
+function selectRoute(type: 'anthropic' | 'openrouter') {
+  if (!target.value || draft.value?.type === type) return;
+  draft.value = type === 'anthropic' ? {...target.value}
+    : {...newProfile('openrouter', 'Claude via OpenRouter'), claudeOnly: true};
+  remember.value = false;
+  problem.value = '';
+}
 function close() {
   target.value = null;
 }
@@ -58,6 +72,7 @@ async function save() {
   }catch{problem.value='Cannot save with device key storage. Try a session key.';return}
   finally{saving.value=false}
   if(current!==draft.value)return;
+  if (isNew.value && !settings.s.enabledTypes.includes(current.type)) settings.s.enabledTypes.push(current.type);
   settings.upsertAgent(current);
   chat.invalidate(draft.value.id);
   close();

@@ -1,3 +1,4 @@
+import { acceptsModel } from './types';
 import type { AgentContext, AgentProvider, ChatEvent } from './types';
 import { openAiTools, runTool } from '../mcp-tools';
 import {apiHeaders} from './discovery';
@@ -41,6 +42,7 @@ abstract class ToolLoopProvider implements AgentProvider {
     ];
     try {
       const p=this.profile();
+      if (!acceptsModel(p, p.model)) throw Error('Choose an anthropic/claude- model from OpenRouter.');
       if(direct(p.type)&&(!p.apiKey.trim()||!p.model.trim()))throw Error('Open Settings → Assistants to enter your session API key and choose a model.');
       for (let i = 0; i < MAX_TOOL_ROUNDS; i++) {
         const estimate=tokens(JSON.stringify(messages))+ (this.image?1500:0);

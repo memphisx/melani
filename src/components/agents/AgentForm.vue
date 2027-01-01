@@ -11,7 +11,9 @@
       </div>
       <div class="text-caption" role="status">{{ $t(loginStatus) }}</div>
     </template>
-    <q-btn v-if="!browserMode && (p.type==='openai'||p.type==='anthropic')" dense flat no-caps icon="open_in_new" :label="$t('Get an API key')" @click="getKey" />
+    <div v-if="p.type==='openrouter'" class="text-caption" role="note">{{ $t('Use an OpenRouter key. OpenRouter routes your text to a provider and bills separately from Claude subscriptions.') }}</div>
+    <div v-if="p.type==='openrouter' && p.claudeOnly" class="text-caption">anthropic/claude-…</div>
+    <q-btn v-if="p.type==='openai'||p.type==='anthropic'||p.type==='openrouter'" dense flat no-caps icon="open_in_new" :label="$t('Get an API key')" @click="getKey" />
     <DeviceModel v-if="p.type==='device'" v-model="p"/>
     <q-input v-model="p.name" dense outlined :label="$t('Name')" hint="e.g. “Claude — Work” or “Ollama — Home server”"
       :rules="[(v) => !!v?.trim() || 'Give this assistant a name']" />
@@ -58,6 +60,7 @@
 
 <script setup lang="ts">
 import {tr as translateNotice} from '@/services/locale';
+import { keyPages } from '../../../src-shared/key-pages';
 import DeviceModel from "./DeviceModel.vue";
 import { onMounted,computed,ref,shallowRef,onBeforeUnmount,watch } from 'vue';
 import type { AgentProfile } from '@/services/agents/types';
@@ -114,7 +117,9 @@ async function signIn(){
 }
 function getKey(){
   const type=p.value.type;
-  if(type==="openai"||type==="anthropic")void host.call('assistant:keyPage',{type});
+  if (type !== 'openai' && type !== 'anthropic' && type !== 'openrouter') return;
+  if (browserMode) window.open(keyPages[type], '_blank', 'noopener,noreferrer');
+  else void host.call('assistant:keyPage',{type});
 }
 async function detect() {
   const found = await host.call('process:which', { cmd: p.value.type==='hermes-cli'?'hermes':p.value.type });

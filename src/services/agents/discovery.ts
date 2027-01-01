@@ -1,4 +1,4 @@
-import { direct, directUrls, type AgentProfile } from './types';
+import { acceptsModel, direct, directUrls, type AgentProfile } from './types';
 
 export interface TestResult {
   ok: boolean;
@@ -45,7 +45,7 @@ export async function discoverModels(p: AgentProfile, signal?: AbortSignal): Pro
     if (!Array.isArray(rows) || rows.some(row => typeof row?.[field] !== 'string' || !row[field].trim())) {
       throw new SyntaxError();
     }
-    const models = [...new Set<string>(rows.map(row => row[field]))].sort();
+    const models = [...new Set<string>(rows.map(row => row[field]).filter(id => acceptsModel(p, id)))].sort();
     const message = models.length
       ? `Connected. ${models.length} model${models.length === 1 ? '' : 's'} available.`
       : ollama ? 'Connected. Install a model in Ollama, then test again.'

@@ -408,5 +408,62 @@ test('desktop distinguishes Claude sign-in from separately billed direct APIs',a
     expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain('session-test-key');
     await button('Add').nth(2).click();
     await expect(page.getByText(/separately from ChatGPT/).last()).toBeVisible();
+    await button('Cancel').click();
+    await page.route('https://openrouter.ai/api/v1/models', route => route.fulfill({
+      json:{data:[{id:'other/model'},{id:'anthropic/claude-fixture'}]},
+    }));
+    await button('Add').nth(1).click();
+    await page.getByLabel('Claude provider').click();
+    await page.getByRole('option',{name:'Claude via OpenRouter'}).click();
+    await expect(page.getByText(/Use an OpenRouter key/)).toBeVisible();
+    await expect(page.locator('input[type=password]')).toHaveValue('');
+    await page.locator('input[type=password]').fill('router-fixture');
+    await button('Test connection').click();
+    await expect(page.getByText(/Connected\. 1 model/)).toBeVisible();
+    await button('Save').click();
+    await expect(page.getByText(/anthropic\/claude-fixture/)).toBeVisible();
+    expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain('router-fixture');
   }finally{await app.close();await rm(root,{recursive:true,force:true});}
+});
+
+test('desktop paper clicks survive focus loss and save every key in both layouts', async () => {
+  test.setTimeout(120_000);
+  const root = await mkdtemp(join(tmpdir(), 'mm-paper-'));
+  const path = join(root, 'paper.md');
+  await writeFile(path, 'Start');
+  const app = await _electron.launch({
+    args: ['--user-data-dir=' + join(root, 'profile'), resolve('dist/electron/UnPackaged')],
+  });
+  try {
+    await app.evaluate(({dialog}, file) => {
+      dialog.showOpenDialog = async () => ({canceled:false, filePaths:[file]});
+      dialog.showMessageBoxSync = () => 1;
+    }, path);
+    const page = await app.firstWindow();
+    const button = (name: string) => page.getByRole('button', {name, exact:true});
+    for (const name of ['Continue','Continue','Start writing','Open file']) await button(name).click();
+    const rich = page.locator('.ProseMirror');
+    await expect(rich).toHaveText('Start');
+    let text = 'Start';
+    for (const full of [false,true]) {
+      if (full) {
+        await button('Page layout').click();
+        await page.getByText('Full width', {exact:true}).click();
+        await expect(page.locator('.mm-wysiwyg__page')).toHaveClass(/is-full/);
+      }
+      for (let i = 0; i < (process.env.MELANI_STRESS ? 100 : 3); i++) {
+        await button('Save').focus();
+        const paper = (await page.locator('.mm-wysiwyg__page').boundingBox())!;
+        await page.mouse.click(paper.x + paper.width / 2, paper.y + 300);
+        await page.keyboard.type('a');
+        text += 'a';
+        await expect(rich).toHaveText(text);
+      }
+      await button('Save').click();
+      await expect.poll(async () => (await readFile(path,'utf8')).trim()).toBe(text);
+    }
+  } finally {
+    await app.close();
+    await rm(root, {recursive:true, force:true});
+  }
 });

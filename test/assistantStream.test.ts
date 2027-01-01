@@ -82,3 +82,27 @@ it('does not send a direct API request without a session key',async()=>{
   expect(request.mock.calls[0]![0]).toBe('https://api.openai.com/v1/chat/completions');
   expect(request.mock.calls[0]![1].headers.Authorization).toBe('Bearer test');
 });
+
+it('keeps Claude via OpenRouter on the router and excludes unrelated models', async () => {
+  const { discoverModels } = await import('../src/services/agents/discovery');
+  const request = vi.fn()
+    .mockResolvedValueOnce(Response.json({data:[{id:'anthropic/claude-test'},{id:'example/other'}]}))
+    .mockResolvedValueOnce(new Response('data: {"choices":[{"delta":{"content":"Hello"}}]}\n\n'));
+  vi.stubGlobal('fetch', request);
+  const profile = {...newProfile('openrouter'), claudeOnly:true, apiKey:'fixture', url:'https://ignored.invalid', model:'example/other'};
+  expect((await discoverModels(profile)).models).toEqual(['anthropic/claude-test']);
+  const provider = new HermesApiProvider(() => profile);
+  const events: ChatEvent[] = [];
+  const send = () => provider.send('Hi', {cwd:null,history:[],systemPrompt:''}, e => events.push(e));
+  await send();
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(events[0]?.type).toBe('error');
+  profile.model = 'anthropic/claude-test';
+  await send();
+  expect(request.mock.calls.map(c => c[0])).toEqual(['https://openrouter.ai/api/v1/models','https://openrouter.ai/api/v1/chat/completions']);
+  for (const [,options] of request.mock.calls) {
+    expect(options.headers.Authorization).toBe('Bearer fixture');
+    expect(options.headers['x-api-key']).toBeUndefined();
+  }
+  expect(events).toContainEqual({type:'text',text:'Hello'});
+});

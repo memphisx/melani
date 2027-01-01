@@ -107,7 +107,7 @@ export interface HostChannels {
   'process:stdin': [{ pid: string; data: string; end?: boolean }, void];
   'process:kill': [{ pid: string }, void];
   'assistant:protect': [{input:string;decrypt:boolean},string];
-  'assistant:keyPage': [{type:'anthropic'|'openai'},void];
+  'assistant:keyPage': [{type:keyof typeof import('./key-pages').keyPages},void];
   'claude:setup': [void, void];
   'claude:keyOverride': [void, boolean];
   'process:which': [{ cmd: string }, string | null];

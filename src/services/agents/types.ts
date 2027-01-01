@@ -16,6 +16,7 @@ export interface AgentProfile {
   url: string;
   model: string;
   apiKey: string;
+  claudeOnly?: boolean;
   sealedKey?:string;
   inputRate?:number;
   outputRate?:number;
@@ -74,10 +75,14 @@ export const directUrls = {gemini:extraCloud.gemini[1],mistral:extraCloud.mistra
 export function direct(type: AgentType): type is keyof typeof directUrls {
   return Object.hasOwn(directUrls,type);
 }
+export function acceptsModel(profile: AgentProfile, model: string) {
+  return profile.type !== 'openrouter' || !profile.claudeOnly || /^anthropic\/claude-[^\s/]+$/.test(model);
+}
 export function billing(type:AgentType) {
   switch(type){
     case 'device':return 'On this device · no API charge';
     case 'codex':return 'Codex · check sign-in and usage limits';
+    case 'openrouter': return 'OpenRouter · separately billed';
     case 'anthropic': return 'Claude API · separately billed';
     case 'openai': return 'OpenAI API · separately billed';
     case 'claude': return 'Claude Code · check plan and extra usage';

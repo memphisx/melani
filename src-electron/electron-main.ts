@@ -1,3 +1,4 @@
+import { keyPages } from '../src-shared/key-pages';
 import { desktopUpdates } from './services/updates';
 import {copyProject,backupEntries} from './services/projectCopies';
 import { gitHistory, gitRevision, localBranches, gitChange } from './services/gitHistory';
@@ -124,8 +125,10 @@ const handlers: { [C in Channel]?: Handler<C> } = {
     const value=safeStorage.decryptString(Buffer.from(input,'base64'));
     return value.startsWith(prefix)?value.slice(prefix.length):'';
   },
-  'assistant:keyPage': ({type}) => shell.openExternal(type==='anthropic'
-    ? 'https://platform.claude.com/settings/keys' : 'https://platform.openai.com/api-keys'),
+  'assistant:keyPage': ({type}) => {
+    if (!Object.hasOwn(keyPages, type)) throw Error('Unknown provider');
+    return shell.openExternal(keyPages[type]);
+  },
   'claude:setup': () => shell.openExternal('https://code.claude.com/docs/en/setup'),
   'claude:keyOverride': () => Boolean(process.env.ANTHROPIC_API_KEY),
   'process:which': procSvc.which,
