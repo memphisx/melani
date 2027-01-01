@@ -864,5 +864,11 @@
   "Large print": "Großdruck",
   "Size (pt)": "Größe (pt)",
   "Margin (mm)": "Rand (mm)",
-  "Gap (pt)": "Abstand (pt)"
+  "Gap (pt)": "Abstand (pt)",
+  "Claude provider": "Claude-Anbieter",
+  "Use an OpenRouter key. OpenRouter routes your text to a provider and bills separately from Claude subscriptions.": "Verwende einen OpenRouter-Schlüssel. OpenRouter leitet deinen Text an einen Anbieter weiter und rechnet separat vom Claude-Abo ab.",
+  "Check project wording": "Wortwahl im Projekt prüfen",
+  "No matches": "Keine Treffer",
+  "Save a style rule first.": "Speichere zuerst eine Stilregel.",
+  "Bibliography preview": "Literaturverzeichnis anzeigen"
 }

@@ -864,5 +864,11 @@
   "Large print": "Μεγάλα γράμματα",
   "Size (pt)": "Μέγεθος (στ.)",
   "Margin (mm)": "Περιθώριο (χιλ.)",
-  "Gap (pt)": "Διάκενο (στ.)"
+  "Gap (pt)": "Διάκενο (στ.)",
+  "Claude provider": "Πάροχος Claude",
+  "Use an OpenRouter key. OpenRouter routes your text to a provider and bills separately from Claude subscriptions.": "Χρησιμοποιήστε κλειδί OpenRouter. Το OpenRouter στέλνει το κείμενο σε πάροχο και χρεώνει χωριστά από τη συνδρομή Claude.",
+  "Check project wording": "Έλεγχος διατύπωσης έργου",
+  "No matches": "Χωρίς αποτελέσματα",
+  "Save a style rule first.": "Αποθηκεύστε πρώτα έναν κανόνα ύφους.",
+  "Bibliography preview": "Προεπισκόπηση βιβλιογραφίας"
 }

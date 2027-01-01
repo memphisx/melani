@@ -463,7 +463,7 @@ to track progress against the same target in each document. Clear it to disable.
 
 **Focus mode** hides panels, tabs and formatting tools. Choose **Exit focus
 mode** or press Escape to return. **Typewriter mode** keeps the active line
-near the middle of the editing area while typing. The goal and typewriter
+near the middle once you reach it. The first line starts at the normal top margin. Click the blank paper below a draft to continue at its end. The goal and typewriter
 preference are stored locally.
 
 When importing an Office file with a document open, use **Compare import with**
@@ -513,6 +513,8 @@ Use the browser or Android library backup to transfer quick notes on those platf
 
 ## Research, planning and capture
 
+In **Studio → Research**, search your sources and open **Bibliography preview** to create a separate Markdown draft. BibTeX and RIS imports include APA entries. Other sources contribute their titles and references, leaving private abstracts and quotations out. Reimporting identical entries skips duplicates. **Style guide → Check project wording** lists matching documents with the first five line references per document. It checks literal phrases in prose, skipping front matter and code.
+
 Open **Workspace → Home** to search drafts and indexed research together. Use **Studio** for sources, characters, timelines and scenes. **Transfer** moves selected work between installations or imports other writing projects. Add extra attachments or opt in to sharing version history, review discussions and annotations. The project ZIP is unencrypted. See the [workflow guide](docs/guide.md#studio-and-project-transfer) for supported formats and limits.
 
 Press **F1 → Capture and share** for dictation, read-aloud, handwriting or a direct device transfer. **F1 → Manage extensions** includes [local automation rules](docs/extensions.md#local-automations). A desktop installation can use a [portable profile](docs/recovery.md#portable-desktop-profile).
@@ -556,7 +558,9 @@ with matching filenames stay independent. Library backups include parent choices
 
 Start with the [connection, costs and privacy guide](docs/assistants.md). Choose **On this device** for local inference after a model download. Use **Writing review** to compare responses, save multi-step instructions or check a draft against a reference.
 
-For an eligible **Claude subscription**, select **Claude Code**, install the official tool once and choose **Sign in through Claude Code**. For a connection without a CLI, choose **Claude API** or **OpenAI API**. These use separately billed API accounts. Check [sign-in and costs](docs/assistants.md#sign-in-and-costs) before sending a request.
+For Claude without a CLI, choose **Claude API → Add** and select Anthropic or **Claude via OpenRouter** before entering the matching API key. Both routes have separate usage billing. See the [assistant guide](docs/assistants.md).
+
+For an eligible **Claude subscription**, select **Claude Code**, install the official tool once and choose **Sign in through Claude Code**. OpenAI also offers a separately billed **OpenAI API** route. Check [sign-in and costs](docs/assistants.md#sign-in-and-costs) before sending a request.
 
 In **Settings → Assistants**, add or edit an Ollama or OpenAI-compatible
 profile. Enter the server address and choose **Test connection**. Melani
@@ -714,6 +718,9 @@ npm run build -- --skip-pkg
 npm run build:web
 npm run test:editor
 npx playwright test -c playwright.compat.config.ts
+# Extended keyboard, touch, tab and layout tests (macOS/Linux)
+MELANI_STRESS=1 npx playwright test -g 'paper clicks'
+MELANI_STRESS=1 npx playwright test -c playwright.compat.config.ts -g 'paper clicks'
 # Refresh the four README images using the built SPA and Playwright Chromium
 node scripts/screenshots.mjs
 ```

@@ -117,3 +117,40 @@ export async function zotero(scope: string) {
       : [],
   );
 }
+
+// Ignore only whitespace differences. A different edition or a changed note
+// on the same DOI must survive a second import.
+export function distinctSources(materials: Material[], existing: Material[] = []) {
+  const key = (m: Material) => JSON.stringify([m.scope, m.name, m.from, m.body]
+    .map(value => value.trim().replace(/\s+/g, ' ')));
+  const seen = new Set(existing.filter(m => m.kind === 'Source').map(key));
+  return materials.filter(m => {
+    if (m.kind !== 'Source') return false;
+    const id = key(m);
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+export function referenceDraft(materials: Material[]) {
+  return distinctSources(materials).sort((a, b) => a.name.localeCompare(b.name))
+    .map(m => m.status === 'APA' && m.body ? m.body : [m.name, m.from].filter(Boolean).join(' — '))
+    .join('\n\n');
+}
+
+export function reviewStyle(text: string, materials: Material[]) {
+  const rules = materials.filter(m => m.kind === 'Style rule' && m.name.trim());
+  if (!rules.length) return [];
+  const hits: { line: number; advice: string }[] = [];
+  function scan(node: Nodes) {
+    if (node.type === 'text' && node.position) {
+      const start = node.position.start.line;
+      node.value.split('\n').forEach((line, i) => {
+        for (const advice of styleIssues(line, rules)) hits.push({ line: start + i, advice });
+      });
+    } else if ('children' in node) node.children.forEach(scan);
+  }
+  scan(parseMarkdown(text));
+  return hits;
+}

@@ -90,6 +90,18 @@
             @click="draft(scenes.map((m) => '## ' + m.name + '\n\n' + m.body).join('\n\n'))"
           />
         </div>
+        <q-expansion-item v-if="view === 'Style guide'" dense :label="$t('Check project wording')">
+          <template v-if="items.some(m => m.kind === 'Style rule' && m.name.trim())">
+            <div v-if="!report.length" class="text-caption">{{ $t('No matches') }}</div>
+            <q-item v-for="{page, hits} in report" :key="page.id" dense clickable @click="emit('open', page)">
+              <q-item-section>
+                <q-item-label>{{ page.name }} ({{ hits.length }})</q-item-label>
+                <q-item-label caption v-for="(hit, i) in hits.slice(0, 5)" :key="i">{{ hit.line }} · {{ hit.advice }}</q-item-label>
+              </q-item-section>
+            </q-item>
+          </template>
+          <div v-else class="text-caption">{{ $t('Save a style rule first.') }}</div>
+        </q-expansion-item>
         <div v-if="view === 'Research'" class="row items-center q-gutter-sm">
           <q-file
             class="col"
@@ -109,6 +121,10 @@
           />
           <q-file class="col" dense :model-value="null" :label="$t('Add attachment')" @update:model-value="addFile" />
         </div>
+        <q-expansion-item v-if="view === 'Research' && references" dense :label="$t('Bibliography preview')">
+          <div style="white-space: pre-wrap; max-height: 12rem; overflow: auto">{{ references }}</div>
+          <q-btn dense flat icon="article" :label="$t('New draft')" @click="draft(references)" />
+        </q-expansion-item>
         <div class="row q-col-gutter-md q-mt-sm">
           <div class="col-12 col-sm-5">
             <q-select
@@ -249,6 +265,9 @@ import {
   kinds,
   blankMaterial,
   styleIssues,
+  reviewStyle,
+  referenceDraft,
+  distinctSources,
   attachment,
   zotero,
   type Material,
@@ -337,6 +356,10 @@ const filtered = computed(() =>
     )
     .sort((a, b) => (view.value === 'Timeline' ? a.day.localeCompare(b.day) : a.order - b.order)),
 );
+const references = computed(() => referenceDraft(filtered.value));
+const report = computed(() => props.pages
+  .map(page => ({ page, hits: reviewStyle(page.content, items.value) }))
+  .filter(result => result.hits.length));
 const label = (m: Material) => (m.kind === 'Relationship' ? m.from + ' → ' + m.name + ' → ' + m.to : m.name);
 const token = (m: Material) => '{{' + (m.kind === 'Variable' ? 'var:' : 'block:') + m.name + '}}';
 function fresh() {
@@ -436,9 +459,9 @@ async function importRefs(f: File | null, local = false) {
       } else
         entries = (await import('@/services/citations'))
           .bibliography(text, 'apa', /\.ris$/i.test(f!.name))
-          .map((e) => ({ ...blankMaterial(props.scope), name: e.label, body: e.value }));
+          .map((e) => ({ ...blankMaterial(props.scope), name: e.label, body: e.value, status: 'APA' }));
     }
-    await db.materials.bulkPut(entries);
+    await db.materials.bulkPut(distinctSources(entries, items.value));
   });
 }
 </script>

@@ -14,3 +14,19 @@ it('imports Markdown and skips private vault configuration', () => {
   ).toEqual([{ path: 'One.md', text: 'Hello' }]);
   expect(() => cleanPath('bad/../folder')).toThrow();
 });
+
+it('reviews project prose with line numbers and ignores code and metadata', async () => {
+  const {reviewStyle} = await import('@/services/studio');
+  const rule = {...blankMaterial('a','Style rule'),name:'draft',body:'manuscript'};
+  expect(reviewStyle('---\ntitle: draft\n---\nDraft one\n\n`draft`\n\n~~~\ndraft\n~~~',[rule]))
+    .toEqual([{line:4,advice:'draft → manuscript'}]);
+});
+
+it('keeps distinct editions while excluding private notes and quotations from reference drafts', async () => {
+  const {distinctSources,referenceDraft} = await import('@/services/studio');
+  const source = {...blankMaterial('a'),name:'Work',from:'DOI',body:'Private'};
+  const citation = {...source,name:'Article',status:'APA',body:'Author (2025). Article.'};
+  expect(distinctSources([source,citation,citation,{...source,from:'Other'}],[source])).toHaveLength(2);
+  expect(referenceDraft([source,citation,source,blankMaterial('a','Quotation')]))
+    .toBe('Author (2025). Article.\n\nWork — DOI');
+});

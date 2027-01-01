@@ -497,3 +497,27 @@ test('book preview keeps author and running text when reusing a saved layout',as
   await expect(page.getByLabel('Author',{exact:true})).toHaveValue('Private editor');
   await expect(page.getByLabel('Running header')).toHaveValue('Private heading');
 });
+
+test('Studio checks prose and previews references without private abstracts', async ({page}) => {
+  await start(page, 'Draft\n\n`Draft`');
+  await command(page, 'Workspace');
+  await page.getByRole('tab',{name:'Studio',exact:true}).click();
+  const title = page.getByLabel('Title, token name or phrase to avoid');
+  const body = page.getByLabel('Markdown or quotation');
+  await title.fill('Island studies');
+  await body.fill('Personal abstract');
+  await button(page, 'Save entry').click();
+  await page.getByText('Bibliography preview',{exact:true}).click();
+  const preview = page.locator('.q-expansion-item').filter({hasText:'Bibliography preview'});
+  await expect(preview).toContainText('Island studies');
+  await expect(preview).not.toContainText('Personal abstract');
+  await page.getByLabel('View',{exact:true}).click();
+  await page.getByRole('option',{name:'Style guide'}).click();
+  await title.fill('Draft');
+  await page.getByLabel('Preferred wording').fill('Manuscript');
+  await button(page, 'Save entry').click();
+  await page.getByText('Check project wording',{exact:true}).click();
+  const report = page.locator('.q-expansion-item').filter({hasText:'Check project wording'});
+  await expect(report).toContainText('Chapter.md (1)');
+  await expect(report).toContainText('1 · Draft → Manuscript');
+});
