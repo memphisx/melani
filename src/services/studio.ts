@@ -1,61 +1,119 @@
-import {db} from './db';
-import {parseMarkdown} from './markdown';
-import type {Nodes} from 'mdast';
-export const kinds=['Source','Quotation','Character','Place','Scene','Event','Relationship','Variable','Block','Style rule','Translation'] as const;
-export type Kind=typeof kinds[number];
+import { db } from './db';
+import { parseMarkdown } from './markdown';
+import type { Nodes } from 'mdast';
+export const kinds = [
+  'Source',
+  'Quotation',
+  'Character',
+  'Place',
+  'Scene',
+  'Event',
+  'Relationship',
+  'Variable',
+  'Block',
+  'Style rule',
+  'Translation',
+] as const;
+export type Kind = (typeof kinds)[number];
 export interface Material {
- id:string;scope:string;kind:Kind;name:string;body:string;from:string;to:string;day:string;status:string;order:number;
+  id: string;
+  scope: string;
+  kind: Kind;
+  name: string;
+  body: string;
+  from: string;
+  to: string;
+  day: string;
+  status: string;
+  order: number;
 }
-export interface Attachment {id:string;scope:string;file:File;text:string}
-export function blankMaterial(scope:string,kind:Kind='Source'):Material{
- return {id:crypto.randomUUID(),scope,kind,name:'',body:'',from:'',to:'',day:'',status:'Draft',order:Date.now()};
+export interface Attachment {
+  id: string;
+  scope: string;
+  file: File;
+  text: string;
 }
-export function publishBlocks(text:string,materials:Material[]){
- const map=new Map<string,string>();
- for(const m of materials.filter(m=>m.kind==='Block'||m.kind==='Variable')){
-  const key=(m.kind==='Block'?'block:':'var:')+m.name;
-  if(map.has(key))throw Error('Duplicate publication token '+key);
-  map.set(key,m.body);
- }
- const edits:{a:number;b:number;value:string}[]=[];
- let size=text.length;
- function scan(n:Nodes){
-  if(n.type==='text'&&n.position){
-   const a=n.position.start.offset!;
-   for(const m of text.slice(a,n.position.end.offset).matchAll(/{{((?:block|var):[^{}\n]+)}}/g)){
-    const value=map.get(m[1]!);if(value===undefined)continue;
-    if((size+=value.length)>16000000)throw Error('Publication exceeds 16 million characters.');
-    edits.push({a:a+m.index!,b:a+m.index!+m[0].length,value});
-   }
-  }else if('children' in n)n.children.forEach(scan);
- }
- scan(parseMarkdown(text));
- for(const e of edits.reverse())text=text.slice(0,e.a)+e.value+text.slice(e.b);
- return text;
+export function blankMaterial(scope: string, kind: Kind = 'Source'): Material {
+  return {
+    id: crypto.randomUUID(),
+    scope,
+    kind,
+    name: '',
+    body: '',
+    from: '',
+    to: '',
+    day: '',
+    status: 'Draft',
+    order: Date.now(),
+  };
 }
-export function styleIssues(text:string,rules:Material[]){
- const lower=text.toLowerCase();
- return rules.filter(m=>m.kind==='Style rule'&&m.name.trim()&&lower.includes(m.name.toLowerCase())).map(m=>m.name+' → '+m.body);
+export function publishBlocks(text: string, materials: Material[]) {
+  const map = new Map<string, string>();
+  for (const m of materials.filter((m) => m.kind === 'Block' || m.kind === 'Variable')) {
+    const key = (m.kind === 'Block' ? 'block:' : 'var:') + m.name;
+    if (map.has(key)) throw Error('Duplicate publication token ' + key);
+    map.set(key, m.body);
+  }
+  const edits: { a: number; b: number; value: string }[] = [];
+  let size = text.length;
+  function scan(n: Nodes) {
+    if (n.type === 'text' && n.position) {
+      const a = n.position.start.offset!;
+      for (const m of text.slice(a, n.position.end.offset).matchAll(/{{((?:block|var):[^{}\n]+)}}/g)) {
+        const value = map.get(m[1]!);
+        if (value === undefined) continue;
+        if ((size += value.length) > 16000000) throw Error('Publication exceeds 16 million characters.');
+        edits.push({ a: a + m.index!, b: a + m.index! + m[0].length, value });
+      }
+    } else if ('children' in n) n.children.forEach(scan);
+  }
+  scan(parseMarkdown(text));
+  for (const e of edits.reverse()) text = text.slice(0, e.a) + e.value + text.slice(e.b);
+  return text;
 }
-export async function attachment(scope:string,file:File){
- if(file.size>32*1024*1024)throw Error('Use files up to 32 MiB.');
- let text='';
- if(/\.pdf$/i.test(file.name)){
-  const pdf=(await import('./pdf')).openPdf(await file.arrayBuffer());
-  try{
-   const doc=await pdf.promise;
-   for(let i=1;i<=doc.numPages&&text.length<2e6;i++){
-    const page=await doc.getPage(i);
-    text+='\n'+(await page.getTextContent()).items.map(item=>'str' in item?item.str:'').join(' ');page.cleanup();
-   }
-  }finally{await pdf.destroy()}
- }else if(/\.(txt|md|csv|bib|ris|json|yaml|rtf)$/i.test(file.name))text=(await file.text()).slice(0,2e6);
- return db.attachments.add({id:crypto.randomUUID(),scope,file,text});
+export function styleIssues(text: string, rules: Material[]) {
+  const lower = text.toLowerCase();
+  return rules
+    .filter((m) => m.kind === 'Style rule' && m.name.trim() && lower.includes(m.name.toLowerCase()))
+    .map((m) => m.name + ' → ' + m.body);
 }
-export async function zotero(scope:string){
- const res=await fetch('http://127.0.0.1:23119/api/users/0/items/top?format=json&limit=100',{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)});
- if(!res.ok)throw Error('Enable the local API in Zotero settings.');
- const items=await res.json();
- if(!Array.isArray(items))throw Error('Unexpected Zotero result.');
- return items.flatMap(({data:d})=>typeof d?.title==='string'?[{...blankMaterial(scope),name:d.title,from:String(d.url||d.DOI||''),body:[d.date,d.abstractNote].filter(Boolean).join('\n')}]:[]);
+export async function attachment(scope: string, file: File) {
+  if (file.size > 32 * 1024 * 1024) throw Error('Use files up to 32 MiB.');
+  let text = '';
+  if (/\.pdf$/i.test(file.name)) {
+    const pdf = (await import('./pdf')).openPdf(await file.arrayBuffer());
+    try {
+      const doc = await pdf.promise;
+      for (let i = 1; i <= doc.numPages && text.length < 2e6; i++) {
+        const page = await doc.getPage(i);
+        text += '\n' + (await page.getTextContent()).items.map((item) => ('str' in item ? item.str : '')).join(' ');
+        page.cleanup();
+      }
+    } finally {
+      await pdf.destroy();
+    }
+  } else if (/\.(txt|md|csv|bib|ris|json|yaml|rtf)$/i.test(file.name)) text = (await file.text()).slice(0, 2e6);
+  return db.attachments.add({ id: crypto.randomUUID(), scope, file, text });
+}
+export async function zotero(scope: string) {
+  const res = await fetch('http://127.0.0.1:23119/api/users/0/items/top?format=json&limit=100', {
+    credentials: 'omit',
+    redirect: 'error',
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw Error('Enable the local API in Zotero settings.');
+  const items = await res.json();
+  if (!Array.isArray(items)) throw Error('Unexpected Zotero result.');
+  return items.flatMap(({ data: d }) =>
+    typeof d?.title === 'string'
+      ? [
+          {
+            ...blankMaterial(scope),
+            name: d.title,
+            from: String(d.url || d.DOI || ''),
+            body: [d.date, d.abstractNote].filter(Boolean).join('\n'),
+          },
+        ]
+      : [],
+  );
 }
